@@ -1,11 +1,11 @@
 ---
 id: TASK-001
 title: Provision a detailed Spain basemap
-status: In Progress
+status: Done
 assignee:
   - '@codex'
 created_date: '2026-12-16T20:32:44Z'
-updated_date: '2026-12-16T20:38:38Z'
+updated_date: '2026-12-16T20:43:27Z'
 labels: []
 dependencies: []
 references:
@@ -46,5 +46,5 @@ Build 20261216 took 3m25s and transferred 2.4 GB. Verified 2,266,710,965 bytes l
 ## Final Summary
 
 <!-- SECTION:FINAL_SUMMARY:BEGIN -->
-Provision Spain at zooms 0–15 separately from the frontend. The archive is ignored and verified. Pending human review. Static serving and MapLibre integration follow separately.
+Verified Spain archive and provisioning. Reviewed and committed in cb67da7.
 <!-- SECTION:FINAL_SUMMARY:END -->

@@ -1,0 +1,107 @@
+import { layers, LIGHT } from "@protomaps/basemaps";
+import { addProtocol, LngLat, LngLatBounds, Map, NavigationControl } from "maplibre-gl";
+import { Protocol } from "pmtiles";
+
+// Register once when the browser loads this module, across React remounts.
+addProtocol("pmtiles", new Protocol().tile);
+
+// Keep city names while omitting symbols that need an external sprite.
+function basemapLayers() {
+  const style = layers("spain", LIGHT, { lang: "en" });
+  return style.filter((layer) => {
+    if (layer.type !== "symbol" || !layer.layout?.["icon-image"]) return true;
+    if (layer.id !== "places_locality") return false;
+    delete layer.layout["icon-image"];
+    return true;
+  });
+}
+
+const mainland = new LngLatBounds([-9.31, 35.99], [3.33, 43.8]);
+
+function fitMainland(map: Map) {
+  const overview = map.cameraForBounds(mainland, { padding: 18 });
+  if (!overview?.center || overview.zoom === undefined) return;
+
+  const atOverview = map.getZoom() <= map.getMinZoom();
+  const origin = LngLat.convert(overview.center);
+  const minimum = overview.zoom;
+  map.setTransformConstrain((point, requestedZoom) => {
+    const zoom = Math.max(minimum, Math.min(requestedZoom, map.getMaxZoom()));
+    // At the overview the camera is fixed. Zooming in unlocks panning.
+    const travel = 1 - 2 ** (minimum - zoom);
+
+    const lat = clamp(point.lat, origin.lat, [mainland.getSouth(), mainland.getNorth()], travel);
+    const [west, east] = longitudeRange(lat);
+    const lng = clamp(point.lng, origin.lng, [mainland.getWest(), mainland.getEast()], travel);
+    return { center: new LngLat(Math.max(west, Math.min(lng, east)), lat), zoom };
+  });
+  map.setMinZoom(minimum);
+  if (atOverview || map.getZoom() <= minimum) map.jumpTo({ center: origin, zoom: minimum });
+}
+
+// A simplified camera envelope, not a political boundary. Interpolate between
+// [latitude, west, east] so a drag along the coast never jumps between bands.
+const limits: [number, number, number][] = [
+  [35.99, -5.7, -5.3],
+  [36.55, -6.45, -2.35],
+  [37.2, -7.45, -1.65],
+  [37.65, -7.55, -0.65],
+  [38.8, -7.4, 0.26],
+  [39.6, -7.55, 0.02],
+  [40, -7.05, 0.28],
+  [40.9, -6.95, 1.05],
+  [41.3, -6.8, 2.25],
+  [41.85, -6.9, 3.33],
+  [42, -8.95, 3.33],
+  [42.45, -9.31, 3.33],
+  [42.9, -9.31, 0.8],
+  [43.4, -9.31, -1.75],
+  [43.8, -7.8, -5.8],
+];
+
+function longitudeRange(lat: number): [number, number] {
+  for (let i = 1; i < limits.length; i++) {
+    const [north, west, east] = limits[i];
+    if (lat > north) continue;
+    const [south, startWest, startEast] = limits[i - 1];
+    const fraction = (lat - south) / (north - south);
+    return [startWest + (west - startWest) * fraction, startEast + (east - startEast) * fraction];
+  }
+  return [-7.8, -5.8];
+}
+
+function clamp(value: number, origin: number, [low, high]: [number, number], travel: number) {
+  return Math.max(
+    origin + (low - origin) * travel,
+    Math.min(value, origin + (high - origin) * travel),
+  );
+}
+
+export function createMap(container: HTMLElement) {
+  const archive = new URL("/maps/spain.pmtiles", window.location.origin);
+  const map = new Map({
+    container,
+    maxPitch: 0,
+    dragRotate: false,
+    touchPitch: false,
+    renderWorldCopies: false,
+    style: {
+      version: 8,
+      sources: {
+        spain: {
+          type: "vector",
+          url: `pmtiles://${archive.href}`,
+          attribution:
+            '<a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>',
+        },
+      },
+      layers: basemapLayers(),
+    },
+  });
+  map.touchZoomRotate.disableRotation();
+  map.keyboard.disableRotation();
+  fitMainland(map);
+  map.on("resize", () => fitMainland(map));
+  map.addControl(new NavigationControl({ showCompass: false }));
+  return map;
+}

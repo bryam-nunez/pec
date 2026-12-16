@@ -19,19 +19,33 @@ fi
 source_url="https://build.protomaps.com/$build"
 echo "Source: $source_url"
 
-# Geofabrik lists the Canary Islands separately from mainland Spain and the Balearics.
+# Use the 15 mainland regions. Geofabrik lists the Canary Islands separately.
 curl -fsSL https://download.geofabrik.de/index-v1.json -o "$work/index.json"
 jq -ec '
-  [.features[] | select(.properties.id == "spain" or .properties.id == "canary-islands")]
-  | select(length == 2 and all(.geometry.type == "MultiPolygon"))
+  [.features[] | select(.properties.parent == "spain")
+    | select(.properties.id | IN("ceuta", "melilla", "islas-baleares", "canary-islands") | not)]
+  | select(length == 15 and all(.geometry.type == "MultiPolygon"))
   | {type:"MultiPolygon", coordinates:[.[].geometry.coordinates[]]}
 ' "$work/index.json" > "$work/region.geojson"
 
+# Keep the Atlantic and neighbouring countries visible on wide screens.
+# Split at zoom 8 so the two inputs to merge never share a tile.
+overview="$work/overview.pmtiles"
+detail="$work/detail.pmtiles"
 archive="$work/spain.pmtiles"
-if [ "$1" = estimate ]; then
-  pmtiles extract "$source_url" "$archive" --region="$work/region.geojson" --dry-run
-else
-  pmtiles extract "$source_url" "$archive" --region="$work/region.geojson"
+mode=$1
+extract() {
+  if [ "$mode" = estimate ]; then
+    pmtiles extract "$source_url" "$@" --dry-run
+  else
+    pmtiles extract "$source_url" "$@"
+  fi
+}
+
+extract "$overview" --bbox=-32,20,16,52 --maxzoom=8
+extract "$detail" --region="$work/region.geojson" --minzoom=9
+if [ "$mode" = download ]; then
+  pmtiles merge "$overview" "$detail" "$archive"
   pmtiles verify "$archive"
   mv "$archive" maps/spain.pmtiles
 fi

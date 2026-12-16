@@ -38,15 +38,54 @@ pmtiles show maps/spain.pmtiles
 
 [The script](../scripts/basemap.sh) defaults to the latest [Protomaps build](https://maps.protomaps.com/builds).
 [Older builds expire](https://docs.protomaps.com/basemaps/downloads). Keep a copy of the verified archive for repeatable deployments.
-The 20261216 build at zooms 0–15 estimated 2.4 GB of traffic and 2.3 GB of storage. Allow space for both files during refresh.
-The download replaces the local archive only after `pmtiles verify` succeeds.
+The estimate prints two results. Add them to estimate the transfer. The script merges two
+non-overlapping zoom ranges from the same build into one archive.
 
-[Geofabrik’s extract index](https://download.geofabrik.de/index-v1.json) supplies the Spain and Canary Islands regions.
-Extraction keeps whole intersecting tiles, so adjacent territory can appear near borders.
+| Zoom | Coverage                                                                                                       |
+| ---- | -------------------------------------------------------------------------------------------------------------- |
+| 0–8  | A wider region from 32°W to 16°E and 20°N to 52°N keeps the Atlantic visible on wide screens.                  |
+| 9–15 | The 15 mainland regions from [Geofabrik](https://download.geofabrik.de/index-v1.json) supply the detailed map. |
+
+The 20261216 archive is 2.19 GB with the wider overview. Allow
+about 5 GB of free space for both extracts and the merged file during a refresh.
+The script replaces the previous archive only after `pmtiles verify` succeeds.
+If an older map shows a grey strip west of Portugal, refresh the archive and reload the page.
+
+Extraction keeps whole intersecting tiles. Adjacent territory can appear near borders,
+and panning beyond the extracted area at a given zoom can reveal empty space.
 The archive contains geographic context and mapped railway features. Live train positions come separately.
 
-The ignored `maps/` directory stays outside the frontend build. Serve the archive as a static file with HTTP byte ranges when integrating MapLibre.
-Display [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright) on the map and retain the [basemap attribution](https://docs.protomaps.com/basemaps/downloads).
+## View the interactive map
+
+Run `vp dev` or `vp run storybook` with the archive in place. Both development servers serve
+`/maps/spain.pmtiles` directly. [RailwayMap](../app/ui/control-center/railway-map.tsx)
+loads [MapLibre and the PMTiles protocol](../app/ui/control-center/create-map.ts) in the browser.
+The opening view fits mainland Spain. Zooming out stops there, even after resizing.
+Zoom in to pan. A simplified outline limits the camera centre while neighbouring
+geography stays visible at the edges. This is a navigation aid and can include small areas
+outside the border. The detailed extract excludes the islands, Ceuta and Melilla. City labels use local fonts. The map displays
+[© OpenStreetMap contributors](https://www.openstreetmap.org/copyright).
+
+Drag the map and zoom in. In the browser Network tab, filter for `spain.pmtiles`.
+Expect HTTP 206 responses with byte ranges. If the map is unavailable, check WebGL support
+and the archive path, then reload. The other panels work independently.
+
+The archive stays outside both builds. In production, serve `/maps/spain.pmtiles` as a static
+file on the same origin with HTTP byte ranges. For example, add this location inside the
+NGINX server that proxies the other requests to Vinext or hosts static Storybook.
+
+```nginx
+location = /maps/spain.pmtiles {
+    alias /absolute/path/to/pec/maps/spain.pmtiles;
+    default_type application/octet-stream;
+    gzip off;
+}
+```
+
+Check multiple zoom levels in the browser. A single successful range check can miss cache
+issues. Vinext's immutable asset route returned full-file responses on subsequent requests
+in Chromium. Keep the map separate from that route and preserve the
+[basemap attribution](https://docs.protomaps.com/basemaps/downloads).
 
 ## Preview components in Storybook
 
