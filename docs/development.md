@@ -23,6 +23,16 @@ Run `vp build` to build the app in `.vinext/build/`, then `vp run start --hostna
 
 Keep application code and its tests under `app/`. See the [architecture guide](architecture.md) for where new code belongs and the [engineering rules](rules.md) for checks currently enforced.
 
+## Preview components in Storybook
+
+Run `vp run storybook` and open [Starter → Home → Default](http://127.0.0.1:6006/?path=/story/starter-home--default). The [story](../app/page.stories.tsx) imports the actual homepage through `@/app/page`. Its `Default` export describes one render with no input props. Try resizing the canvas to see the three command cards stack on a narrow screen.
+
+Place `*.stories.tsx` next to the component. Give each meaningful state a named export with example inputs in `args`. For [control center scenarios](architecture.md#grow-the-ui-through-examples), compose the real components with simulated snapshots. Run `vp run build:storybook` to create the static catalog in `storybook-static/`. The catalog build checks bundling. Run tests separately.
+
+[Storybook's React configuration](../.storybook/main.ts) uses the TypeScript path aliases and [loads the app CSS](../.storybook/preview.ts) without starting Vinext. Preview browser components here. Use `vp dev` for server behavior such as the starter page’s API link.
+
+Storybook 11 uses `@typescript/typescript6` only to read component props for Controls. TypeScript 7.0 lacks that compiler API. PEC still checks code with TypeScript 7 and Effect. The [pnpm settings](../pnpm-workspace.yaml) skip esbuild’s install script and rely on the platform binary supplied by pnpm.
+
 ## Effect
 
 Use Effect 4 to describe work and model failures in the type system. The runtime dependency is `effect`. The development dependency `@effect/tsgo` adds [Effect checks](rules.md#effect-checks) to `vp check`.

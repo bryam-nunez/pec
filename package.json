@@ -10,6 +10,8 @@
     "test": "vp test",
     "check": "vp check",
     "prepare": "effect-tsgo patch --typescript --oxlint --tsrs",
+    "storybook": "storybook dev --host 127.0.0.1 --port 6006",
+    "build:storybook": "storybook build",
     "start": "vinext start --outDir .vinext/build"
   },
   "dependencies": {
@@ -21,12 +23,15 @@
   },
   "devDependencies": {
     "@effect/tsgo": "0.78.0",
+    "@storybook/react-vite": "^11.0.6",
     "@tailwindcss/postcss": "latest",
     "@types/node": "^26.6.5",
     "@types/react": "latest",
     "@types/react-dom": "latest",
+    "@typescript/typescript6": "^6.0.2",
     "@vitejs/plugin-react": "latest",
     "@vitejs/plugin-rsc": "latest",
+    "storybook": "^11.0.6",
     "tailwindcss": "latest",
     "typescript": "^7.0.2",
     "vite": "catalog:",

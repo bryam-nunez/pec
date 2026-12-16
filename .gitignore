@@ -16,3 +16,6 @@ dist
 next-env.d.ts
 .vinext/
 *.tsbuildinfo
+
+# Storybook static build
+/storybook-static/
