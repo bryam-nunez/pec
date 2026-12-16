@@ -1,0 +1,16 @@
+{
+  "pmtilesVersion": "1.31.2",
+  "protomaps": {
+    "build": "20261216.pmtiles",
+    "version": "4.15.2",
+    "blake3": "12068adc9104c21591250a8a67d160bfc7eeeed40f7b32079a8b48fd069aec0a"
+  },
+  "boundarySource": "https://download.geofabrik.de/index-v1.json",
+  "overviewBounds": "-32,20,16,52",
+  "overviewMaxZoom": 8,
+  "sha256": {
+    "boundary": "a56b607e0b36738035c98b9267cb9ba55434b3d44afed68ec6ff746a3f1f504f",
+    "basemap": "d9d4dfc4aade75bdde62905963d21be70c8226b50cfd8c089fbba2e6468beb45",
+    "railways": "3c78287e2da2c1c83c1875c8aaf37f42a898e4ff165453013532c85aaee51103"
+  }
+}

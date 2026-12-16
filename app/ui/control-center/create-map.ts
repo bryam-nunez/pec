@@ -1,19 +1,51 @@
 import { layers, LIGHT } from "@protomaps/basemaps";
-import { addProtocol, LngLat, LngLatBounds, Map, NavigationControl } from "maplibre-gl";
+import {
+  type LineLayerSpecification,
+  addProtocol,
+  LngLat,
+  LngLatBounds,
+  Map,
+  NavigationControl,
+} from "maplibre-gl";
 import { Protocol } from "pmtiles";
 
 // Register once when the browser loads this module, across React remounts.
 addProtocol("pmtiles", new Protocol().tile);
 
+// The local overview fills the zoom levels where the basemap omits tracks.
+function railwayLayers(): LineLayerSpecification[] {
+  const paint: LineLayerSpecification["paint"] = {
+    "line-color": "#405678",
+    "line-width": ["interpolate", ["linear"], ["zoom"], 4, 0.85, 8, 1.4, 11, 1.8, 16, 3],
+  };
+  return [
+    { id: "rail-overview", type: "line", source: "railways", maxzoom: 11, paint },
+    {
+      id: "rail-tracks",
+      type: "line",
+      source: "spain",
+      "source-layer": "roads",
+      minzoom: 11,
+      filter: ["all", ["==", "kind", "rail"], ["==", "kind_detail", "rail"], ["!has", "service"]],
+      paint,
+    },
+  ];
+}
+
 // Keep city names while omitting symbols that need an external sprite.
 function basemapLayers() {
   const style = layers("spain", LIGHT, { lang: "en" });
-  return style.filter((layer) => {
+  const visible = style.filter((layer) => {
+    if (layer.id === "roads_rail") return false;
     if (layer.type !== "symbol" || !layer.layout?.["icon-image"]) return true;
     if (layer.id !== "places_locality") return false;
     delete layer.layout["icon-image"];
     return true;
   });
+  // Keep the tracks above roads and below place labels.
+  const labels = visible.findIndex((layer) => layer.type === "symbol");
+  visible.splice(labels, 0, ...railwayLayers());
+  return visible;
 }
 
 const mainland = new LngLatBounds([-9.31, 35.99], [3.33, 43.8]);
@@ -88,6 +120,7 @@ export function createMap(container: HTMLElement) {
     style: {
       version: 8,
       sources: {
+        railways: { type: "geojson", data: "/maps/railways.geojson", maxzoom: 10 },
         spain: {
           type: "vector",
           url: `pmtiles://${archive.href}`,

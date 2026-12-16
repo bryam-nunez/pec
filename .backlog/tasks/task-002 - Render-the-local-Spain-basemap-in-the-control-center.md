@@ -1,11 +1,11 @@
 ---
 id: TASK-002
 title: Render the local Spain basemap in the control center
-status: In Progress
+status: Done
 assignee:
   - '@codex'
 created_date: '2026-12-16T20:43:27Z'
-updated_date: '2026-12-16T21:11:16Z'
+updated_date: '2026-12-16T21:45:18Z'
 labels: []
 dependencies: []
 references:

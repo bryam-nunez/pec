@@ -26,18 +26,37 @@ Keep application code and its tests under `app/`. See the [architecture guide](a
 ## Provision the Spain basemap
 
 Run this separately from installation. The app shell and Storybook work without a map.
-Install [pmtiles](https://github.com/protomaps/go-pmtiles/releases/tag/v1.31.2) (tested with 1.31.2), curl and jq on your PATH.
-From the repository root, preview the transfer and then use the printed build filename to download the same snapshot.
+Use [pmtiles 1.31.2](https://github.com/protomaps/go-pmtiles/releases/tag/v1.31.2), jq, sha256sum
+and the dependencies from `vp install --frozen-lockfile`. From the repository root run
 
 ```sh
 sh scripts/basemap.sh estimate
-# Replace YYYYMMDD with the date printed by estimate.
-BUILD=YYYYMMDD.pmtiles sh scripts/basemap.sh download
-pmtiles show maps/spain.pmtiles
+sh scripts/basemap.sh download
+sh scripts/basemap.sh verify
 ```
 
-[The script](../scripts/basemap.sh) defaults to the latest [Protomaps build](https://maps.protomaps.com/builds).
-[Older builds expire](https://docs.protomaps.com/basemaps/downloads). Keep a copy of the verified archive for repeatable deployments.
+[The lockfile](../scripts/basemap.lock.json) pins the Protomaps build, extraction settings,
+PMTiles version and SHA-256 checksums. The [mainland snapshot](../scripts/mainland.geojson)
+freezes the Geofabrik extraction boundaries. Normal downloads use these inputs even if newer
+ones exist. Protomaps publishes a BLAKE3 hash of the whole planet for provenance. We fetch
+only selected byte ranges and verify both complete local files with SHA-256 before replacing either.
+
+`verify` works offline with just jq and sha256sum. [Older builds expire](https://docs.protomaps.com/basemaps/downloads).
+Keep both files outside the checkout for recovery. To check a backup before restoring, run
+`sh scripts/basemap.sh verify /path/to/backup` and copy the matching files into `maps/`.
+A lockfile cannot recover deleted data if every copy is gone.
+
+### Update the map deliberately
+
+Choose a dated [Protomaps build](https://maps.protomaps.com/builds). With curl installed, run
+`BUILD=YYYYMMDD.pmtiles sh scripts/basemap.sh update`, substituting the chosen filename.
+This refreshes the Geofabrik boundaries, downloads the selected data and regenerates the lockfile.
+Run `sh scripts/basemap.sh verify`, review the map, then commit the lockfile and boundary together.
+Keep the generated files out of Git. A changed railway extractor can also change the expected output
+and requires a reviewed lock refresh.
+
+### Storage and coverage
+
 The estimate prints two results. Add them to estimate the transfer. The script merges two
 non-overlapping zoom ranges from the same build into one archive.
 
@@ -55,10 +74,32 @@ Extraction keeps whole intersecting tiles. Adjacent territory can appear near bo
 and panning beyond the extracted area at a given zoom can reveal empty space.
 The archive contains geographic context and mapped railway features. Live train positions come separately.
 
+## Railway overview
+
+The download step builds both map files before installing them. If you already have
+`maps/spain.pmtiles`, generate just the overview from the repository root with Node 24 and the
+project dependencies installed. This takes about ten seconds locally and requires no network access.
+
+```sh
+vp node scripts/railways.ts
+```
+
+[The extractor](../scripts/railways.ts) reads zoom 11, where the archive first includes
+railway lines. It keeps `roads` lines with `kind=rail` and `kind_detail=rail`, excluding
+features tagged with `service` such as sidings. It clips tile buffers, aligns crossings within
+half a display pixel at zoom 11 and removes duplicate segments. The result is a 1.23 MB
+GeoJSON MultiLineString for the 20261216 snapshot. This is display geometry. It can merge
+nearby lines and cannot establish route connectivity or whether a train is running.
+
+MapLibre draws the overview below zoom 11 and switches to the archive's own tracks at 11.
+Both layers use the same filter criteria and colour. Zoom into Madrid Atocha to see individual
+tracks. If the overview is missing, the map remains usable and shows a notice. Regenerate
+the file and reload. OpenRailwayMap was used only as a development reference.
+
 ## View the interactive map
 
-Run `vp dev` or `vp run storybook` with the archive in place. Both development servers serve
-`/maps/spain.pmtiles` directly. [RailwayMap](../app/ui/control-center/railway-map.tsx)
+Run `vp dev` or `vp run storybook` with both files in place. The development servers serve
+`/maps/spain.pmtiles` and `/maps/railways.geojson` directly. [RailwayMap](../app/ui/control-center/railway-map.tsx)
 loads [MapLibre and the PMTiles protocol](../app/ui/control-center/create-map.ts) in the browser.
 The opening view fits mainland Spain. Zooming out stops there, even after resizing.
 Zoom in to pan. A simplified outline limits the camera centre while neighbouring
@@ -70,8 +111,8 @@ Drag the map and zoom in. In the browser Network tab, filter for `spain.pmtiles`
 Expect HTTP 206 responses with byte ranges. If the map is unavailable, check WebGL support
 and the archive path, then reload. The other panels work independently.
 
-The archive stays outside both builds. In production, serve `/maps/spain.pmtiles` as a static
-file on the same origin with HTTP byte ranges. For example, add this location inside the
+Both map files stay outside the app and Storybook builds. In production, serve `/maps/spain.pmtiles` as a static
+file on the same origin with HTTP byte ranges. For example, add these locations inside the
 NGINX server that proxies the other requests to Vinext or hosts static Storybook.
 
 ```nginx
@@ -80,8 +121,16 @@ location = /maps/spain.pmtiles {
     default_type application/octet-stream;
     gzip off;
 }
+
+location = /maps/railways.geojson {
+    alias /absolute/path/to/pec/maps/railways.geojson;
+    default_type application/geo+json;
+    gzip on;
+    gzip_types application/geo+json;
+}
 ```
 
+Deploy both files from the same snapshot. Expect a single overview request per map load.
 Check multiple zoom levels in the browser. A single successful range check can miss cache
 issues. Vinext's immutable asset route returned full-file responses on subsequent requests
 in Chromium. Keep the map separate from that route and preserve the
