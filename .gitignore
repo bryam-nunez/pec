@@ -25,3 +25,6 @@ next-env.d.ts
 
 # Local Codex configuration
 /.codex/config.toml
+
+# Local fleet recordings
+/recordings/

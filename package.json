@@ -9,6 +9,7 @@
     "dev": "vp dev",
     "test": "vp test",
     "check": "vp check",
+    "fleet:capture": "node scripts/capture-fleet.ts",
     "prepare": "effect-tsgo patch --typescript --oxlint --tsrs",
     "storybook": "storybook dev --host 127.0.0.1 --port 6006",
     "build:storybook": "storybook build",

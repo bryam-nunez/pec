@@ -136,6 +136,26 @@ issues. Vinext's immutable asset route returned full-file responses on subsequen
 in Chromium. Keep the map separate from that route and preserve the
 [basemap attribution](https://docs.protomaps.com/basemaps/downloads).
 
+## Record fleet data for local replay
+
+Run one capture at a time from the project root.
+
+```sh
+vp run fleet:capture
+vp run fleet:capture --minutes 30
+```
+
+The default is five minutes. The [recorder](../scripts/capture-fleet.ts) opens one
+[RadarDeTrenes SSE stream](https://radardetrenes.com/api/v1/fleet/stream?type=all)
+for the requested duration. It ignores connection messages and keepalives.
+Each complete `fleet` event becomes one validated [FleetSnapshot](../app/interfaces/fleet.ts)
+per line. The recorder converts timestamps to UTC milliseconds and drops extra provider fields.
+
+Completed files land in `recordings/fleet-<minutes>m-<start-time-in-ms>.ndjson`.
+The directory is Git-ignored. An interrupted stream or invalid snapshot leaves
+a `.partial` file. The command exits without reconnecting. Start a fresh capture
+when the feed is available again.
+
 ## Preview components in Storybook
 
 Run `vp run storybook` and open [Control Center → Workspace → Preview](http://127.0.0.1:6006/?path=/story/control-center-workspace--preview) or [Phone](http://127.0.0.1:6006/?path=/story/control-center-workspace--phone). Both [stories](../app/ui/control-center/control-center.stories.tsx) render the same [shell](../app/ui/control-center/control-center.tsx). Their browser checks cover the header, disconnected status, map and assistant placement. At 48rem and above, the assistant spans the full right edge alongside the header, map and status bar. Below that width it moves underneath to keep the map readable.

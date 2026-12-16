@@ -1,11 +1,11 @@
 ---
 id: TASK-005
 title: Define the train position and fleet snapshot interface
-status: In Progress
+status: Done
 assignee:
   - '@codex'
 created_date: '2026-12-16T22:28:29Z'
-updated_date: '2026-12-16T22:35:47Z'
+updated_date: '2026-12-16T22:48:39Z'
 labels: []
 dependencies: []
 references:
