@@ -21,7 +21,7 @@ Run `vp dev` and open the local URL it prints. The [starter page](../app/page.ts
 
 Run `vp build` to build the app in `.vinext/build/`, then `vp run start --hostname 127.0.0.1` to serve it locally. Vinext listens on all interfaces by default.
 
-Keep application code and its tests under `app/`. Put business rules in a `domain/` directory so the [domain checks](rules.md) apply.
+Keep application code and its tests under `app/`. See the [architecture guide](architecture.md) for where new code belongs and the [engineering rules](rules.md) for checks currently enforced.
 
 ## Effect
 
