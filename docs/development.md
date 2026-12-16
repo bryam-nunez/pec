@@ -15,6 +15,12 @@ pre-commit install --install-hooks
 
 [The hook configuration](../.pre-commit-config.yaml) installs both Git hooks. Pre-commit owns them. If installation reports an existing `core.hooksPath`, check its origin with `git config --show-origin --get core.hooksPath` before changing anything.
 
+## Effect
+
+Use Effect 4 to describe work and model failures in the type system. The runtime dependency is `effect`. The development dependency `@effect/tsgo` adds [Effect checks](rules.md#effect-checks) to `vp check`.
+
+During installation, `prepare` patches the local TypeScript, Oxlint and TSRS tools. Vite+ uses TSRS for type-aware linting. If install scripts were skipped, run `vp run prepare` before checking the project. When upgrading these tools, verify patch compatibility with a frozen install and `vp check`.
+
 ## Check a change
 
 | Command                               | Purpose                                                                          |

@@ -12,6 +12,12 @@ Pre-commit downloads and caches Node 24.15.0 for Commitlint on first use. We pin
 
 If the pre-commit launcher itself starts slowly, compare `time pre-commit --version` with a regular Python installation of the same version. Running `pre-commit install` from the faster environment updates both Git hooks. Keep that environment available for future commits.
 
+### Effect checks
+
+In [the lint configuration](../rules/oxlint.ts), `effecttsgo` enables the plugin and `...effect.rules` includes its recommended rules. In [tsconfig.json](../tsconfig.json), `diagnostics: false` disables the duplicate Effect reports from the TypeScript plugin. Standard TypeScript checking stays enabled.
+
+For example, `Effect.log("ready")` describes work. Discarding it does nothing and triggers `effecttsgo/floating-effect`. Inside `Effect.gen`, use `yield* Effect.log("ready")` to include that work in the program.
+
 ### Reading a lint rule
 
 ```ts

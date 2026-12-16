@@ -2,6 +2,18 @@ For “show me” or a visual comparison, use [show-me](.agents/skills/show-me/S
 
 See the [development guide](docs/development.md) for setup and verification. Use [prepare-commit](.agents/skills/prepare-commit/SKILL.md) when handing work to the human for review. Leave staging and committing to them.
 
+# Effect TS
+
+## Learning more about Effect
+
+This repository uses the Effect TypeScript library.
+
+Before writing any Effect code, first read `node_modules/effect/AGENTS.md`
+**completely**, and follow the links in the file when required.
+
+If you need to learn more about particular Effect APIs and concepts that the
+guide does not cover, search the source code in `node_modules/effect/src`.
+
 <!--VITE PLUS START-->
 
 # Using Vite+, the Unified Toolchain for the Web

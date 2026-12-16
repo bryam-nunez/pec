@@ -1,8 +1,9 @@
+import { recommended as effect } from "@effect/tsgo/oxlint-presets";
 import type { OxlintConfig } from "vite-plus/lint";
 
-export default {
+const lint: OxlintConfig = {
   // Listing plugins replaces the defaults. Keep the original three.
-  plugins: ["unicorn", "typescript", "oxc", "import", "node", "vitest"],
+  plugins: ["unicorn", "typescript", "oxc", "import", "node", "vitest", "effecttsgo"],
   categories: { correctness: "error" },
   options: {
     // Let lint rules use TypeScript's knowledge of types.
@@ -13,6 +14,8 @@ export default {
     reportUnusedDisableDirectives: "error",
   },
   rules: {
+    // Report Effect mistakes through Oxlint so each issue appears once.
+    ...effect.rules,
     // Start at 1 per function. Decisions such as if statements add to the score.
     complexity: ["error", 10],
     // Allow up to three control-flow blocks inside one another.
@@ -172,4 +175,6 @@ export default {
       },
     },
   ],
-} satisfies OxlintConfig;
+};
+
+export default lint;

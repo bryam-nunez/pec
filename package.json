@@ -18,9 +18,14 @@
     "dev": "vp pack --watch",
     "test": "vp test",
     "check": "vp check",
-    "prepublishOnly": "vp run build"
+    "prepublishOnly": "vp run build",
+    "prepare": "effect-tsgo patch --typescript --oxlint --tsrs"
+  },
+  "dependencies": {
+    "effect": "4.2.1"
   },
   "devDependencies": {
+    "@effect/tsgo": "0.78.0",
     "@types/node": "^26.6.5",
     "typescript": "^7.0.2",
     "vite-plus": "catalog:"
