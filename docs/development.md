@@ -17,7 +17,7 @@ pre-commit install --install-hooks
 
 ## Run the app
 
-Run `vp dev` and open the local URL it prints. The [starter page](../app/page.tsx) uses the [root layout](../app/layout.tsx) and [global styles](../app/globals.css). The [example API](../app/api/hello/route.ts) returns JSON at `/api/hello`.
+Run `vp dev` and open the local URL it prints. The [control center page](../app/page.tsx) uses the [root layout](../app/layout.tsx) and [global styles](../app/globals.css). The [example API](../app/api/hello/route.ts) returns JSON at `/api/hello`.
 
 Run `vp build` to build the app in `.vinext/build/`, then `vp run start --hostname 127.0.0.1` to serve it locally. Vinext listens on all interfaces by default.
 
@@ -25,11 +25,11 @@ Keep application code and its tests under `app/`. See the [architecture guide](a
 
 ## Preview components in Storybook
 
-Run `vp run storybook` and open [Starter → Home → Default](http://127.0.0.1:6006/?path=/story/starter-home--default). The [story](../app/page.stories.tsx) imports the actual homepage through `@/app/page`. Its `Default` export describes one render with no input props. Try resizing the canvas to see the three command cards stack on a narrow screen.
+Run `vp run storybook` and open [Control Center → Workspace → Preview](http://127.0.0.1:6006/?path=/story/control-center-workspace--preview) or [Phone](http://127.0.0.1:6006/?path=/story/control-center-workspace--phone). Both [stories](../app/ui/control-center/control-center.stories.tsx) render the same [shell](../app/ui/control-center/control-center.tsx). Their browser checks cover the header, disconnected status, map and assistant placement. At 48rem and above, the assistant spans the full right edge alongside the header, map and status bar. Below that width it moves underneath to keep the map readable.
 
 Place `*.stories.tsx` next to the component. Give each meaningful state a named export with example inputs in `args`. For [control center scenarios](architecture.md#grow-the-ui-through-examples), compose the real components with simulated snapshots. Run `vp run build:storybook` to create the static catalog in `storybook-static/`. The catalog build checks bundling. Run tests separately.
 
-[Storybook's React configuration](../.storybook/main.ts) uses the TypeScript path aliases and [loads the app CSS](../.storybook/preview.ts) without starting Vinext. Preview browser components here. Use `vp dev` for server behavior such as the starter page’s API link.
+[Storybook's React configuration](../.storybook/main.ts) uses the TypeScript path aliases and [loads the app CSS](../.storybook/preview.ts) without starting Vinext. Preview browser components here. Use `vp dev` for server behavior such as the example API route.
 
 Storybook 11 uses `@typescript/typescript6` only to read component props for Controls. TypeScript 7.0 lacks that compiler API. PEC still checks code with TypeScript 7 and Effect. The [pnpm settings](../pnpm-workspace.yaml) skip esbuild’s install script and rely on the platform binary supplied by pnpm.
 

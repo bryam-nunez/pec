@@ -2,7 +2,7 @@
 
 PEC is a deployable [proof of concept](../assignment.md) for monitoring Spain’s railway network. The map is the main workspace. A right-hand assistant panel supports investigation without covering the map. Show a quiet network summary by default and reveal detail when the operator selects a train or incident.
 
-**Current checkout.** The [page](../app/page.tsx), [layout](../app/layout.tsx) and [hello route](../app/api/hello/route.ts) are Vinext starter examples. The [smoke test](../app/api/hello/route.test.ts) calls the handler directly. The railway features below are design decisions for future work.
+**Current checkout.** The [page](../app/page.tsx) renders the [control center shell](../app/ui/control-center/control-center.tsx). The header and status bar frame the map on the left. The assistant occupies the full height of the right column. On narrow screens the assistant follows the map. The [example route](../app/api/hello/route.ts) and its [smoke test](../app/api/hello/route.test.ts) remain independent of the shell. Railway data, map interactions and chat are future work.
 
 ## Where does a change belong?
 
