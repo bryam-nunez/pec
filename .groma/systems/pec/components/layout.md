@@ -1,12 +1,11 @@
 ---
 type: C4 Component
-title: Index
+title: Layout
 status: stable
 groma:
-  id: src-index
+  id: layout
   parent: pec
   code:
     - scanner: typescript
-      file: src/index.ts
-      symbol: fn
+      file: app/layout.tsx
 ---

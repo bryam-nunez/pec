@@ -44,7 +44,7 @@ TypeScript allows unquoted names like `complexity`. Names containing a hyphen or
 
 In Oxlint, `plugins` makes groups of rules available. We enable Oxlint's `correctness` category at error severity. The sections below cover the rules we also name explicitly in `rules` and file-specific `overrides`. The category can include additional rules as Oxlint evolves.
 
-`typeAware` lets rules use inferred types, for example to spot a discarded promise. `typeCheck` also reports TypeScript compiler errors. An override selects files with a pattern. In `src/**/domain/**`, each `**` matches zero or more directory levels. A later override can turn a rule `off` for a narrower set of files.
+`typeAware` lets rules use inferred types, for example to spot a discarded promise. `typeCheck` also reports TypeScript compiler errors. An override selects files with a pattern. In `app/**/domain/**`, each `**` matches zero or more directory levels. A later override can turn a rule `off` for a narrower set of files.
 
 ## Size and complexity
 
@@ -67,16 +67,16 @@ Four separate `if` statements give a simple function a complexity of 5 and a dep
 | -------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
 | `no-duplicate-imports`     | Combine compatible imports from the same module.                                                                              |
 | `import/no-cycle`          | Break circular imports such as A importing B while B imports A.                                                               |
-| `no-restricted-properties` | In `src/`, return or throw an error so the caller can decide whether to exit. Calling `process.exit()` ends the host process. |
-| `node/no-process-env`      | Read `process.env` only in `src/config/` within the source tree. Even there, keep it out of `domain/`.                        |
+| `no-restricted-properties` | In `app/`, return or throw an error so the caller can decide whether to exit. Calling `process.exit()` ends the host process. |
+| `node/no-process-env`      | Read `process.env` only in `app/config/` within the source tree. Even there, keep it out of `domain/`.                        |
 | `no-restricted-imports`    | Keep UI, infrastructure, I/O clients and named random generators out of domain imports. See the list in `rules/oxlint.ts`.    |
 
 ## Deterministic domain logic
 
-A folder called `domain/` under `src/` opts into these boundaries. The same decision should give the same result for the same inputs. Keep the clock, ID generation, network, filesystem and database in the caller.
+A folder called `domain/` under `app/` opts into these boundaries. The same decision should give the same result for the same inputs. Keep the clock, ID generation, network, filesystem and database in the caller.
 
 ```ts
-// src/orders/domain/is-expired.ts
+// app/orders/domain/is-expired.ts
 export function isExpired(expiresAt: number, now: number) {
   return now >= expiresAt;
 }
@@ -86,7 +86,7 @@ The caller can pass `Date.now()`. A test can pass the exact expiration time to e
 
 Oxlint checks imports, including Node filesystem and network modules, common HTTP clients, SQLite, PostgreSQL, MySQL, MongoDB and Prisma packages listed in [rules/oxlint.ts](../rules/oxlint.ts). It restricts named random generators from Node crypto while allowing `createHash`. The domain override also enables `typescript/no-require-imports` so CommonJS calls cannot bypass those import checks.
 
-[ast-grep](../sgconfig.yaml) checks call patterns in `.ts`, `.mts` and `.cts` files. The domain rules apply to `src/**/domain/**`. The testing rules apply under `tests/` and in `*.test.*` and `*.spec.*` files.
+[ast-grep](../sgconfig.yaml) checks call patterns in `.ts`, `.mts` and `.cts` files. The domain rules apply to `app/**/domain/**`. The testing rules apply under `tests/` and in `*.test.*` and `*.spec.*` files.
 
 | YAML rule                                                             | What it catches                                                                                                 |
 | --------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
@@ -100,7 +100,7 @@ Run `ast-grep scan` for the whole tree. Run `ast-grep test --skip-snapshot-tests
 
 These checks cover specific syntax. Local functions named `fetch` can match, and indirect calls through other names can escape detection. TSX and JavaScript files still get the applicable Oxlint rules. Review new dependencies and side effects when choosing a project stack.
 
-For example, `src/orders/domain/price.ts` can accept a tax rate as a parameter. Code outside the domain reads the rate from configuration and renders the result. Import restrictions match the written import path, so an alias or re-export can hide a dependency.
+For example, `app/orders/domain/price.ts` can accept a tax rate as a parameter. Code outside the domain reads the rate from configuration and renders the result. Import restrictions match the written import path, so an alias or re-export can hide a dependency.
 
 ## Empty blocks and suppressions
 

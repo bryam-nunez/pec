@@ -72,9 +72,9 @@ const lint: OxlintConfig = {
   },
   overrides: [
     {
-      files: ["src/**/*.{js,jsx,ts,tsx,mjs,cjs,mts,cts}"],
+      files: ["app/**/*.{js,jsx,ts,tsx,mjs,cjs,mts,cts}"],
       rules: {
-        // Library code should let its caller decide when to exit.
+        // Application code should let its caller decide when to exit.
         "no-restricted-properties": [
           "error",
           {
@@ -88,14 +88,14 @@ const lint: OxlintConfig = {
     },
     {
       // Keep environment reads at one boundary.
-      files: ["src/config/**"],
+      files: ["app/config/**"],
       rules: { "node/no-process-env": "off" },
     },
     {
       // Keep domain decisions independent of rendering and infrastructure.
-      files: ["src/**/domain/**"],
+      files: ["app/**/domain/**"],
       rules: {
-        // Domain code stays independent of configuration even under src/config.
+        // Domain code stays independent of configuration even under app/config.
         "node/no-process-env": "error",
         // Use module imports so require() cannot sidestep the import policy.
         "typescript/no-require-imports": "error",

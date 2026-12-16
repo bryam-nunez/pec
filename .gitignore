@@ -10,3 +10,9 @@ dist
 
 # Local visual comparisons
 /.review/proposals/
+
+# Vinext and TypeScript
+.next
+next-env.d.ts
+.vinext/
+*.tsbuildinfo

@@ -8,4 +8,5 @@ groma:
   code:
     - scanner: typescript
       file: rules/oxlint.ts
+      symbol: lint
 ---

@@ -1,33 +1,35 @@
 {
   "name": "pec",
   "version": "0.0.0",
+  "private": true,
   "license": "MIT",
-  "files": [
-    "dist"
-  ],
   "type": "module",
-  "exports": {
-    ".": "./dist/index.mjs",
-    "./package.json": "./package.json"
-  },
-  "publishConfig": {
-    "access": "public"
-  },
   "scripts": {
-    "build": "vp pack",
-    "dev": "vp pack --watch",
+    "build": "vp build",
+    "dev": "vp dev",
     "test": "vp test",
     "check": "vp check",
-    "prepublishOnly": "vp run build",
-    "prepare": "effect-tsgo patch --typescript --oxlint --tsrs"
+    "prepare": "effect-tsgo patch --typescript --oxlint --tsrs",
+    "start": "vinext start --outDir .vinext/build"
   },
   "dependencies": {
-    "effect": "4.2.1"
+    "effect": "4.2.1",
+    "react": "latest",
+    "react-dom": "latest",
+    "react-server-dom-webpack": "latest",
+    "vinext": "latest"
   },
   "devDependencies": {
     "@effect/tsgo": "0.78.0",
+    "@tailwindcss/postcss": "latest",
     "@types/node": "^26.6.5",
+    "@types/react": "latest",
+    "@types/react-dom": "latest",
+    "@vitejs/plugin-react": "latest",
+    "@vitejs/plugin-rsc": "latest",
+    "tailwindcss": "latest",
     "typescript": "^7.0.2",
+    "vite": "catalog:",
     "vite-plus": "catalog:"
   },
   "devEngines": {

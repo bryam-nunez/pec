@@ -1,6 +1,6 @@
 # Development
 
-The repository currently contains a TypeScript starter. The [example function](../src/index.ts) and [smoke test](../tests/index.test.ts) exercise the toolchain. The application is still to be built. Keep the root README empty until the project description is ready.
+PEC uses the Node starter from `create-vinext-app@1.4.9`. Vinext provides React App Router routes through the existing Vite+ toolchain. Tailwind CSS runs through PostCSS. The [smoke test](../app/api/hello/route.test.ts) checks the API handler directly. Keep the root README empty until the project description is ready.
 
 ## Set up a checkout
 
@@ -14,6 +14,14 @@ pre-commit install --install-hooks
 ```
 
 [The hook configuration](../.pre-commit-config.yaml) installs both Git hooks. Pre-commit owns them. If installation reports an existing `core.hooksPath`, check its origin with `git config --show-origin --get core.hooksPath` before changing anything.
+
+## Run the app
+
+Run `vp dev` and open the local URL it prints. The [starter page](../app/page.tsx) uses the [root layout](../app/layout.tsx) and [global styles](../app/globals.css). The [example API](../app/api/hello/route.ts) returns JSON at `/api/hello`.
+
+Run `vp build` to build the app in `.vinext/build/`, then `vp run start --hostname 127.0.0.1` to serve it locally. Vinext listens on all interfaces by default.
+
+Keep application code and its tests under `app/`. Put business rules in a `domain/` directory so the [domain checks](rules.md) apply.
 
 ## Effect
 
@@ -30,7 +38,7 @@ During installation, `prepare` patches the local TypeScript, Oxlint and TSRS too
 | `ast-grep scan`                       | Check structural patterns across the working tree.                               |
 | `ast-grep test --skip-snapshot-tests` | Check the valid and invalid rule examples.                                       |
 | `vp test --run`                       | Run the application test suite once. Use `vp test` for watch mode in a terminal. |
-| `vp pack`                             | Build the package in `dist/`.                                                    |
+| `vp build`                            | Build the application in `.vinext/build/`.                                       |
 
 See [engineering rules](rules.md) for limits and examples. Run the tests and build separately. The commit hooks check staged files, rule examples when relevant, and the message.
 
@@ -56,4 +64,4 @@ The optional tools used here are Backlog.md 1.57.4 and Groma 0.8.0. Use `groma p
 
 - Run `backlog board` for terminal Kanban or `backlog browser` for the local task editor. [Backlog settings](../.backlog/config.yaml) disable automatic commits and remote operations. Manage task records through the CLI or task editor.
 - Run `groma web` to see the architecture map and tasks together. Use `groma scan` to refresh the [map](../.groma/index.md) or `groma view --plain` to inspect it. Review generated changes before staging.
-- Reference a source path such as `src/index.ts` or a Groma element ID on a task to pin it to the map. Keep `.backlog/` separate from `.groma/` because Groma interprets nested Markdown as architecture records.
+- Reference a source path such as `app/page.tsx` or a Groma element ID on a task to pin it to the map. Keep `.backlog/` separate from `.groma/` because Groma interprets nested Markdown as architecture records.
