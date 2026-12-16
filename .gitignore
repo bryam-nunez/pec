@@ -22,3 +22,6 @@ next-env.d.ts
 
 # Local basemap and extraction inputs
 /maps/
+
+# Local Codex configuration
+/.codex/config.toml
