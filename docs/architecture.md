@@ -2,7 +2,7 @@
 
 PEC is a deployable [proof of concept](../assignment.md) for monitoring Spain’s railway network. The map is the main workspace. A right-hand assistant panel supports investigation without covering the map. Show a quiet network summary by default and reveal detail when the operator selects a train or incident.
 
-**Current checkout.** The [page](../app/page.tsx) renders the [control center shell](../app/ui/control-center/control-center.tsx). The header and status bar frame the map on the left. The assistant occupies the full height of the right column. On narrow screens the assistant follows the map. The [example route](../app/api/hello/route.ts) and its [smoke test](../app/api/hello/route.test.ts) remain independent of the shell. Railway data, map interactions and chat are future work.
+**Current checkout.** The [control center](../app/ui/control-center/control-center.tsx) shows an interactive [map](../app/ui/control-center/railway-map.tsx) of mainland Spain with railway lines. The assistant occupies the full height of the right column and follows the map on narrow screens. Train replay, live positions and chat are future work.
 
 ## Where does a change belong?
 
@@ -47,7 +47,13 @@ The provider, refresh policy and stale-data threshold remain open. Check rate li
 
 ## Keep the interface stable
 
-Use Effect Schema for shared runtime validation and inferred TypeScript types. Define identifiers, units, timestamps and failure cases when they first cross the API. For example, changing a delay from seconds to minutes can silently break a numeric field. Name the unit and test a known conversion, such as 300 seconds to 5 minutes.
+Replay and live ingestion share [FleetSnapshot](../app/interfaces/fleet.ts). Effect Schema validates the JSON and supplies the TypeScript types. The [examples](../app/interfaces/fleet.test.ts) exercise both accepted and rejected snapshots.
+
+- `updatedAt` records when the fleet was published. Each train's `observedAt` comes from its own report (`timestamp`). Both use UTC strings ending in `Z` with seconds or milliseconds.
+- Use `id` to track a train across updates. It must be unique within a snapshot. Display `trainCode` as text so `00801` keeps its leading zeros.
+- `latitude` and `longitude` are degrees. `fixSource` preserves how the position was obtained. A synthetic report can have an observation time without a GPS fix.
+- `delayMinutes` is a signed whole number. For example, `-2` means two minutes early, `0` means on time and `null` means unknown.
+- Derive the count from `trains.length`. An empty array means the provider reported zero trains. A missing array fails validation.
 
 These are the intended import directions between areas. Each area can also use its own files.
 
