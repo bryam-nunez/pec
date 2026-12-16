@@ -33,6 +33,14 @@ Place `*.stories.tsx` next to the component. Give each meaningful state a named 
 
 Storybook 11 uses `@typescript/typescript6` only to read component props for Controls. TypeScript 7.0 lacks that compiler API. PEC still checks code with TypeScript 7 and Effect. The [pnpm settings](../pnpm-workspace.yaml) skip esbuild’s install script and rely on the platform binary supplied by pnpm.
 
+## Shared controls with shadcn/ui
+
+Run `vp run storybook` and open [Shared → Button](http://127.0.0.1:6006/?path=/story/shared-button--default). The [stories](../app/ui/shared/button.stories.tsx) show one [Button](../app/ui/shared/button.tsx) with three sets of inputs. Default exercises a click, Outline changes the appearance and Disabled checks the native disabled state. Storybook runs the interaction checks when you open those stories. The static build and `vp test --run` do not execute them.
+
+[components.json](../components.json) selects Base UI with the Nova style and neutral colors. The component source lives in `app/ui/shared/`. Use semantic tokens such as `bg-primary` and `text-primary-foreground` so [global CSS](../app/globals.css) can change their appearance together. The `.dark` class activates the dark tokens. The final palette and typography remain open.
+
+Before adding a shared control, check whether it already exists. Run `vp exec shadcn info` to inspect the configuration and `vp exec shadcn add <name>` to add a registry component. Review the generated files and dependencies, preserve local edits and add a colocated story. Keep custom components local until another screen needs them.
+
 ## Effect
 
 Use Effect 4 to describe work and model failures in the type system. The runtime dependency is `effect`. The development dependency `@effect/tsgo` adds [Effect checks](rules.md#effect-checks) to `vp check`.
