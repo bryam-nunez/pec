@@ -1,0 +1,10 @@
+{
+  "type": "trace",
+  "title": "Retry after an oversized request",
+  "why": "Same ID, limit 5, quantities 6 → 5 → 4. Claiming the ID too early would block the valid retry.",
+  "source": "src/features/requests/application/approve.ts",
+  "behavior": "REQ-002",
+  "test": "REQ-002 preserves the rejection and retry sequence",
+  "before": ["rejected", "approved", "duplicate"],
+  "after": ["rejected", "duplicate", "duplicate"]
+}

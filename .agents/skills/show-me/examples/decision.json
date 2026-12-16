@@ -1,0 +1,18 @@
+{
+  "type": "decision",
+  "title": "Make the quantity limit exclusive",
+  "why": "The proposal changes exactly one boundary case. The tests expose the current rule.",
+  "behavior": "REQ-001",
+  "test": "REQ-001 includes the limit and rejects invalid quantities",
+  "source": "src/features/requests/domain/limit.ts",
+  "before": {
+    "0 units": "reject",
+    "5 units": "accept",
+    "6 units": "reject"
+  },
+  "after": {
+    "0 units": "reject",
+    "5 units": "reject",
+    "6 units": "reject"
+  }
+}

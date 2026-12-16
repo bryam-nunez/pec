@@ -1,0 +1,25 @@
+id: no-domain-clock
+valid:
+  - new Date(timestamp)
+  - Date.parse(input)
+invalid:
+  - new Date()
+  - Date.now()
+  - Date()
+  - performance.now()
+---
+id: no-domain-random
+valid:
+  - Math.round(value)
+invalid:
+  - Math.random()
+  - crypto.randomUUID()
+  - crypto.getRandomValues(bytes)
+---
+id: no-domain-network
+valid:
+  - calculateTotal(items)
+invalid:
+  - fetch(url)
+  - globalThis.fetch(url, options)
+  - new WebSocket(url)

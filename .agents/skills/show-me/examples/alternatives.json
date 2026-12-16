@@ -1,0 +1,14 @@
+{
+  "type": "alternatives",
+  "title": "Memory or shared storage?",
+  "before": {
+    "Adapter": "Memory",
+    "Durability": "Process lifetime",
+    "Setup": "None"
+  },
+  "after": {
+    "Adapter": "Shared database",
+    "Durability": "Across restarts",
+    "Setup": "Migrations and backups"
+  }
+}

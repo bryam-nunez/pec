@@ -1,0 +1,6 @@
+{
+  "type": "state",
+  "title": "Introduce manual review",
+  "before": ["New -> Approved", "New -> Rejected"],
+  "after": ["New -> Pending", "Pending -> Approved", "Pending -> Rejected"]
+}

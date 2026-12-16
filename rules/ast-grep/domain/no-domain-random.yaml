@@ -1,0 +1,14 @@
+id: no-domain-random
+language: TypeScript
+severity: error
+files: ["src/**/domain/**"]
+message: Generate the random value or ID outside the domain and pass it in.
+note: An explicit input lets tests replay the same decision.
+rule:
+  any:
+    - pattern: Math.random()
+    - pattern: crypto.randomUUID()
+    - pattern: crypto.getRandomValues($BUFFER)
+    - pattern: globalThis.Math.random()
+    - pattern: globalThis.crypto.randomUUID()
+    - pattern: globalThis.crypto.getRandomValues($BUFFER)

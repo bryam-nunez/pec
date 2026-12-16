@@ -1,0 +1,15 @@
+id: no-self-assertion
+language: TypeScript
+severity: error
+files: ["tests/**", "**/*.test.*", "**/*.spec.*"]
+message: Compare the result with an independently chosen expectation.
+note: Comparing a value with itself can pass even when the implementation is broken.
+rule:
+  any:
+    - pattern: expect($VALUE).toBe($VALUE)
+    - pattern: expect($VALUE).toEqual($VALUE)
+    - pattern: expect($VALUE).toStrictEqual($VALUE)
+constraints:
+  VALUE:
+    # Repeated calls can legitimately test stability or identity.
+    regex: "^(true|false|null|[0-9]+|[a-zA-Z_$][a-zA-Z0-9_$]*)$"

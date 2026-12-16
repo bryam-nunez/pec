@@ -1,0 +1,14 @@
+id: no-domain-clock
+language: TypeScript
+severity: error
+files: ["src/**/domain/**"]
+message: Pass the current time into the domain function.
+note: Reading the clock makes the same inputs produce different results. A date built from a supplied timestamp is fine.
+rule:
+  any:
+    - pattern: new Date()
+    - pattern: Date($$$ARGS)
+    - pattern: Date.now()
+    - pattern: performance.now()
+    - pattern: new globalThis.Date()
+    - pattern: globalThis.Date.now()

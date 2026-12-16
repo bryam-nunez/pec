@@ -1,0 +1,6 @@
+{
+  "type": "flow",
+  "title": "Redact data before analytics",
+  "before": ["Form -> API", "API -> Analytics"],
+  "after": ["Form -> API", "API -> Redactor", "Redactor -> Analytics"]
+}

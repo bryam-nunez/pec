@@ -1,0 +1,15 @@
+id: no-self-assertion
+valid:
+  - expect(actual).toBe(expected)
+  - expect(getInstance()).toBe(getInstance())
+invalid:
+  - expect(true).toBe(true)
+  - expect(actual).toEqual(actual)
+---
+id: no-fixed-sleep
+valid:
+  - await vi.advanceTimersByTimeAsync(100)
+  - await new Promise(resolve => setTimeout(anotherCallback, 100))
+invalid:
+  - await new Promise((resolve) => setTimeout(resolve, 100))
+  - await new Promise(resolve => setTimeout(resolve, 100))

@@ -1,0 +1,53 @@
+# Development
+
+The repository currently contains a TypeScript starter. The [example function](../src/index.ts) and [smoke test](../tests/index.test.ts) exercise the toolchain. The application is still to be built. Keep the root README empty until the project description is ready.
+
+## Set up a checkout
+
+Use Git, Node.js, Vite+ (`vp`), pre-commit and ast-grep. The local setup was verified with Node 24.15.0, Vite+ 1.10.0, pre-commit 4.7.0 and ast-grep 0.51.4. The repository specifies pnpm in [package.json](../package.json). Make the commands available on the PATH used by your Git client.
+
+From the repository root, run these commands once per clone. The first install downloads dependencies and the isolated Commitlint environment.
+
+```sh
+vp install --frozen-lockfile
+pre-commit install --install-hooks
+```
+
+[The hook configuration](../.pre-commit-config.yaml) installs both Git hooks. Pre-commit owns them. If installation reports an existing `core.hooksPath`, check its origin with `git config --show-origin --get core.hooksPath` before changing anything.
+
+## Check a change
+
+| Command                               | Purpose                                                                          |
+| ------------------------------------- | -------------------------------------------------------------------------------- |
+| `vp check`                            | Check formatting, lint and types.                                                |
+| `vp check --fix`                      | Apply automatic fixes and review the resulting diff.                             |
+| `ast-grep scan`                       | Check structural patterns across the working tree.                               |
+| `ast-grep test --skip-snapshot-tests` | Check the valid and invalid rule examples.                                       |
+| `vp test --run`                       | Run the application test suite once. Use `vp test` for watch mode in a terminal. |
+| `vp pack`                             | Build the package in `dist/`.                                                    |
+
+See [engineering rules](rules.md) for limits and examples. Run the tests and build separately. The commit hooks check staged files, rule examples when relevant, and the message.
+
+## Review and commit
+
+To enable the local draft in a fresh checkout, first check `git config --get commit.template`. If no template is configured, run the following from the root of a regular clone. The draft stays inside Git's local directory.
+
+```sh
+touch .git/.gitmessage
+git config --local commit.template .git/.gitmessage
+```
+
+The [prepare-commit skill](../.agents/skills/prepare-commit/SKILL.md) writes a draft when work is ready for review. It can include unstaged changes. Compare the draft with `git diff --cached` after staging. Refresh it if the selection changes. The [show-me skill](../.agents/skills/show-me/SKILL.md) can explain a change with a diagram. Keep generated walkthroughs in the ignored `.review/proposals/` directory.
+
+1. Review and stage the intended files. If automatic fixes stop the commit, inspect and stage those changes before retrying.
+2. Use uppercase `C` in LazyGit or run `git commit` to open the configured editor. Git aborts if the template is unchanged.
+3. Edit the message and replace the leading `-` on the ownership line with `x` when you accept the change. In Neovim, use `:wq` to save or `:cq` to cancel. Commitlint validates the message format. Ownership is a human convention.
+4. Check `git status --short` after committing. The local template persists until refreshed.
+
+## Local cockpit
+
+The optional tools used here are Backlog.md 1.57.4 and Groma 0.8.0. Use `groma plugin list` to check the TypeScript scanner and Backlog integration in [Groma's configuration](../.groma/config.json).
+
+- Run `backlog board` for terminal Kanban or `backlog browser` for the local task editor. [Backlog settings](../.backlog/config.yaml) disable automatic commits and remote operations. Manage task records through the CLI or task editor.
+- Run `groma web` to see the architecture map and tasks together. Use `groma scan` to refresh the [map](../.groma/index.md) or `groma view --plain` to inspect it. Review generated changes before staging.
+- Reference a source path such as `src/index.ts` or a Groma element ID on a task to pin it to the map. Keep `.backlog/` separate from `.groma/` because Groma interprets nested Markdown as architecture records.

@@ -1,0 +1,13 @@
+{
+  "type": "schema",
+  "title": "Associate requests with departments",
+  "before": {
+    "request.id": "UUID",
+    "request.owner": "text"
+  },
+  "after": {
+    "request.id": "UUID",
+    "request.department": "FK department.id",
+    "request.owner": "optional text"
+  }
+}

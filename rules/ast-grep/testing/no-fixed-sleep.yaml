@@ -1,0 +1,13 @@
+id: no-fixed-sleep
+language: TypeScript
+severity: error
+files: ["tests/**", "**/*.test.*", "**/*.spec.*"]
+message: Wait for an observable result or advance a fake timer.
+note: Fixed delays slow the suite and can still fail on a busy machine.
+rule:
+  any:
+    - pattern: await new Promise($RESOLVE => setTimeout($RESOLVE, $MS))
+    - pattern: await new Promise(($RESOLVE) => setTimeout($RESOLVE, $MS))
+constraints:
+  MS:
+    kind: number

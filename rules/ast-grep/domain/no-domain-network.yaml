@@ -1,0 +1,13 @@
+id: no-domain-network
+language: TypeScript
+severity: error
+files: ["src/**/domain/**"]
+message: Load external data before calling the domain function.
+note: Keep network failures and retries in the caller. Pass the resulting data into the domain.
+rule:
+  any:
+    - pattern: fetch($$$ARGS)
+    - pattern: globalThis.fetch($$$ARGS)
+    - pattern: window.fetch($$$ARGS)
+    - pattern: new WebSocket($$$ARGS)
+    - pattern: new XMLHttpRequest()
