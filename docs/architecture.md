@@ -60,7 +60,7 @@ These are the intended import directions between areas. Each area can also use i
 
 The browser talks to routes over HTTP. Keep provider clients, credentials and model integrations on the server. Shared schemas must be safe to load in the browser.
 
-**Enforcement today.** The [existing rules](rules.md#deterministic-domain-logic) target `app/**/domain/**`. They do not yet distinguish pure and effectful operators or enforce the table above.
+**Enforcement today.** Oxlint checks the table against direct import paths. Put deterministic steps in `backend/operators/pure/` and steps that perform I/O in `backend/operators/effectful/`. A pipeline can call both. The [boundary checks](rules.md#application-boundaries) catch specific imports and calls. Review indirect dependencies and changes to the meaning of shared fields separately.
 
 ## Grow the UI through examples
 

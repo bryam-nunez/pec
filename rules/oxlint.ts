@@ -1,6 +1,107 @@
 import { recommended as effect } from "@effect/tsgo/oxlint-presets";
 import type { OxlintConfig } from "vite-plus/lint";
 
+const pureImports = {
+  // Allow deterministic crypto helpers such as createHash.
+  paths: ["crypto", "node:crypto"].map((name) => ({
+    name,
+    importNames: [
+      "randomUUID",
+      "randomInt",
+      "randomBytes",
+      "randomFill",
+      "randomFillSync",
+      "getRandomValues",
+    ],
+    message: "Generate randomness outside the domain and pass it in.",
+  })),
+  // Load files, network responses and database records in adapters.
+  patterns: [
+    "fs",
+    "fs/*",
+    "node:fs",
+    "node:fs/*",
+    "http",
+    "node:http",
+    "https",
+    "node:https",
+    "http2",
+    "node:http2",
+    "net",
+    "node:net",
+    "tls",
+    "node:tls",
+    "dgram",
+    "node:dgram",
+    "dns",
+    "dns/*",
+    "node:dns",
+    "node:dns/*",
+    "node:sqlite",
+    "sqlite3",
+    "better-sqlite3",
+    "pg",
+    "mysql2",
+    "mysql2/*",
+    "mongodb",
+    "@prisma/client",
+    "@prisma/client/*",
+    "axios",
+    "node-fetch",
+    "undici",
+    "react",
+    "react/*",
+    "react-dom",
+    "react-dom/*",
+    // Pure steps receive data as arguments, including configuration.
+    { regex: "^(?:@/app/|/app/|[.]{1,2}/)(?:.*/)?(?:config|ingestion|pipelines|effectful)(?:/|$)" },
+    "**/ui",
+    "**/ui/**",
+    "**/infrastructure",
+    "**/infrastructure/**",
+  ],
+};
+
+const pureRules = {
+  "node/no-process-env": "error",
+  "typescript/no-require-imports": "error",
+  "no-restricted-imports": ["error", pureImports],
+} satisfies NonNullable<OxlintConfig["rules"]>;
+
+// Match local import paths, including the repository's @/app alias.
+// Keep package names such as @vendor/ui out of this check.
+function area(name: string, ...forbidden: string[]): NonNullable<OxlintConfig["overrides"]> {
+  const boundary = {
+    regex: `^(?:@/app/|/app/|(?:[.][.]/)+(?:app/)?)(?:${forbidden.join("|")})(?:/|$)`,
+    message: `Keep app/${name} independent of ${forbidden.join(", ")}. Share data through app/interfaces.`,
+  };
+  return [
+    {
+      files: [`app/${name}/**`],
+      rules: {
+        "typescript/no-require-imports": "error",
+        "no-restricted-imports": ["error", { patterns: [boundary] }],
+      },
+    },
+    {
+      files: [
+        `app/${name}/**/domain/**`,
+        ...(name === "backend" ? ["app/backend/operators/pure/**"] : []),
+      ],
+      rules: {
+        ...pureRules,
+        "no-restricted-imports": [
+          "error",
+          {
+            ...pureImports,
+            patterns: [...pureImports.patterns, boundary],
+          },
+        ],
+      },
+    },
+  ];
+}
+
 const lint: OxlintConfig = {
   // Listing plugins replaces the defaults. Keep the original three.
   plugins: ["unicorn", "typescript", "oxc", "import", "node", "vitest", "effecttsgo"],
@@ -91,76 +192,17 @@ const lint: OxlintConfig = {
       files: ["app/config/**"],
       rules: { "node/no-process-env": "off" },
     },
+    // A later no-restricted-imports override replaces the entire previous rule.
+    // Combine restrictions for nested domain files so both policies survive.
+    { files: ["app/**/domain/**"], rules: pureRules },
+    ...area("api", "ui"),
+    ...area("backend", "api", "ui"),
+    ...area("ui", "api", "backend", "config"),
+    ...area("interfaces", "api", "backend", "ui", "config"),
     {
-      // Keep domain decisions independent of rendering and infrastructure.
-      files: ["app/**/domain/**"],
-      rules: {
-        // Domain code stays independent of configuration even under app/config.
-        "node/no-process-env": "error",
-        // Use module imports so require() cannot sidestep the import policy.
-        "typescript/no-require-imports": "error",
-        "no-restricted-imports": [
-          "error",
-          {
-            // Allow deterministic crypto helpers such as createHash.
-            paths: ["crypto", "node:crypto"].map((name) => ({
-              name,
-              importNames: [
-                "randomUUID",
-                "randomInt",
-                "randomBytes",
-                "randomFill",
-                "randomFillSync",
-                "getRandomValues",
-              ],
-              message: "Generate randomness outside the domain and pass it in.",
-            })),
-            // Load files, network responses and database records in adapters.
-            patterns: [
-              "fs",
-              "fs/*",
-              "node:fs",
-              "node:fs/*",
-              "http",
-              "node:http",
-              "https",
-              "node:https",
-              "http2",
-              "node:http2",
-              "net",
-              "node:net",
-              "tls",
-              "node:tls",
-              "dgram",
-              "node:dgram",
-              "dns",
-              "dns/*",
-              "node:dns",
-              "node:dns/*",
-              "node:sqlite",
-              "sqlite3",
-              "better-sqlite3",
-              "pg",
-              "mysql2",
-              "mysql2/*",
-              "mongodb",
-              "@prisma/client",
-              "@prisma/client/*",
-              "axios",
-              "node-fetch",
-              "undici",
-              "react",
-              "react/*",
-              "react-dom",
-              "react-dom/*",
-              "**/ui",
-              "**/ui/**",
-              "**/infrastructure",
-              "**/infrastructure/**",
-            ],
-          },
-        ],
-      },
+      // Browser-facing files must not import Node built-ins.
+      files: ["app/ui/**", "app/interfaces/**"],
+      rules: { "import/no-nodejs-modules": "error" },
     },
     {
       files: ["**/*.{test,spec}.{js,jsx,ts,tsx,mjs,cjs,mts,cts}", "tests/**"],

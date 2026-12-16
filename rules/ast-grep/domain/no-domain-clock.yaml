@@ -1,7 +1,7 @@
 id: no-domain-clock
 language: TypeScript
 severity: error
-files: ["app/**/domain/**"]
+files: ["app/**/domain/**", "app/backend/operators/pure/**"]
 message: Pass the current time into the domain function.
 note: Reading the clock makes the same inputs produce different results. A date built from a supplied timestamp is fine.
 rule:

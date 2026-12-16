@@ -69,14 +69,28 @@ Four separate `if` statements give a simple function a complexity of 5 and a dep
 | `import/no-cycle`          | Break circular imports such as A importing B while B imports A.                                                               |
 | `no-restricted-properties` | In `app/`, return or throw an error so the caller can decide whether to exit. Calling `process.exit()` ends the host process. |
 | `node/no-process-env`      | Read `process.env` only in `app/config/` within the source tree. Even there, keep it out of `domain/`.                        |
-| `no-restricted-imports`    | Keep UI, infrastructure, I/O clients and named random generators out of domain imports. See the list in `rules/oxlint.ts`.    |
+| `no-restricted-imports`    | Check imports between application areas and restrict dependencies of pure operators and domain code.                          |
+
+## Application boundaries
+
+The [architecture table](architecture.md#keep-the-interface-stable) lists allowed imports. Each `area(...)` in [Oxlint](../rules/oxlint.ts) names the importing directory first, then the directories it must avoid. For example, `area("ui", "api", "backend", "config")` keeps a map component from importing the server pipeline or environment configuration. Import the shared definition from `@/app/interfaces/...` and request the data over HTTP.
+
+- `no-restricted-imports` checks conventional parent-relative paths such as `../../backend/fleet` and aliases such as `@/app/backend/fleet`. The restrictions include type imports, re-exports and literal dynamic imports. `typescript/no-require-imports` rejects CommonJS calls in the four areas.
+- `import/no-nodejs-modules` flags Node built-ins in `app/ui/` and `app/interfaces/`. Keep server configuration in `app/config/`.
+- Oxlint replaces a rule when overrides overlap. The configuration combines area and purity restrictions for nested files so one cannot replace the other.
+
+These checks match the written path. A nested folder with a reserved area name can also match. Computed paths, alternative aliases or a re-export through a file outside the four areas can escape detection. Review the browser dependency chain before introducing a server integration.
 
 ## Deterministic domain logic
 
-A folder called `domain/` under `app/` opts into these boundaries. The same decision should give the same result for the same inputs. Keep the clock, ID generation, network, filesystem and database in the caller.
+Use `app/backend/operators/pure/` for deterministic calculations. Existing `app/**/domain/` folders receive the same checks. Keep configuration, ingestion, pipelines and effectful operators out of these calculations. Pass in their results instead.
+
+Use `app/backend/operators/effectful/` for steps such as writing an observation to storage. These steps retain the backend import restrictions and may perform I/O.
+
+For a pure step, the same decision should give the same result for the same inputs. Keep the clock, ID generation, network, filesystem and database in the caller.
 
 ```ts
-// app/orders/domain/is-expired.ts
+// app/backend/operators/pure/is-expired.ts
 export function isExpired(expiresAt: number, now: number) {
   return now >= expiresAt;
 }
@@ -84,9 +98,9 @@ export function isExpired(expiresAt: number, now: number) {
 
 The caller can pass `Date.now()`. A test can pass the exact expiration time to exercise the boundary without waiting.
 
-Oxlint checks imports, including Node filesystem and network modules, common HTTP clients, SQLite, PostgreSQL, MySQL, MongoDB and Prisma packages listed in [rules/oxlint.ts](../rules/oxlint.ts). It restricts named random generators from Node crypto while allowing `createHash`. The domain override also enables `typescript/no-require-imports` so CommonJS calls cannot bypass those import checks.
+Oxlint checks imports, including Node filesystem and network modules, common HTTP clients, SQLite, PostgreSQL, MySQL, MongoDB and Prisma packages listed in [rules/oxlint.ts](../rules/oxlint.ts). It restricts named random generators from Node crypto while allowing `createHash`. The same import restrictions apply to pure operators.
 
-[ast-grep](../sgconfig.yaml) checks call patterns in `.ts`, `.mts` and `.cts` files. The domain rules apply to `app/**/domain/**`. The testing rules apply under `tests/` and in `*.test.*` and `*.spec.*` files.
+[ast-grep](../sgconfig.yaml) checks call patterns in `.ts`, `.mts` and `.cts` files. The three domain rules cover both deterministic locations above. The testing rules apply under `tests/` and in `*.test.*` and `*.spec.*` files.
 
 | YAML rule                                                             | What it catches                                                                                                 |
 | --------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
