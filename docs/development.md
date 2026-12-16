@@ -23,6 +23,31 @@ Run `vp build` to build the app in `.vinext/build/`, then `vp run start --hostna
 
 Keep application code and its tests under `app/`. See the [architecture guide](architecture.md) for where new code belongs and the [engineering rules](rules.md) for checks currently enforced.
 
+## Provision the Spain basemap
+
+Run this separately from installation. The app shell and Storybook work without a map.
+Install [pmtiles](https://github.com/protomaps/go-pmtiles/releases/tag/v1.31.2) (tested with 1.31.2), curl and jq on your PATH.
+From the repository root, preview the transfer and then use the printed build filename to download the same snapshot.
+
+```sh
+sh scripts/basemap.sh estimate
+# Replace YYYYMMDD with the date printed by estimate.
+BUILD=YYYYMMDD.pmtiles sh scripts/basemap.sh download
+pmtiles show maps/spain.pmtiles
+```
+
+[The script](../scripts/basemap.sh) defaults to the latest [Protomaps build](https://maps.protomaps.com/builds).
+[Older builds expire](https://docs.protomaps.com/basemaps/downloads). Keep a copy of the verified archive for repeatable deployments.
+The 20261216 build at zooms 0–15 estimated 2.4 GB of traffic and 2.3 GB of storage. Allow space for both files during refresh.
+The download replaces the local archive only after `pmtiles verify` succeeds.
+
+[Geofabrik’s extract index](https://download.geofabrik.de/index-v1.json) supplies the Spain and Canary Islands regions.
+Extraction keeps whole intersecting tiles, so adjacent territory can appear near borders.
+The archive contains geographic context and mapped railway features. Live train positions come separately.
+
+The ignored `maps/` directory stays outside the frontend build. Serve the archive as a static file with HTTP byte ranges when integrating MapLibre.
+Display [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright) on the map and retain the [basemap attribution](https://docs.protomaps.com/basemaps/downloads).
+
 ## Preview components in Storybook
 
 Run `vp run storybook` and open [Control Center → Workspace → Preview](http://127.0.0.1:6006/?path=/story/control-center-workspace--preview) or [Phone](http://127.0.0.1:6006/?path=/story/control-center-workspace--phone). Both [stories](../app/ui/control-center/control-center.stories.tsx) render the same [shell](../app/ui/control-center/control-center.tsx). Their browser checks cover the header, disconnected status, map and assistant placement. At 48rem and above, the assistant spans the full right edge alongside the header, map and status bar. Below that width it moves underneath to keep the map readable.

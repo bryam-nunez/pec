@@ -6,5 +6,6 @@ export default defineConfig({
   plugins: [vinext()],
   build: { outDir: ".vinext/build" },
   lint,
-  fmt: {},
+  // Backlog owns task front matter and section markers.
+  fmt: { ignorePatterns: [".backlog/tasks/*.md"] },
 });

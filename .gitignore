@@ -19,3 +19,6 @@ next-env.d.ts
 
 # Storybook static build
 /storybook-static/
+
+# Local basemap and extraction inputs
+/maps/
