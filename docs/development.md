@@ -156,6 +156,24 @@ The directory is Git-ignored. An interrupted stream or invalid snapshot leaves
 a `.partial` file. The command exits without reconnecting. Start a fresh capture
 when the feed is available again.
 
+## Replay a recording offline
+
+```sh
+vp run fleet:replay --speed 60
+```
+
+The [preview command](../scripts/replay-fleet.ts) selects the newest completed
+recording by start time and prints each update's original UTC time and train
+count. It skips `.partial` files. Run it again after a longer capture finishes
+to use that file. Pass `--file recordings/<filename>.ndjson` to choose a file.
+
+The [pipeline](../app/backend/pipelines/replay-fleet.ts) loads the recording
+into memory and validates every snapshot before emitting the first one.
+It rejects empty files and backwards timestamps. Playback runs once, offline.
+The first snapshot arrives immediately. At the default speed of 1, each gap
+matches the recorded publication times. At 60×, five minutes take five seconds
+plus startup. Speed must be a positive finite number.
+
 ## Preview components in Storybook
 
 Run `vp run storybook` and open [Control Center → Workspace → Preview](http://127.0.0.1:6006/?path=/story/control-center-workspace--preview) or [Phone](http://127.0.0.1:6006/?path=/story/control-center-workspace--phone). Both [stories](../app/ui/control-center/control-center.stories.tsx) render the same [shell](../app/ui/control-center/control-center.tsx). Their browser checks cover the header, disconnected status, map and assistant placement. At 48rem and above, the assistant spans the full right edge alongside the header, map and status bar. Below that width it moves underneath to keep the map readable.

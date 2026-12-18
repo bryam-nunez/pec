@@ -1,11 +1,11 @@
 ---
 id: TASK-006
 title: Capture fleet snapshots over SSE
-status: In Progress
+status: Done
 assignee:
   - '@codex'
 created_date: '2026-12-16T22:48:40Z'
-updated_date: '2026-12-16T22:54:08Z'
+updated_date: '2026-12-16T23:05:16Z'
 labels: []
 dependencies: []
 references:
@@ -47,5 +47,5 @@ Validated all 16 snapshots from the five-minute SSE capture. Confirmed the longe
 ## Final Summary
 
 <!-- SECTION:FINAL_SUMMARY:BEGIN -->
-Added a single-connection SSE recorder for local replay. Completed files contain validated NDJSON. Interrupted recordings retain a partial suffix. The 30-minute capture is in progress. Pending human review.
+Committed in cc6a886. The SSE recorder writes validated local NDJSON and retains interrupted captures as partial files.
 <!-- SECTION:FINAL_SUMMARY:END -->
