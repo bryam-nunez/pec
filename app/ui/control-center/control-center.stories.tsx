@@ -5,6 +5,7 @@ import { ControlCenter } from "./control-center";
 const meta = {
   title: "Control Center/Workspace",
   component: ControlCenter,
+  args: { trainCount: null },
 } satisfies Meta<typeof ControlCenter>;
 
 export default meta;
@@ -17,7 +18,7 @@ export const Preview: Story = {
     const header = canvas.getByRole("banner");
     const footer = canvas.getByRole("contentinfo");
     await expect(header).toHaveTextContent("Rail control center");
-    await expect(footer).toHaveTextContent("No feed connected");
+    await expect(footer).toHaveTextContent("Waiting for fleet data…");
     await expect(map).toBeVisible();
     await expect(assistant).toBeVisible();
     const area = map.getBoundingClientRect();
@@ -40,4 +41,12 @@ export const Preview: Story = {
 export const Phone: Story = {
   ...Preview,
   globals: { viewport: { value: "mobile1", isRotated: false } },
+};
+
+export const EmptyFleet: Story = {
+  args: { trainCount: 0 },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("contentinfo")).toHaveTextContent("0 trains");
+    await expect(canvas.getByRole("main", { name: "Railway map" })).toBeVisible();
+  },
 };

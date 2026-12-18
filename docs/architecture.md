@@ -2,7 +2,9 @@
 
 PEC is a deployable [proof of concept](../assignment.md) for monitoring Spain’s railway network. The map is the main workspace. A right-hand assistant panel supports investigation without covering the map. Show a quiet network summary by default and reveal detail when the operator selects a train or incident.
 
-**Current checkout.** The [control center](../app/ui/control-center/control-center.tsx) shows an interactive [map](../app/ui/control-center/railway-map.tsx) of mainland Spain with railway lines. The assistant occupies the full height of the right column and follows the map on narrow screens. Train replay, live positions and chat are future work.
+**Current checkout.** The [control center](../app/ui/control-center/control-center.tsx) shows an interactive [map](../app/ui/control-center/railway-map.tsx) of mainland Spain with railway lines. The assistant occupies the full height of the right column and follows the map on narrow screens. The [page](../app/page.tsx) reads the [current fleet](../app/backend/pipelines/current-fleet.ts) on each request. Before the first valid snapshot the footer says “Waiting for fleet data…” and leaves the map available. An empty snapshot reports zero trains.
+
+One server process shares the latest validated snapshot in memory. New subscribers receive the current value first. Invalid input leaves it unchanged. A restart clears it. The offline replay command is independent. Live ingestion, streaming updates to open tabs and chat are still pending, so the app currently stays in the waiting state.
 
 ## Where does a change belong?
 
