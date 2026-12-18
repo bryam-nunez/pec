@@ -1,4 +1,6 @@
-For “show me” or a visual comparison, use [show-me](.agents/skills/show-me/SKILL.md). A proposal alone does not authorize implementation.
+Use [Pair Programming](.agents/skills/pair-programming/SKILL.md) by default for development. Work one behavior at a time and pause for human review. Before combining checkpoints, ask for explicit approval of Extended Pairing for that increment only.
+
+Use [show-me](.agents/skills/show-me/SKILL.md) automatically at every meaningful pairing checkpoint and on explicit visual requests. Keep sketches inline in the terminal. For open decisions, show the trade-off, recommend one option with a reason, then ask the developer and wait for their choice.
 
 See the [development guide](docs/development.md) for setup and verification. Use [prepare-commit](.agents/skills/prepare-commit/SKILL.md) when handing work to the human for review. Leave staging and committing to them.
 

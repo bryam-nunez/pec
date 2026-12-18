@@ -2,6 +2,26 @@
 
 PEC uses the Node starter from `create-vinext-app@1.4.9`. Vinext provides React App Router routes through the existing Vite+ toolchain. Tailwind CSS runs through PostCSS. The [smoke test](../app/api/hello/route.test.ts) checks the API handler directly. Keep the root README empty until the project description is ready.
 
+## Working together
+
+[Pair Programming](../.agents/skills/pair-programming/SKILL.md) is the default. You define the behavior and own the decision to accept it. The assistant writes the tests, code and documentation, then demonstrates one behavior at a time. A change should leave you able to evolve, maintain and operate it.
+
+At each meaningful checkpoint, the assistant includes a short terminal sketch of the expected behavior, a failure, the change or the verified result. You can also say “show me” to look closer. When a decision is yours, the assistant illustrates the trade-off, recommends one option with a reason and waits for your answer.
+
+The [show-me examples](../.agents/skills/show-me/SKILL.md#worked-examples) illustrate how to explain a problem. The assistant can consult one when needed and use the facts from your task. The [pairing walkthrough](../.agents/skills/show-me/examples/pairing.md) follows one boundary case from a decision to a test and review.
+
+For example, should processing a snapshot push back the next one? Here's how the [replay test](../app/backend/pipelines/replay-fleet.test.ts) checks that at 10× speed.
+
+```text
+2.0 s          2.1 s                         2.5 s
+Snapshot 2 ───▶ Done processing ────────────▶ Snapshot 3
+       100 ms                   400 ms wait
+```
+
+The [replay engine](../app/backend/pipelines/replay-fleet.ts) measures from the start. Processing used 100 ms of the 500 ms gap, so only 400 ms remain. The test verifies this on a simulated clock. Browser rendering is a separate question.
+
+If you're comfortable combining steps, the assistant can propose **Extended Pairing**. It must name the scope, checks and stopping point and ask for your approval. You can interrupt at any time. The next increment starts in Pair Programming again. Both modes use the same checks and leave the commit to you.
+
 ## Set up a checkout
 
 Use Git, Node.js, Vite+ (`vp`), pre-commit and ast-grep. The local setup was verified with Node 24.15.0, Vite+ 1.10.0, pre-commit 4.7.0 and ast-grep 0.51.4. The repository specifies pnpm in [package.json](../package.json). Make the commands available on the PATH used by your Git client.
@@ -220,7 +240,7 @@ touch .git/.gitmessage
 git config --local commit.template .git/.gitmessage
 ```
 
-The [prepare-commit skill](../.agents/skills/prepare-commit/SKILL.md) writes a draft when work is ready for review. It can include unstaged changes. Compare the draft with `git diff --cached` after staging. Refresh it if the selection changes. The [show-me skill](../.agents/skills/show-me/SKILL.md) can explain a change with a diagram. Keep generated walkthroughs in the ignored `.review/proposals/` directory.
+The [prepare-commit skill](../.agents/skills/prepare-commit/SKILL.md) writes a draft when work is ready for review. It can include unstaged changes. Compare the draft with `git diff --cached` after staging. Refresh it if the selection changes. The [show-me skill](../.agents/skills/show-me/SKILL.md) shows a change directly in the terminal. Ask “show me the last change” for a compact diff or “show me how replay works” for a call tree or flow diagram.
 
 1. Review and stage the intended files. If automatic fixes stop the commit, inspect and stage those changes before retrying.
 2. Use uppercase `C` in LazyGit or run `git commit` to open the configured editor. Git aborts if the template is unchanged.

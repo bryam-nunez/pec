@@ -1,6 +1,0 @@
-{
-  "type": "timeline",
-  "title": "Batch audit events",
-  "before": ["09:00 Receive", "09:01 Audit", "09:02 Reply"],
-  "after": ["09:00 Receive", "09:02 Reply", "09:05 Audit batch"]
-}

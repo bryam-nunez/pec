@@ -1,19 +1,44 @@
-# Compare intent to evidence
+# What can we claim?
+
+Start with the behavior the developer cares about. Compare one input against
+the same baseline throughout. Give source locations when they help someone
+check the explanation.
 
 ## Choose a baseline
 
-For Git repositories run `git status --short --untracked-files=all` and inspect the relevant paths. Keep unrelated work out of the comparison.
+Use `git status --short --untracked-files=all` and inspect the relevant paths.
+Respect a named revision or range. Keep unrelated work out of the explanation.
 
-- For staged changes use `git diff --cached -- <path>`. For unstaged changes use `git diff -- <path>`.
-- For the whole working tree check `git rev-parse --verify HEAD` first. With a commit, use `git diff HEAD -- <path>`. For a requested revision substitute that revision. For branch divergence use the merge base with the target branch.
-- Before the first commit, staged files are additions. Read relevant untracked files directly because Git diffs omit them. Show new files as additions. If the previous behavior is unknown, say so.
+- Staged changes use `git diff --cached -- <path>`. Unstaged edits use
+  `git diff -- <path>`. Read untracked files separately.
+- For the whole working tree compare with `git diff HEAD -- <path>` if HEAD
+  exists. Before the first commit, show staged and untracked files as additions.
+- For “last changes” on a clean tree compare HEAD with its first parent.
+  Show a root commit as additions. For branch divergence use the merge base.
+- Without Git, use the supplied versions or label the missing baseline.
 
-Keep one baseline throughout. Without Git, use the supplied versions or describe the current state and label the missing baseline. For architecture questions, check any available map against current source. For intent, read the linked requirement or task when available.
+## Separate intention, implementation and observation
 
-## Separate three claims
+- **Proposed.** Explain the intended behavior and assumptions. Use the linked
+  task or requirement when available. Label hypothetical numbers and outcomes.
+- **Implemented.** Read the relevant source. Follow call order including repeats.
+  For architecture, distinguish imports from runtime calls. For impact, follow
+  consumers through public entry points to tests. Name the paths inspected.
+- **Verified.** Report what actually ran and what it checked. Read the assertions,
+  compare them with the agreed example and identify any missing cases. Keep
+  static checks, simulated inputs and observed runtime behavior distinct.
 
-- **Proposed** describes what someone wants. Both JSON sides can be hypothetical.
-- **Implemented** describes what the code shows. Cite paths. For procedures compare call names and order, including repeated calls. File order alone cannot establish runtime order. For architecture compare direct imports. For impact trace downstream consumers including tests and state which paths you checked.
-- **Verified** describes executed evidence. Use the repository's documented test command. Check which tests ran, read their assertions and identify the exercised cases. Report static checks separately. Label missing, skipped or ambiguous evidence as unknown.
+For example, consider the impact of adding a facade behind a public entry point.
 
-For a decision or trace compare each predicted outcome with a real observation or an assertion that ran. Report mismatches even if the suite passed. Recheck after edits. Never copy a prediction into test output or change an assertion to make a demonstration pass.
+```text
+Before  test → public index → approval
+After   test → public index → facade → approval
+```
+
+The import chain shows which callers might be affected. A passing test that
+only imports the index cannot establish that approval still handles retries.
+
+Use the smallest relevant check when verification is requested or necessary.
+For explanation alone, label source predictions and previous runs. Never
+present example output as observed or change a test to fit a demonstration.
+Report mismatches even if a suite passed. Recheck affected claims after edits.
