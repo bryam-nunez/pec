@@ -247,10 +247,6 @@ The [prepare-commit skill](../.agents/skills/prepare-commit/SKILL.md) writes a d
 3. Edit the message and replace the leading `-` on the ownership line with `x` when you accept the change. In Neovim, use `:wq` to save or `:cq` to cancel. Commitlint validates the message format. Ownership is a human convention.
 4. Check `git status --short` after committing. The local template persists until refreshed.
 
-## Local cockpit
+## Local task board
 
-The optional tools used here are Backlog.md 1.57.4 and Groma 0.8.0. Use `groma plugin list` to check the TypeScript scanner and Backlog integration in [Groma's configuration](../.groma/config.json).
-
-- Run `backlog board` for terminal Kanban or `backlog browser` for the local task editor. [Backlog settings](../.backlog/config.yaml) disable automatic commits and remote operations. Manage task records through the CLI or task editor.
-- Run `groma web` to see the architecture map and tasks together. Use `groma scan` to refresh the [map](../.groma/index.md) or `groma view --plain` to inspect it. Review generated changes before staging.
-- Reference a source path such as `app/page.tsx` or a Groma element ID on a task to pin it to the map. Keep `.backlog/` separate from `.groma/` because Groma interprets nested Markdown as architecture records.
+Use Backlog.md 1.57.4 to manage tasks. Run `backlog board` for terminal Kanban or `backlog browser` for the local task editor. [Backlog settings](../.backlog/config.yaml) disable automatic commits and remote operations. Manage task records through the CLI or task editor. Link relevant source paths in the task and see the [architecture guide](architecture.md) for a walkthrough.
