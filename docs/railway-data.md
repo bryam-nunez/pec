@@ -49,7 +49,7 @@ An insertion-ordered map allows lookup, removal and priority changes by key. The
 
 These are conservative project defaults for `/route` and `/stops`. [RadarDeTrenes quotas](https://radardetrenes.com/docs) apply per IP and can differ by endpoint. Separate server processes behind one IP do not share this memory. Check endpoint quotas before adding other methods.
 
-The [provider adapter](../app/backend/ingestion/railway-provider.ts) also opens the recorder's long-lived fleet stream independently. An open stream never occupies the lookup queue. The recorder runs in its own process. Live server ingestion, the passenger panel's route display and AI tools remain separate work.
+The [provider adapter](../app/backend/ingestion/railway-provider.ts) also opens the recorder's long-lived fleet stream independently. An open stream never occupies the lookup queue. The recorder runs in its own process. The passenger panel loads stops through the server. Live server ingestion, route highlighting and AI tools remain separate work.
 
 ## What can callers trust?
 

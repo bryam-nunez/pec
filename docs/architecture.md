@@ -26,7 +26,11 @@ Clicking a group saves its [member IDs](../app/ui/control-center/train-selection
 
 Select a row or click a single dot to follow one train. A ring marks its dot or the group containing it. If the train moves out of the group, the ring follows it. The list keeps the original members as they move and drops trains that leave the fleet. Click a group again to see its current members. Closing the list or losing the last member restores the assistant.
 
-The [passenger journey study](passenger-journeys.md) checks which selected trains can be linked to scheduled stops and a route on the map. Route highlighting remains a proposal.
+Selecting a train replaces the list with [journey details](../app/ui/control-center/train-journey.tsx). **Back to trains** returns to the remaining members. Escape or Close restores the assistant. The fleet supplies the delay, next station and endpoints independently of the itinerary.
+
+The panel requests `GET /api/trains/{id}` on selection and a minute after each response while open. The [handler](../app/api/trains/[id]/route.ts) checks membership in the current fleet and asks the [passenger service](railway-data.md) for stops using the provider ID. Switching trains or leaving cancels the request. A stale copy shows its age at retrieval. A mismatch between reported endpoints and the actual stop list triggers a warning. Stop times and map highlighting remain outside this view.
+
+The downloaded Renfe timetables are study inputs only. The application preserves optional GTFS trip IDs but does not yet read local schedules. The [passenger journey study](passenger-journeys.md) checks which selected trains can be linked to scheduled stops and a route on the map. Route highlighting remains a proposal.
 
 ## Where does a change belong?
 

@@ -1,12 +1,8 @@
 import { Effect, Schema } from "effect";
+import { Station, Stops } from "../../interfaces/itinerary.ts";
 import { type Journey, makeJourneyCache, policies } from "./railway-cache.ts";
 import { type Lookup, openFleetStream, RailwayError, requestRailway } from "./railway-provider.ts";
 import { RailwayQueue } from "./railway-queue.ts";
-
-const Station = {
-  stationCode: Schema.NonEmptyString,
-  stationName: Schema.optionalKey(Schema.Trim),
-};
 
 const Route = Schema.Struct({
   trainId: Schema.NonEmptyString,
@@ -28,23 +24,6 @@ const Route = Schema.Struct({
     { expected: "connected sections within the route geometry" },
   ),
 );
-
-const Stops = Schema.Struct({
-  detail: Schema.NullOr(
-    Schema.Struct({
-      trainCode: Schema.NonEmptyString,
-      originCode: Schema.NonEmptyString,
-      destinationCode: Schema.NonEmptyString,
-      stops: Schema.Array(
-        Schema.Struct({
-          ...Station,
-          arrivalTime: Schema.optionalKey(Schema.Int),
-          departureTime: Schema.optionalKey(Schema.Int),
-        }),
-      ),
-    }),
-  ),
-});
 
 type Lookups = {
   route: (id: string) => Effect.Effect<Journey<typeof Route.Type>, RailwayError>;

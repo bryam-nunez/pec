@@ -96,6 +96,13 @@ export const UnknownDelays: Story = {
   args: { fleet: fleetAt(clustered) },
 };
 
+async function checkGroup(panel: HTMLElement): Promise<void> {
+  const rows = within(panel).getAllByRole("listitem");
+  await expect(rows).toHaveLength(4);
+  await expect(rows[0]).toHaveTextContent(/00002\s*7 min late/);
+  await expect(rows[3]).toHaveTextContent(/00004\s*Unknown/);
+}
+
 export const TrainClusters: Story = {
   args: { fleet: fleetAt(clustered, [0, 7, 1, null, 11]) },
   play: async ({ canvas, mount, step, userEvent }) => {
@@ -133,13 +140,13 @@ export const TrainClusters: Story = {
       await step("Open the list, select a train and restore the assistant", async () => {
         map.fire("click", { point });
         const panel = await canvas.findByRole("complementary", { name: "4 trains" });
-        const rows = within(panel).getAllByRole("listitem");
-        await expect(rows).toHaveLength(4);
-        await expect(rows[0]).toHaveTextContent(/00002\s*7 min late/);
-        await expect(rows[3]).toHaveTextContent(/00004\s*Unknown/);
+        await checkGroup(panel);
         const train = within(panel).getByRole("button", { name: /00002/ });
         await userEvent.click(train);
-        await expect(train).toHaveAttribute("aria-pressed", "true");
+        await expect(within(panel).getByRole("heading", { name: "Train 00002" })).toBeVisible();
+        await expect(train).not.toBeInTheDocument();
+        await userEvent.click(within(panel).getByRole("button", { name: "Back to trains" }));
+        await expect(within(panel).getAllByRole("listitem")).toHaveLength(4);
         await userEvent.click(within(panel).getByRole("button", { name: "Close train list" }));
         await expect(canvas.getByRole("complementary", { name: "Assistant" })).toBeVisible();
       });

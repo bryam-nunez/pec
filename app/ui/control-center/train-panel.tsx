@@ -2,6 +2,7 @@ import { type JSX, useEffect } from "react";
 import type { TrainPosition } from "@/app/interfaces/fleet";
 import { Button } from "@/app/ui/shared/button";
 import { formatDelay } from "./railway-map/train-preview";
+import { TrainJourney } from "./train-journey";
 import { selectGroup, type TrainSelection } from "./train-selection";
 
 type PanelProps = {
@@ -17,14 +18,12 @@ function TrainRows({ trains, selection, onSelect }: PanelProps): JSX.Element {
   return (
     <ul className="min-h-0 divide-y overflow-y-auto overscroll-contain text-sm tabular-nums">
       {trains.map(({ id, trainCode, delayMinutes }) => {
-        const active = selection.activeId === id;
         return (
           <li key={id}>
             <button
               type="button"
-              aria-pressed={active}
-              onClick={() => onSelect({ ...selection, activeId: active ? null : id })}
-              className="flex min-h-12 w-full cursor-pointer items-center justify-between gap-3 border-l-4 border-transparent py-3 pr-5 pl-4 text-left hover:bg-muted focus-visible:-outline-offset-2 aria-pressed:border-[#006e75] aria-pressed:bg-[#e6f4f4]"
+              onClick={() => onSelect({ ...selection, activeId: id })}
+              className="flex min-h-12 w-full cursor-pointer items-center justify-between gap-3 border-l-4 border-transparent py-3 pr-5 pl-4 text-left hover:bg-muted focus-visible:-outline-offset-2"
             >
               <span className="min-w-0 font-medium wrap-anywhere">
                 {trainCode}
@@ -41,8 +40,7 @@ function TrainRows({ trains, selection, onSelect }: PanelProps): JSX.Element {
   );
 }
 
-export function TrainPanel(props: PanelProps): JSX.Element {
-  const { onSelect, trains } = props;
+function useDismiss(onSelect: PanelProps["onSelect"]): void {
   useEffect(() => {
     function dismiss(event: KeyboardEvent): void {
       if (event.key === "Escape") onSelect(selectGroup([]));
@@ -50,15 +48,30 @@ export function TrainPanel(props: PanelProps): JSX.Element {
     document.addEventListener("keydown", dismiss);
     return (): void => document.removeEventListener("keydown", dismiss);
   }, [onSelect]);
+}
 
+export function TrainPanel(props: PanelProps): JSX.Element {
+  const { onSelect, trains, selection } = props;
+  const active = trains.find((train) => train.id === selection.activeId);
+  const title = trains.length === 1 ? "1 train" : trains.length + " trains";
+  useDismiss(onSelect);
   return (
     <aside
       aria-labelledby="trains-heading"
       className="flex max-h-[clamp(10rem,36dvh,18rem)] min-w-0 flex-col border-t md:col-start-2 md:row-[1/4] md:h-dvh md:max-h-none md:border-t-0 md:border-l"
     >
       <div className="flex h-14 shrink-0 items-center justify-between border-b pr-3 pl-5">
+        {active && (
+          <Button
+            variant="ghost"
+            className="-ml-3 mr-2"
+            onClick={() => onSelect({ ...selection, activeId: null })}
+          >
+            <span aria-hidden="true">←</span> Back to trains
+          </Button>
+        )}
         <h2 id="trains-heading" className="text-sm font-semibold">
-          {trains.length === 1 ? "1 train" : `${trains.length} trains`}
+          {active ? "Train " + active.trainCode : title}
         </h2>
         <Button
           variant="ghost"
@@ -71,11 +84,17 @@ export function TrainPanel(props: PanelProps): JSX.Element {
           </span>
         </Button>
       </div>
-      <div className="flex justify-between border-b bg-muted/50 px-5 py-2 text-xs text-muted-foreground">
-        <span>Train</span>
-        <span>Delay</span>
-      </div>
-      <TrainRows {...props} />
+      {active ? (
+        <TrainJourney key={active.id} train={active} />
+      ) : (
+        <>
+          <div className="flex justify-between border-b bg-muted/50 px-5 py-2 text-xs text-muted-foreground">
+            <span>Train</span>
+            <span>Delay</span>
+          </div>
+          <TrainRows {...props} />
+        </>
+      )}
     </aside>
   );
 }
