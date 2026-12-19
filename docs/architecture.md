@@ -4,9 +4,11 @@ PEC is a deployable [proof of concept](../assignment.md) for monitoring Spain’
 
 **Current checkout.** The [control center](../app/ui/control-center/control-center.tsx) shows an interactive [map](../app/ui/control-center/railway-map.tsx) of mainland Spain with railway lines. The assistant occupies the full height of the right column and follows the map on narrow screens. The [page](../app/page.tsx) reads the [current fleet](../app/backend/pipelines/current-fleet.ts) on each request. Before the first valid snapshot the footer says “Waiting for fleet data…” and leaves the map available. An empty snapshot reports zero trains.
 
-One server process shares the latest validated snapshot in memory. Invalid input leaves it unchanged. A restart clears it. The offline replay command is independent. Live ingestion, browser subscriptions and chat are still pending, so the app currently stays in the waiting state.
+One server process shares the latest validated snapshot in memory. Invalid input leaves it unchanged. A restart clears it. The offline replay command is independent. Live ingestion and chat are still pending, so the app currently stays in the waiting state.
 
 The [fleet endpoint](../app/api/fleet/route.ts) serves `GET /api/fleet` as Server-Sent Events. Each connection immediately receives the current value and then each new snapshot as JSON. The first message after connecting or reconnecting is `null` if the server is waiting for data. A snapshot with `trains: []` reports zero trains. Clients receive no earlier history. Disconnecting ends only that client's subscription.
+
+The [live control center](../app/ui/control-center/live-control-center.tsx) starts with the server-rendered count and opens one EventSource per mounted workspace. It validates messages against the shared fleet schema and keeps only the count for the footer. While the browser retries, the last count stays visible with “Reconnecting…”. A stopped connection shows “Disconnected”. Invalid messages preserve the count with a warning. Only a valid message clears the warning, including `null` after a restart. Leaving the workspace closes the connection.
 
 ## Where does a change belong?
 

@@ -50,3 +50,10 @@ export const EmptyFleet: Story = {
     await expect(canvas.getByRole("main", { name: "Railway map" })).toBeVisible();
   },
 };
+
+export const Reconnecting: Story = {
+  args: { trainCount: 102, warning: "Reconnecting…" },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("contentinfo")).toHaveTextContent("102 trains · Reconnecting…");
+  },
+};

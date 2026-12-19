@@ -18,3 +18,8 @@ test.each([
   expect(page).toContain(`>${label}<`);
   expect(page).not.toContain("Waiting for fleet data");
 });
+
+test("warns that the last count may be stale while reconnecting", () => {
+  const page = renderToStaticMarkup(<ControlCenter trainCount={102} warning="Reconnecting…" />);
+  expect(page).toContain("102 trains · Reconnecting…");
+});

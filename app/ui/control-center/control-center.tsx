@@ -5,7 +5,13 @@ function fleetLabel(count: number | null) {
   return count === 1 ? "1 train" : `${count} trains`;
 }
 
-export function ControlCenter({ trainCount }: { trainCount: number | null }) {
+export function ControlCenter({
+  trainCount,
+  warning,
+}: {
+  trainCount: number | null;
+  warning?: string;
+}) {
   return (
     <div className="grid min-h-dvh grid-rows-[auto_minmax(18rem,1fr)_auto_auto] bg-background text-foreground md:grid-cols-[minmax(0,1fr)_clamp(18rem,28vw,26rem)] md:grid-rows-[auto_1fr_auto]">
       <header className="flex items-center gap-3 border-b px-4 py-4 sm:px-6">
@@ -20,8 +26,15 @@ export function ControlCenter({ trainCount }: { trainCount: number | null }) {
       <footer className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t px-4 py-3 text-xs sm:px-6">
         <span className="font-medium">Network status</span>
         <span role="status" className="flex items-center gap-2 text-muted-foreground">
-          <span className="size-2 rounded-full border border-current" aria-hidden="true" />
-          {fleetLabel(trainCount)}
+          <span
+            className={
+              warning
+                ? "size-2 rounded-full bg-amber-500"
+                : "size-2 rounded-full border border-current"
+            }
+            aria-hidden="true"
+          />
+          {warning ? `${fleetLabel(trainCount)} · ${warning}` : fleetLabel(trainCount)}
         </span>
       </footer>
     </div>
