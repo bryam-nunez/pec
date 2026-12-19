@@ -26,7 +26,7 @@ While the browser retries, the last fleet stays available and the footer shows �
 
 ## How selection follows a train
 
-Clicking or tapping a numbered circle centers the map on that group and zooms to MapLibre’s next split, capped at zoom 14.5 to keep the station and surrounding streets visible. Manual zoom remains available up to level 22. The current side panel stays open. A camera move or newer click cancels pending expansion. When the fleet refreshes during a click, [the picker](../app/ui/control-center/railway-map/train-picker.ts) rechecks the clicked point and only resumes if it still contains a cluster.
+Clicking or tapping a numbered circle centers the map on that group and zooms to MapLibre’s next split, capped at zoom 14.5 to keep the station and surrounding streets visible. Manual zoom remains available up to level 22. A cluster click clears the previous train, selection ring and route just like Escape, even while the next split is loading. Hovering alone preserves the selection. A camera move or newer click cancels pending expansion. When the fleet refreshes during a click, [the picker](../app/ui/control-center/railway-map/train-picker.ts) rechecks the clicked point and only resumes if it still contains a cluster.
 
 At zoom 14.5 or closer, hovering over or tapping a remaining group opens [train choices](../app/ui/control-center/railway-map/cluster-choices.tsx) on the map. The list sorts by delay, largest first and unknown last. Duplicate codes also show IDs. Moving into the list keeps it open while fresh reports arrive.
 

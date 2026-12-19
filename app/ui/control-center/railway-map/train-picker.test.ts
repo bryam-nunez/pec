@@ -14,16 +14,17 @@ const source = {
   getClusterExpansionZoom: vi.fn<(id: number) => Promise<number>>(async () => 12),
 };
 
-test("clicking a cluster centers its next split and only a dot opens details", async () => {
+test("a cluster clears the selected train before its next split resolves", async () => {
   const select = vi.fn<(id: string | null) => void>();
   const marker = vi.fn<() => Marker>(() => cluster);
   const picker = createPicker(source, marker, select, () => undefined);
-  await picker.pick(point, false);
-  expect(map.easeTo).toHaveBeenCalledWith({ center: cluster.location, zoom: 12 });
-  expect(select).not.toHaveBeenCalled();
   marker.mockReturnValueOnce(single);
   await picker.pick(point, false);
-  expect(select).toHaveBeenCalledWith(single.id);
+  expect(select).toHaveBeenLastCalledWith(single.id);
+  const expansion = picker.pick(point, false);
+  expect(select).toHaveBeenLastCalledWith(null);
+  await expansion;
+  expect(map.easeTo).toHaveBeenCalledWith({ center: cluster.location, zoom: 12 });
 });
 
 test("shared positions reach station scale before offering a choice", async () => {
@@ -40,7 +41,7 @@ test("shared positions reach station scale before offering a choice", async () =
   map.getZoom.mockReturnValueOnce(17);
   await picker.pick(point, false);
   expect(offer).toHaveBeenCalledTimes(2);
-  expect(select).not.toHaveBeenCalled();
+  expect(select.mock.calls).toEqual([[null], [null], [null]]);
 });
 
 test("recheck a refreshed cluster and ignore obsolete clicks", async () => {
@@ -60,7 +61,7 @@ test("recheck a refreshed cluster and ignore obsolete clicks", async () => {
   picker.cancel();
   await pending;
   expect(map.easeTo).toHaveBeenCalledTimes(1);
-  expect(select).not.toHaveBeenCalled();
+  expect(select.mock.calls).toEqual([[null], [null], [null]]);
 });
 
 test("a fleet refresh during expansion retries against the new cluster ID", async () => {

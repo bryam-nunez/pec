@@ -59,6 +59,7 @@ export function createPicker(
     const marker = markerAt(point);
     if (!marker) return onSelect(null);
     if (!("count" in marker)) return onSelect(marker.id);
+    onSelect(null);
     if (refreshing) deferred = point;
     else await expand(point, marker);
   }
