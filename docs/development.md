@@ -121,13 +121,15 @@ the file and reload. OpenRailwayMap was used only as a development reference.
 ## View the interactive map
 
 Run `vp dev` or `vp run storybook` with both files in place. The development servers serve
-`/maps/spain.pmtiles` and `/maps/railways.geojson` directly. [RailwayMap](../app/ui/control-center/railway-map.tsx)
-loads [MapLibre and the PMTiles protocol](../app/ui/control-center/create-map.ts) in the browser.
+`/maps/spain.pmtiles` and `/maps/railways.geojson` directly. [RailwayMap](../app/ui/control-center/railway-map/railway-map.tsx)
+loads [MapLibre and the PMTiles protocol](../app/ui/control-center/railway-map/create-map.ts) in the browser.
 The opening view fits mainland Spain. Zooming out stops there, even after resizing.
 Zoom in to pan. A simplified outline limits the camera centre while neighbouring
 geography stays visible at the edges. This is a navigation aid and can include small areas
 outside the border. The detailed extract excludes the islands, Ceuta and Melilla. City labels use local fonts. The map displays
 [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright).
+
+To see train positions without a live provider, run `vp run storybook` and open **Control Center → Workspace → Train Positions**. The six synthetic reports use coordinates from a 16 December 2026 recording (Renfe/Adif via RadarDeTrenes). Zoom in to inspect the teal circles with white outlines. **Reconnecting** shows the same positions with a warning. **Empty Fleet** and **Preview** clear the circles. These examples do not start a feed or replay in the app.
 
 Drag the map and zoom in. In the browser Network tab, filter for `spain.pmtiles`.
 Expect HTTP 206 responses with byte ranges. If the map is unavailable, check WebGL support

@@ -8,6 +8,7 @@ import {
   NavigationControl,
 } from "maplibre-gl";
 import { Protocol } from "pmtiles";
+import { trainPoints } from "./train-points";
 
 // Register once when the browser loads this module, across React remounts.
 addProtocol("pmtiles", new Protocol().tile);
@@ -120,6 +121,7 @@ export function createMap(container: HTMLElement) {
     style: {
       version: 8,
       sources: {
+        trains: { type: "geojson", data: trainPoints(null), promoteId: "id" },
         railways: { type: "geojson", data: "/maps/railways.geojson", maxzoom: 10 },
         spain: {
           type: "vector",
@@ -128,7 +130,20 @@ export function createMap(container: HTMLElement) {
             '<a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>',
         },
       },
-      layers: basemapLayers(),
+      layers: [
+        ...basemapLayers(),
+        {
+          id: "train-positions",
+          type: "circle",
+          source: "trains",
+          paint: {
+            "circle-color": "#006e75",
+            "circle-radius": ["interpolate", ["linear"], ["zoom"], 4, 4, 10, 6],
+            "circle-stroke-color": "#ffffff",
+            "circle-stroke-width": 1.5,
+          },
+        },
+      ],
     },
   });
   map.touchZoomRotate.disableRotation();

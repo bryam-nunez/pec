@@ -2,13 +2,15 @@
 
 PEC is a deployable [proof of concept](../assignment.md) for monitoring Spain’s railway network. The map is the main workspace. A right-hand assistant panel supports investigation without covering the map. Show a quiet network summary by default and reveal detail when the operator selects a train or incident.
 
-**Current checkout.** The [control center](../app/ui/control-center/control-center.tsx) shows an interactive [map](../app/ui/control-center/railway-map.tsx) of mainland Spain with railway lines. The assistant occupies the full height of the right column and follows the map on narrow screens. The [page](../app/page.tsx) reads the [current fleet](../app/backend/pipelines/current-fleet.ts) on each request. Before the first valid snapshot the footer says “Waiting for fleet data…” and leaves the map available. An empty snapshot reports zero trains.
+**Current checkout.** The [control center](../app/ui/control-center/control-center.tsx) shows an interactive [map](../app/ui/control-center/railway-map/railway-map.tsx) of mainland Spain with railway lines. The assistant occupies the full height of the right column and follows the map on narrow screens. The [page](../app/page.tsx) reads the [current fleet](../app/backend/pipelines/current-fleet.ts) on each request. Before the first valid snapshot the footer says “Waiting for fleet data…” and leaves the map available. An empty snapshot reports zero trains.
 
 One server process shares the latest validated snapshot in memory. Invalid input leaves it unchanged. A restart clears it. The offline replay command is independent. Live ingestion and chat are still pending, so the app currently stays in the waiting state.
 
 The [fleet endpoint](../app/api/fleet/route.ts) serves `GET /api/fleet` as Server-Sent Events. Each connection immediately receives the current value and then each new snapshot as JSON. The first message after connecting or reconnecting is `null` if the server is waiting for data. A snapshot with `trains: []` reports zero trains. Clients receive no earlier history. Disconnecting ends only that client's subscription.
 
-The [live control center](../app/ui/control-center/live-control-center.tsx) starts with the complete snapshot from the server and opens one EventSource per mounted workspace. Each valid message replaces the snapshot in React state. The footer derives the count from `fleet.trains.length` on each render. If a train moves while the count stays at 102, the workspace still gets the new position. The map currently shows the rail network only.
+The [live control center](../app/ui/control-center/live-control-center.tsx) starts with the complete snapshot from the server and opens one EventSource per mounted workspace. Each valid message replaces the snapshot in React state. The footer derives the count from `fleet.trains.length` on each render. If a train moves while the count stays at 102, the workspace still gets the new position. The [train layer](../app/ui/control-center/railway-map/train-points.ts) draws each reported position as a teal circle.
+
+The map creates one GeoJSON source. When both the map and the snapshot are available, React updates the source with `setData`. Each point carries the train's `id` and coordinates in longitude, latitude order. Replacing the complete collection removes departed trains and keeps the camera in place. Waiting and empty snapshots both clear the layer. Trains at the same position can overlap, so the footer counts reports even when fewer circles are distinguishable.
 
 While the browser retries, the last fleet stays available and the footer shows “Reconnecting…”. A stopped connection shows “Disconnected”. Invalid messages preserve the fleet with a warning. Only a valid message clears the warning. A `null` message clears the fleet and restores the waiting state. Leaving the workspace closes the connection.
 
@@ -80,7 +82,7 @@ The browser talks to routes over HTTP. Keep provider clients, credentials and mo
 
 Start with simulated snapshots that satisfy the same interface as live data. The UI can then evolve before ingestion is connected. Keep user choices such as selection and panel visibility in UI state. Derive counts and visible trains from the current snapshot and filters.
 
-- Start with `railway-map.tsx`. When it owns a train layer and controls, promote it to `railway-map/`. Move its tests and stories with it. Apply the same rule to a pipeline that gains supporting files.
+- Keep the map, layers and related tests in `railway-map/`. Apply the same rule to a pipeline that gains supporting files.
 - Keep a custom marker close to its map. Move a custom control to `ui/shared/` once another screen needs it. Place reusable shadcn/ui controls there from the start.
 - Write Storybook stories for independently meaningful components and critical scenarios across the control center. Cover a selected marker in isolation, then show what happens to that selection during a stale feed and recovery. Let the parent story cover small internal details.
 - Use semantic theme tokens for colors and surfaces. Give custom map layers the same meanings. Validate layout, contrast and interactions early with a neutral theme. Choose the final visual identity later.

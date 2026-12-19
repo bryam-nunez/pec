@@ -52,9 +52,32 @@ export const EmptyFleet: Story = {
   },
 };
 
-export const Reconnecting: Story = {
-  args: { fleet: exampleFleet(102), warning: "Reconnecting…" },
+// Synthetic reports at six positions from the 16 December recording.
+const positions = [
+  { latitude: 40.64007, longitude: -4.5857377 },
+  { latitude: 36.499893, longitude: -6.2706466 },
+  { latitude: 43.257153, longitude: -8.451004 },
+  { latitude: 41.109867, longitude: 1.2508173 },
+  { latitude: 38.902294, longitude: -6.970805 },
+  { latitude: 41.97972, longitude: 2.8161173 },
+];
+const sample = exampleFleet(positions.length);
+const fleet = {
+  ...sample,
+  trains: sample.trains.map((train, index) => ({ ...train, ...positions[index] })),
+};
+
+export const TrainPositions: Story = {
+  args: { fleet },
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole("contentinfo")).toHaveTextContent("102 trains · Reconnecting…");
+    await expect(canvas.getByRole("contentinfo")).toHaveTextContent("6 trains");
+    await expect(canvas.getByRole("main", { name: "Railway map" })).toBeVisible();
+  },
+};
+
+export const Reconnecting: Story = {
+  args: { fleet, warning: "Reconnecting…" },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("contentinfo")).toHaveTextContent("6 trains · Reconnecting…");
   },
 };

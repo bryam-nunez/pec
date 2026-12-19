@@ -1,10 +1,14 @@
 "use client";
 
 import "maplibre-gl/dist/maplibre-gl.css";
+import type { GeoJSONSource } from "maplibre-gl";
 import { useEffect, useRef, useState } from "react";
+import type { FleetSnapshot } from "@/app/interfaces/fleet";
+import { trainPoints } from "./train-points";
 
-function useRailwayMap() {
+function useRailwayMap(fleet: FleetSnapshot | null) {
   const container = useRef<HTMLDivElement>(null);
+  const [trainSource, setTrainSource] = useState<GeoJSONSource>();
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
 
   const [missingOverview, setMissingOverview] = useState(false);
@@ -28,7 +32,11 @@ function useRailwayMap() {
         }
         unavailable();
       });
-      map.on("load", () => setStatus((current) => (current === "loading" ? "ready" : current)));
+      map.on("load", ({ target }) => {
+        if (disposed) return;
+        setTrainSource(target.getSource<GeoJSONSource>("trains"));
+        setStatus((current) => (current === "loading" ? "ready" : current));
+      });
     }
 
     start().catch(unavailable);
@@ -38,11 +46,16 @@ function useRailwayMap() {
     };
   }, []);
 
+  // The map and the first fleet message can arrive in either order.
+  useEffect(() => {
+    trainSource?.setData(trainPoints(fleet));
+  }, [trainSource, fleet]);
+
   return { container, status, missingOverview };
 }
 
-export function RailwayMap() {
-  const { container, status, missingOverview } = useRailwayMap();
+export function RailwayMap({ fleet }: { fleet: FleetSnapshot | null }) {
+  const { container, status, missingOverview } = useRailwayMap(fleet);
   return (
     <main aria-label="Railway map" className="relative min-w-0 bg-muted">
       <div ref={container} className="absolute! inset-0" />

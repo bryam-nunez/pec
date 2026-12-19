@@ -1,5 +1,5 @@
 import type { FleetSnapshot } from "@/app/interfaces/fleet";
-import { RailwayMap } from "./railway-map";
+import { RailwayMap } from "./railway-map/railway-map";
 
 function fleetLabel(count: number | null) {
   if (count === null) return "Waiting for fleet data…";
@@ -23,7 +23,7 @@ export function ControlCenter({
           Preview
         </span>
       </header>
-      <RailwayMap />
+      <RailwayMap fleet={fleet} />
       <Assistant />
       <footer className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t px-4 py-3 text-xs sm:px-6">
         <span className="font-medium">Network status</span>
