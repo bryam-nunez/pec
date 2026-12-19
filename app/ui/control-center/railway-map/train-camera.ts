@@ -1,0 +1,24 @@
+import { LngLat, type TransformConstrainFunction } from "maplibre-gl";
+import type { TrainPosition } from "@/app/interfaces/fleet";
+import { stationZoom } from "./train-picker";
+
+type Camera = {
+  getZoom: () => number;
+  transform: { applyConstrain: TransformConstrainFunction };
+  easeTo: (options: { center: LngLat; zoom: number }) => void;
+};
+
+export function centerTrain(
+  map: Camera,
+  train: Pick<TrainPosition, "longitude" | "latitude">,
+): void {
+  const center = new LngLat(train.longitude, train.latitude);
+  // The mainland overview locks panning. Check the same bounds as the map.
+  let zoom = map.getZoom();
+  while (zoom < stationZoom) {
+    const allowed = map.transform.applyConstrain(center, zoom).center;
+    if (allowed.lng === center.lng && allowed.lat === center.lat) break;
+    zoom = Math.min(zoom + 0.25, stationZoom);
+  }
+  map.easeTo({ center, zoom });
+}

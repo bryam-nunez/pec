@@ -88,7 +88,7 @@ export function RailwayMap(props: MapProps): JSX.Element {
         <TrainChoices
           choices={choices}
           fleet={props.fleet}
-          onSelect={props.onSelect}
+          onSelect={layer.select}
           dismiss={layer.dismiss}
         />
       )}

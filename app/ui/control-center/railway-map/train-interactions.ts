@@ -1,3 +1,4 @@
+import { centerTrain } from "./train-camera";
 import { createPicker, stationZoom, type Marker } from "./train-picker";
 import { type GeoJSONSource, type Point, Popup } from "maplibre-gl";
 import type { FleetSnapshot, TrainPosition } from "@/app/interfaces/fleet";
@@ -111,6 +112,7 @@ function createPreview(source: GeoJSONSource, offer: Offer): Preview {
 type Select = (selection: TrainSelection) => void;
 
 export type TrainLayer = {
+  select: Select;
   dismiss: () => void;
   highlight: (path?: RailPath | null) => void;
   update: (fleet: FleetSnapshot | null, selection: TrainSelection) => void;
@@ -152,10 +154,15 @@ export function createTrainLayer(
 ): TrainLayer {
   const map = source.map;
   const preview = createPreview(source, offer);
-  const picker = createPicker(source, (point) => markerAt(source, point), onSelect, hover);
+  const picker = createPicker(source, (point) => markerAt(source, point), select, hover);
   let reports: Reports = new Map();
   let pointer: Point | undefined;
   let refreshing = false;
+  function select(id: TrainSelection): void {
+    const train = id && reports.get(id);
+    if (train) centerTrain(map, train);
+    onSelect(id);
+  }
 
   function dismiss(): void {
     pointer = undefined;
@@ -188,5 +195,5 @@ export function createTrainLayer(
   function highlight(path?: RailPath | null): void {
     map.getSource<GeoJSONSource>("journey")?.setData(trackFeatures(path));
   }
-  return { update, dismiss, highlight };
+  return { update, select, dismiss, highlight };
 }
