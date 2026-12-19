@@ -23,7 +23,7 @@ const commuter: TrainPosition = {
 const timetable = {
   railOnly: true as const,
   date: "2026-12-19",
-  stations: { "01": "First", "02": "Middle", "03": "Last" },
+  stations: { "01": "First", "02": "Middle", "03": "Last", "04": "Other" },
   trips: {
     "commuter:local": [["01", "02", "03"]],
     "long_distance:00101": [
@@ -33,6 +33,14 @@ const timetable = {
     "long_distance:00102": [
       ["01", "02", "03"],
       ["01", "03"],
+    ],
+    "long_distance:00103": [
+      ["01", "02", "04", "03"],
+      ["01", "04", "02", "03"],
+    ],
+    "long_distance:00104": [
+      ["01", "02", "04", "03"],
+      ["01", "02", "04", "04", "03"],
     ],
   },
 };
@@ -63,6 +71,8 @@ test.each([
   { destinationCode: "02", nextStationCode: undefined },
   { nextStationCode: "04" },
   { type: "long_distance", trainCode: "00102" },
+  { type: "long_distance", trainCode: "00103" },
+  { type: "long_distance", trainCode: "00104" },
 ] as const)("uncertain match falls through to the cached provider for %j", async (change) => {
   const request = vi.fn<Lookup>(() => Effect.succeed({ detail: null }));
   const { passenger } = makeRailwayData(request, async () => timetable);

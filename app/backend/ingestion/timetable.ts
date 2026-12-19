@@ -1,5 +1,6 @@
 import { readFile, stat } from "node:fs/promises";
 import { Effect, Predicate, Schema } from "effect";
+import { dedupe } from "effect/Array";
 import type { TrainPosition } from "../../interfaces/fleet.ts";
 import type { Itinerary, ScheduledItinerary } from "../../interfaces/itinerary.ts";
 import { Coordinate } from "../../interfaces/rail-path.ts";
@@ -39,11 +40,13 @@ function occursOnce(codes: readonly string[], code: string): boolean {
 }
 
 function journeySegment(
-  candidates: readonly (readonly string[])[],
+  records: readonly (readonly string[])[],
   origin: string,
   destination: string,
   next: string | undefined,
 ): readonly string[] | undefined {
+  // Several trip IDs can describe the same stops. Preserve order and repeated visits.
+  const candidates = dedupe(records);
   const exact = candidates.filter(
     (codes) => codes.length >= 2 && codes[0] === origin && codes.at(-1) === destination,
   );

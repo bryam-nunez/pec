@@ -6,7 +6,7 @@ export function distance(a: Coordinate, b: Coordinate): number {
 }
 
 // A fractional index keeps two stations on the same segment in travel order.
-function fraction(a: Coordinate, b: Coordinate, station: Coordinate): number {
+export function fraction(a: Coordinate, b: Coordinate, station: Coordinate): number {
   const scale = Math.cos((station[1] * Math.PI) / 180);
   const dx = (b[0] - a[0]) * scale;
   const dy = b[1] - a[1];
