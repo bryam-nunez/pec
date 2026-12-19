@@ -4,13 +4,15 @@ import { stationZoom } from "./train-picker";
 
 type Camera = {
   getZoom: () => number;
+  getContainer: () => Pick<HTMLElement, "clientWidth" | "clientHeight">;
   transform: { applyConstrain: TransformConstrainFunction };
-  easeTo: (options: { center: LngLat; zoom: number }) => void;
+  easeTo: (options: { center: LngLat; zoom: number; offset: [number, number] }) => void;
 };
 
 export function centerTrain(
   map: Camera,
   train: Pick<TrainPosition, "longitude" | "latitude">,
+  card: Pick<HTMLElement, "offsetWidth" | "offsetLeft" | "offsetTop">,
 ): void {
   const center = new LngLat(train.longitude, train.latitude);
   // The mainland overview locks panning. Check the same bounds as the map.
@@ -20,5 +22,11 @@ export function centerTrain(
     if (allowed.lng === center.lng && allowed.lat === center.lat) break;
     zoom = Math.min(zoom + 0.25, stationZoom);
   }
-  map.easeTo({ center, zoom });
+  // Move halfway across the space covered by the left card or up from the bottom card.
+  const { clientWidth, clientHeight } = map.getContainer();
+  const offset: [number, number] =
+    card.offsetWidth <= clientWidth / 2
+      ? [(card.offsetLeft + card.offsetWidth) / 2, 0]
+      : [0, (card.offsetTop - clientHeight) / 2];
+  map.easeTo({ center, zoom, offset });
 }

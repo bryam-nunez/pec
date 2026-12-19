@@ -2,7 +2,7 @@
 
 import "maplibre-gl/dist/maplibre-gl.css";
 import type { GeoJSONSource } from "maplibre-gl";
-import { type JSX, type RefObject, useEffect, useRef, useState } from "react";
+import { type JSX, type ReactNode, type RefObject, useEffect, useRef, useState } from "react";
 import type { FleetSnapshot } from "@/app/interfaces/fleet";
 import type { RailPath } from "@/app/interfaces/rail-path";
 import { TrainChoices } from "./cluster-choices";
@@ -10,6 +10,7 @@ import type { ClusterChoices, TrainSelection } from "../train-selection";
 import type { TrainLayer } from "./train-interactions";
 
 type MapProps = {
+  children?: ReactNode;
   path?: RailPath | null;
   fleet: FleetSnapshot | null;
   selection: TrainSelection;
@@ -18,6 +19,7 @@ type MapProps = {
 
 type RailwayMapState = {
   container: RefObject<HTMLDivElement | null>;
+  cardArea: RefObject<HTMLDivElement | null>;
   status: "loading" | "ready" | "error";
   missingOverview: boolean;
   layer?: TrainLayer;
@@ -27,6 +29,7 @@ function useRailwayMap(
   onSelect: MapProps["onSelect"],
   setChoices: (choices?: ClusterChoices) => void,
 ): RailwayMapState {
+  const cardArea = useRef<HTMLDivElement>(null);
   const container = useRef<HTMLDivElement>(null);
   const [trainLayer, setTrainLayer] = useState<TrainLayer>();
   const [status, setStatus] = useState<RailwayMapState["status"]>("loading");
@@ -55,10 +58,10 @@ function useRailwayMap(
         unavailable();
       });
       map.on("load", ({ target }) => {
-        if (disposed) return;
+        if (disposed || !cardArea.current) return;
         const source = target.getSource<GeoJSONSource>("trains");
         if (!source) return unavailable();
-        setTrainLayer(createTrainLayer(source, onSelect, setChoices));
+        setTrainLayer(createTrainLayer(source, onSelect, setChoices, cardArea.current));
         setStatus((current) => (current === "loading" ? "ready" : current));
       });
     }
@@ -70,7 +73,7 @@ function useRailwayMap(
     };
   }, [onSelect, setChoices]);
 
-  return { container, status, missingOverview, layer: trainLayer };
+  return { container, cardArea, status, missingOverview, layer: trainLayer };
 }
 
 function HomeButton({ reset }: { reset: () => void }): JSX.Element {
@@ -103,15 +106,23 @@ function HomeButton({ reset }: { reset: () => void }): JSX.Element {
 
 export function RailwayMap(props: MapProps): JSX.Element {
   const [choices, setChoices] = useState<ClusterChoices>();
-  const { container, status, missingOverview, layer } = useRailwayMap(props.onSelect, setChoices);
+  const view = useRailwayMap(props.onSelect, setChoices);
+  const { container, cardArea, status, missingOverview, layer } = view;
   const { fleet, selection, path } = props;
   // The map and the first fleet message can arrive in either order.
   useEffect(() => layer?.update(fleet, selection), [layer, fleet, selection]);
   useEffect(() => layer?.highlight(path), [layer, path]);
 
   return (
-    <main aria-label="Railway map" className="relative min-w-0 bg-muted">
+    <main aria-label="Railway map" className="@container relative min-w-0 bg-muted">
       <div ref={container} className="absolute! inset-0" />
+      {/* Measure the available card space even before a train is selected. */}
+      <div
+        ref={cardArea}
+        className="pointer-events-none absolute inset-x-2 bottom-12 z-1 flex h-[48%] flex-col justify-end @min-[660px]:inset-x-auto @min-[660px]:top-4 @min-[660px]:left-4 @min-[660px]:h-auto @min-[660px]:w-[320px] @min-[660px]:justify-start"
+      >
+        {props.children}
+      </div>
       {status === "ready" && layer && <HomeButton reset={layer.reset} />}
       {choices && layer && (
         <TrainChoices

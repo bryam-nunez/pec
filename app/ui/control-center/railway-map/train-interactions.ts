@@ -194,6 +194,7 @@ export function createTrainLayer(
   source: GeoJSONSource,
   onSelect: Select,
   offer: Offer,
+  cardArea: HTMLElement,
 ): TrainLayer {
   const map = source.map;
   const preview = createPreview(source, offer);
@@ -204,7 +205,7 @@ export function createTrainLayer(
 
   function select(id: TrainSelection): void {
     const train = id && reports.get(id);
-    if (train) centerTrain(map, train);
+    if (train) centerTrain(map, train, cardArea);
     onSelect(id);
   }
 

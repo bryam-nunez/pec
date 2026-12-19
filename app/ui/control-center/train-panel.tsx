@@ -30,10 +30,10 @@ export function TrainPanel(props: PanelProps): JSX.Element {
   return (
     <aside
       aria-labelledby="trains-heading"
-      className="flex max-h-[clamp(10rem,36dvh,18rem)] min-w-0 flex-col border-t md:col-start-2 md:row-[1/4] md:h-dvh md:max-h-none md:border-t-0 md:border-l"
+      className="pointer-events-auto flex max-h-full min-w-0 flex-col overflow-hidden rounded-xl border bg-background shadow-lg"
     >
       <div className="flex min-h-14 shrink-0 items-center justify-between gap-2 border-b py-2 pr-3 pl-5">
-        <h2 id="trains-heading" className="text-sm font-semibold">
+        <h2 id="trains-heading" className="min-w-0 text-sm font-semibold">
           <TrainHeading label={trainLabel(train)} />
         </h2>
         <Button

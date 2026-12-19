@@ -35,8 +35,10 @@ export function ControlCenter({
           {source}
         </span>
       </header>
-      <RailwayMap path={path} fleet={fleet} selection={selection} onSelect={setSelection} />
-      {active ? <TrainPanel path={path} train={active} onSelect={setSelection} /> : <Assistant />}
+      <RailwayMap path={path} fleet={fleet} selection={selection} onSelect={setSelection}>
+        {active && <TrainPanel path={path} train={active} onSelect={setSelection} />}
+      </RailwayMap>
+      <Assistant />
       <footer className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t px-4 py-3 text-xs sm:px-6">
         <span className="font-medium">Network status</span>
         <span role="status" className="flex items-center gap-2 text-muted-foreground">

@@ -135,7 +135,7 @@ export function TrainJourney({
   const state = useItinerary(train);
   return (
     <div className="min-h-0 overflow-y-auto overscroll-contain px-5 pb-4 text-sm">
-      <div className="bg-background py-4 md:sticky md:top-0">
+      <div className="bg-background py-4 @min-[660px]:sticky @min-[660px]:top-0">
         <TrainSummary label={trainLabel(train)} />
         <p className="mt-1 text-xs text-muted-foreground">
           From {train.originName || train.originCode || "Unknown origin"}

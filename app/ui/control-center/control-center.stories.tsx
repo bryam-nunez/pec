@@ -161,16 +161,18 @@ export const TrainClusters: Story = {
         await expect(canvas.queryByRole("tooltip")).not.toBeInTheDocument();
       });
 
-      await step("Select a service at station scale and restore the assistant", async () => {
+      await step("Open a train card while keeping the assistant visible", async () => {
         await openStationChoices(map);
         const list = await canvas.findByRole("list", { name: "Trains at this position" });
-        await expect(canvas.getByRole("complementary", { name: "Assistant" })).toBeVisible();
+        const assistant = canvas.getByRole("complementary", { name: "Assistant" });
         const train = within(list).getByRole("button", { name: /00002/ });
         await expect(train).toHaveTextContent(/C2.*Guadalajara.*Meco.*7 min late/);
         await userEvent.click(train);
-        await expect(canvas.getByRole("heading", { name: /C2.*Guadalajara/ })).toBeVisible();
+        const card = canvas.getByRole("complementary", { name: /C2.*Guadalajara/ });
+        await expect(canvas.getByRole("main")).toContainElement(card);
+        await expect(assistant).toBeVisible();
         await userEvent.click(canvas.getByRole("button", { name: "Close train details" }));
-        await expect(canvas.getByRole("complementary", { name: "Assistant" })).toBeVisible();
+        await expect(card).not.toBeInTheDocument();
       });
     } finally {
       updates.mockRestore();
