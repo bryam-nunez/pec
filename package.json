@@ -14,7 +14,7 @@
     "prepare": "effect-tsgo patch --typescript --oxlint --tsrs",
     "storybook": "storybook dev --host 127.0.0.1 --port 6006",
     "build:storybook": "storybook build",
-    "start": "vinext start --outDir .vinext/build"
+    "start": "PEC_SERVE=1 vinext start --outDir .vinext/build"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",

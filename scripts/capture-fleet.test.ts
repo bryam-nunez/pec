@@ -2,7 +2,7 @@ import { Effect, Stream } from "effect";
 import { expect, test } from "vite-plus/test";
 import { replayFleet } from "../app/backend/pipelines/replay-fleet.ts";
 import type { FleetSnapshot } from "../app/interfaces/fleet.ts";
-import { fleetParser } from "./capture-fleet.ts";
+import { fleetParser } from "../app/backend/ingestion/fleet-parser.ts";
 
 const train = {
   id: "demo-00801",

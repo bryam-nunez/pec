@@ -12,6 +12,12 @@ export class RailwayError extends Data.TaggedError("RailwayError")<{
   retryAfterMs?: number;
 }> {}
 
+function rateLimited(header: string | null | undefined): RailwayError {
+  const seconds = Number(header);
+  const retryAfterMs = Number.isSafeInteger(seconds) && seconds > 0 ? seconds * 1000 : 1000;
+  return new RailwayError({ reason: "http", status: 429, retryAfterMs });
+}
+
 // An open event stream must never occupy the worker for short JSON requests.
 export async function openFleetStream(signal: AbortSignal): Promise<ReadableStream<string>> {
   const response = await fetch(`${baseUrl}/fleet/stream?type=all`, {
@@ -24,6 +30,7 @@ export async function openFleetStream(signal: AbortSignal): Promise<ReadableStre
     !response.headers.get("content-type")?.startsWith("text/event-stream")
   ) {
     await response.body?.cancel();
+    if (response.status === 429) throw rateLimited(response.headers.get("retry-after"));
     throw new Error(`Expected an SSE stream, received HTTP ${response.status}`);
   }
   return response.body.pipeThrough(new TextDecoderStream());
@@ -33,12 +40,7 @@ function readResponse(
   response: HttpClientResponse.HttpClientResponse,
 ): Effect.Effect<unknown, RailwayError> {
   const { status, headers } = response;
-  if (status === 429) {
-    // RadarDeTrenes specifies Retry-After in seconds. Back off even if it is missing.
-    const seconds = Number(headers["retry-after"]);
-    const retryAfterMs = Number.isSafeInteger(seconds) && seconds > 0 ? seconds * 1000 : 1000;
-    return Effect.fail(new RailwayError({ reason: "http", status, retryAfterMs }));
-  }
+  if (status === 429) return Effect.fail(rateLimited(headers["retry-after"]));
   if (status !== 200) return Effect.fail(new RailwayError({ reason: "http", status }));
   return response.json.pipe(Effect.mapError(() => new RailwayError({ reason: "invalid" })));
 }

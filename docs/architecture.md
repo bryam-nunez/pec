@@ -4,7 +4,9 @@ PEC is a deployable [proof of concept](../assignment.md) for monitoring Spain’
 
 **Current checkout.** The [control center](../app/ui/control-center/control-center.tsx) shows an interactive [map](../app/ui/control-center/railway-map/railway-map.tsx) of mainland Spain with railway lines. The side panel shows the assistant or the selected trains. It occupies the full height of the right column and follows the map on narrow screens. The [page](../app/page.tsx) reads the [current fleet](../app/backend/pipelines/current-fleet.ts) on each request. Before the first valid snapshot the footer says “Waiting for fleet data…” and leaves the map available. An empty snapshot reports zero trains.
 
-One server process shares the latest validated snapshot in memory. Invalid input leaves it unchanged. A restart clears it. The offline replay command is independent. Live ingestion and chat are still pending, so the app currently stays in the waiting state.
+One server process shares the latest validated snapshot in memory. Invalid input leaves it unchanged. A restart clears it. [Server startup](../instrumentation.ts) starts one [fleet source](../app/backend/pipelines/fleet-source.ts) per process. Development uses Vinext registration. The production start script sets `PEC_SERVE=1` to start at entry load before the first request. The source and state survive module reloads. Restart the server to change source settings or ingestion code.
+
+Live mode shares the recorder’s SSE parser. A dropped connection, invalid event or 90 seconds without a valid snapshot triggers a reconnect. Retries start at five seconds and double up to a minute, respecting longer provider rate limits. A valid snapshot resets the delay. The header shows the last publication time. During upstream outages that value can age even if the browser remains connected. Recorded mode uses the existing replay clock instead. Chat remains pending.
 
 The [fleet endpoint](../app/api/fleet/route.ts) serves `GET /api/fleet` as Server-Sent Events. Each connection immediately receives the current value and then each new snapshot as JSON. The first message after connecting or reconnecting is `null` if the server is waiting for data. A snapshot with `trains: []` reports zero trains. Clients receive no earlier history. Disconnecting ends only that client's subscription.
 
@@ -73,7 +75,7 @@ Suppose train 03112 is selected. Its delay changes from 5 to 17 minutes.
 3. **The API** sends the updated snapshot using the shared interface. The browser keeps the latest snapshot separately from the selected ID.
 4. **The UI** looks up 03112 in the new snapshot. The details now show 17 minutes without a second click. If the feed stops, show when the last update arrived and mark stale data. An unavailable feed and a valid empty fleet need distinct displays.
 
-The provider, refresh policy and stale-data threshold remain open. Check rate limits and attribution before connecting a live source.
+A passenger-facing warning for stale upstream data remains open.
 
 ## Keep the interface stable
 
@@ -100,7 +102,7 @@ The browser talks to routes over HTTP. Keep provider clients, credentials and mo
 
 ## Grow the UI through examples
 
-Start with simulated snapshots that satisfy the same interface as live data. The UI can then evolve before ingestion is connected. Keep user choices such as selection and panel visibility in UI state. Derive counts and visible trains from the current snapshot and filters.
+Use simulated snapshots that satisfy the same interface as live data for isolated UI checks. Keep user choices such as selection and panel visibility in UI state. Derive counts and visible trains from the current snapshot and filters.
 
 - Keep the map, layers and related tests in `railway-map/`. Apply the same rule to a pipeline that gains supporting files.
 - Keep a custom marker close to its map. Move a custom control to `ui/shared/` once another screen needs it. Place reusable shadcn/ui controls there from the start.

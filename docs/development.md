@@ -41,6 +41,16 @@ Run `vp dev` and open the local URL it prints. The [control center page](../app/
 
 Run `vp build` to build the app in `.vinext/build/`, then `vp run start --hostname 127.0.0.1` to serve it locally. Vinext listens on all interfaces by default.
 
+By default both commands open a shared RadarDeTrenes fleet stream at startup. Use `vp run start` for production so the server eagerly starts ingestion. Builds and tests skip the feed. Stop the server to close it. A separately launched recorder uses its own connection.
+
+To drive the same map with a completed capture, restart the server with the file you want. For example, from a checkout with a completed five-minute recording, run
+
+```sh
+PEC_FLEET_RECORDING="$(ls -t recordings/fleet-5m-*.ndjson | head -1)" vp dev
+```
+
+The header shows Live feed or Recording and the snapshot time in UTC. Playback begins at server startup, runs once at the original speed and keeps the final snapshot. Joining later shows the current position in that shared playback. Invalid recordings never switch to live. Inspect the server log for file and validation errors. The setting controls fleet snapshots only. Selecting a train can still make separate journey lookups when the local timetable permits it.
+
 To inspect the fleet stream, use the URL printed by the server, for example `curl -N http://127.0.0.1:5173/api/fleet`. Expect `data: null` immediately while waiting for the first snapshot. The connection stays open until you press Ctrl+C. The [route test](../app/api/fleet/route.test.ts) publishes controlled snapshots to exercise updates without a live provider.
 
 Keep application code and its tests under `app/`. See the [architecture guide](architecture.md) for where new code belongs and the [engineering rules](rules.md) for checks currently enforced.

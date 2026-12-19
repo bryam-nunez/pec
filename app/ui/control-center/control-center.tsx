@@ -3,7 +3,6 @@ import type { FleetSnapshot } from "@/app/interfaces/fleet";
 import { RailwayMap } from "./railway-map/railway-map";
 import { TrainPanel } from "./train-panel";
 import { selectedTrains, selectGroup, type TrainSelection } from "./train-selection";
-
 import { useRailPath } from "./use-rail-path";
 
 function fleetLabel(count: number | null): string {
@@ -11,13 +10,17 @@ function fleetLabel(count: number | null): string {
   return count === 1 ? "1 train" : `${count} trains`;
 }
 
+type ControlCenterProps = {
+  fleet: FleetSnapshot | null;
+  warning?: string;
+  source?: string;
+};
+
 export function ControlCenter({
   fleet,
   warning,
-}: {
-  fleet: FleetSnapshot | null;
-  warning?: string;
-}): JSX.Element {
+  source = "Preview",
+}: ControlCenterProps): JSX.Element {
   const label = fleetLabel(fleet?.trains.length ?? null);
   const [selection, setSelection] = useState<TrainSelection>(() => selectGroup([]));
   const trains = selectedTrains(fleet, selection.ids);
@@ -34,7 +37,7 @@ export function ControlCenter({
         <span className="font-bold tracking-tight">PEC</span>
         <h1 className="border-l pl-3 text-sm font-medium">Rail control center</h1>
         <span className="ml-auto rounded-full border px-2.5 py-0.5 text-xs text-muted-foreground">
-          Preview
+          {source}
         </span>
       </header>
       <RailwayMap path={path} fleet={fleet} selection={selection} onSelect={setSelection} />

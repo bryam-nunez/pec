@@ -66,3 +66,14 @@ test.each([
   const error = await Effect.runPromise(Effect.flip(chat.route("ld-03153")));
   expect(error.reason).toBe("invalid");
 });
+
+test("keeps the provider retry delay on a rate-limited fleet connection", async () => {
+  vi.stubGlobal(
+    "fetch",
+    async () => new Response(null, { status: 429, headers: { "retry-after": "97" } }),
+  );
+  await expect(railwayData.openFleetStream(new AbortController().signal)).rejects.toMatchObject({
+    status: 429,
+    retryAfterMs: 97000,
+  });
+});

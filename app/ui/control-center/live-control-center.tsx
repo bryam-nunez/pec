@@ -28,8 +28,10 @@ export function subscribeToFleet(
 
 export function LiveControlCenter({
   initialFleet,
+  recorded,
 }: {
   initialFleet: FleetSnapshot | null;
+  recorded: boolean;
 }): JSX.Element {
   const [fleet, setFleet] = useState(initialFleet);
   const [warning, setWarning] = useState<string>();
@@ -43,5 +45,7 @@ export function LiveControlCenter({
     [],
   );
 
-  return <ControlCenter fleet={fleet} warning={warning} />;
+  const source = recorded ? "Recording" : "Live feed";
+  const label = fleet ? source + " · " + fleet.updatedAt.slice(11, 19) + " UTC" : source;
+  return <ControlCenter source={label} fleet={fleet} warning={warning} />;
 }

@@ -32,4 +32,5 @@ export function makeCurrentFleet(): CurrentFleet {
 }
 
 // Share the latest snapshot across requests in this server process.
-export const currentFleet = makeCurrentFleet();
+const shared = globalThis as typeof globalThis & { pecFleet?: CurrentFleet };
+export const currentFleet = (shared.pecFleet ??= makeCurrentFleet());
