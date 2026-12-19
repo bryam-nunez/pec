@@ -1,6 +1,6 @@
 # Development
 
-PEC uses the Node starter from `create-vinext-app@1.4.9`. Vinext provides React App Router routes through the existing Vite+ toolchain. Tailwind CSS runs through PostCSS. The [smoke test](../app/api/hello/route.test.ts) checks the API handler directly. Keep the root README empty until the project description is ready.
+PEC uses the Node starter from `create-vinext-app@1.4.9`. Vinext provides React App Router routes through the existing Vite+ toolchain. Tailwind CSS runs through PostCSS. Keep the root README empty until the project description is ready.
 
 ## Working together
 
@@ -37,7 +37,7 @@ pre-commit install --install-hooks
 
 ## Run the app
 
-Run `vp dev` and open the local URL it prints. The [control center page](../app/page.tsx) uses the [root layout](../app/layout.tsx) and [global styles](../app/globals.css). The [example API](../app/api/hello/route.ts) returns JSON at `/api/hello`.
+Run `vp dev` and open the local URL it prints. The [control center page](../app/page.tsx) uses the [root layout](../app/layout.tsx) and [global styles](../app/globals.css).
 
 Run `vp build` to build the app in `.vinext/build/`, then `vp run start --hostname 127.0.0.1` to serve it locally. Vinext listens on all interfaces by default.
 
