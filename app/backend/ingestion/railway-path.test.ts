@@ -4,6 +4,25 @@ import type { TrainPosition } from "../../interfaces/fleet";
 import { makeRailwayData } from "./railway-data";
 import type { Lookup } from "./railway-provider";
 
+// Exercise the real layer reader without depending on a locally installed Spain map.
+vi.mock("node:fs/promises", async (original) => ({
+  ...(await original<typeof import("node:fs/promises")>()),
+  readFile: async (file: string): Promise<string> =>
+    JSON.stringify({
+      type: "MultiLineString",
+      coordinates:
+        file === "maps/railways-detail.geojson"
+          ? [
+              [
+                [1, 41],
+                [1.03, 41.0001],
+                [1.04, 41],
+              ],
+            ]
+          : [],
+    }),
+}));
+
 const train: TrainPosition = {
   id: "c-local",
   trainCode: "01",
@@ -131,6 +150,13 @@ test("keeps the two dense runs around consecutive sparse edges and clips the end
   expect(path).toMatchObject({
     source: "timetable",
     partial: true,
+    links: [
+      [
+        [1, 41],
+        [1.03, 41.0001],
+        [1.04, 41],
+      ],
+    ],
     sections: [
       [
         [0.998, 41],

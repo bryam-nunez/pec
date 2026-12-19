@@ -1,4 +1,4 @@
-import { DateTime, Schema } from "effect";
+import { DateTime, Option, Schema, SchemaTransformation } from "effect";
 import { Sse } from "effect/encoding";
 import { FleetSnapshot, TrainPosition } from "../../interfaces/fleet.ts";
 
@@ -9,8 +9,22 @@ const timestamp = Schema.String.check(
   Schema.isPattern(/T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/),
 ).pipe(Schema.decodeTo(Schema.DateTimeUtcFromString));
 
+// The provider sometimes sends an empty station code for an unknown stop.
+const stationCode = Schema.optionalKey(Schema.String).pipe(
+  Schema.decodeTo(
+    TrainPosition.fields.destinationCode,
+    SchemaTransformation.transformOptional<string, string>({
+      decode: Option.filter((code: string) => code.trim().length > 0),
+      encode: (code) => code,
+    }),
+  ),
+);
+
 const report = Schema.Struct({
   ...TrainPosition.fields,
+  originCode: stationCode,
+  destinationCode: stationCode,
+  nextStationCode: stationCode,
   observedAt: timestamp,
 }).pipe(Schema.encodeKeys({ observedAt: "timestamp" }));
 

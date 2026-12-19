@@ -33,7 +33,10 @@ function sameCorridor(a: Trace, b: Trace): boolean {
   return within(a, b, scale) && within(b, a, scale);
 }
 
-export function corridor(lines: Coordinate[][]): Coordinate[] | undefined {
+export function corridor(
+  lines: Coordinate[][],
+  penalty: (line: Coordinate[]) => number,
+): Coordinate[] | undefined {
   const checked: Trace[] = [];
   for (const line of lines) {
     const candidate = trace(line);
@@ -41,5 +44,8 @@ export function corridor(lines: Coordinate[][]): Coordinate[] | undefined {
       return undefined;
     checked.push(candidate);
   }
-  return checked.sort((a, b) => a.length - b.length).at(0)?.line;
+  return checked
+    .map(({ line, length }) => ({ line, cost: length + penalty(line) }))
+    .sort((a, b) => a.cost - b.cost)
+    .at(0)?.line;
 }

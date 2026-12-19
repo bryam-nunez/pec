@@ -1,5 +1,7 @@
 import type { Coordinate } from "../../interfaces/rail-path.ts";
 
+export const stationToleranceMetres = 250;
+
 export function distance(a: Coordinate, b: Coordinate): number {
   const scale = Math.cos((a[1] * Math.PI) / 180);
   return 111195 * Math.hypot((a[0] - b[0]) * scale, a[1] - b[1]);
@@ -25,7 +27,7 @@ export function position(line: readonly Coordinate[], at: number): Coordinate {
 }
 
 function nearest(line: readonly Coordinate[], point: Coordinate): number {
-  let best = 250;
+  let best = stationToleranceMetres;
   let index = -1;
   for (let i = 0; i < line.length - 1; i++) {
     const at = i + fraction(line[i], line[i + 1], point);

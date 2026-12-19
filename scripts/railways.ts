@@ -5,13 +5,11 @@ import { clipPolyline, type Point } from "lineclip";
 import Pbf from "pbf";
 import { FileSource, PMTiles } from "pmtiles";
 
-const zoom = 11;
-const tileCount = 2 ** zoom;
-
-type Tile = { x: number; y: number; extent: number };
+type Tile = { x: number; y: number; extent: number; zoom: number };
 
 // Convert local tile coordinates to longitude and latitude at metre precision.
 function toDegrees([x, y]: Point, tile: Tile): Point {
+  const tileCount = 2 ** tile.zoom;
   const u = (tile.x + Math.round(x) / tile.extent) / tileCount;
   const v = (tile.y + Math.round(y) / tile.extent) / tileCount;
   const lat = (Math.atan(Math.sinh(Math.PI * (1 - 2 * v))) * 180) / Math.PI;
@@ -19,7 +17,7 @@ function toDegrees([x, y]: Point, tile: Tile): Point {
 }
 
 // Trimming each tile's buffer can leave a rounding gap at a shared edge.
-// Align crossings within half a pixel at zoom 11, only on that edge.
+// Align crossings within half a pixel at the source zoom, only on that edge.
 export class Overview {
   readonly lines: Point[][] = [];
   private readonly crossings = new Map<string, number[]>();
@@ -72,18 +70,18 @@ export class Overview {
   }
 }
 
-function readTracks(data: ArrayBuffer, x: number, y: number, overview: Overview): void {
+function readTracks(data: ArrayBuffer, location: Omit<Tile, "extent">, overview: Overview): void {
   const layers = new VectorTile(new Pbf(new Uint8Array(data))).layers;
   if (!Object.hasOwn(layers, "roads")) return;
   const { roads } = layers;
-  const tile = { x, y, extent: roads.extent };
+  const tile = { ...location, extent: roads.extent };
   for (let index = 0; index < roads.length; index++) {
     const feature = roads.feature(index);
     const { kind, kind_detail } = feature.properties;
     if (
       feature.type !== 2 ||
       kind !== "rail" ||
-      kind_detail !== "rail" ||
+      kind_detail !== (location.zoom === 14 ? "narrow_gauge" : "rail") ||
       Object.hasOwn(feature.properties, "service")
     )
       continue;
@@ -96,19 +94,22 @@ function readTracks(data: ArrayBuffer, x: number, y: number, overview: Overview)
   }
 }
 
-async function generate(archive: string, output: string): Promise<void> {
+async function generate(archive: string, output: string, zoom: 11 | 13 | 14): Promise<void> {
   const file = new File([await openAsBlob(archive)], archive);
   const source = new PMTiles(new FileSource(file));
   const overview = new Overview();
-  // XYZ tiles covering mainland Spain at zoom 11, including the coastal tiles.
-  for (let x = 970; x <= 1043; x++) {
-    for (let y = 745; y <= 806; y++) {
+  // Northern narrow gauge appears at zoom 14. Keep it separate from mainline junctions.
+  const scale = 2 ** (zoom - 11);
+  const [west, east, north, south] =
+    zoom === 14 ? [7782, 8101, 5960, 6060] : [970 * scale, 1044 * scale, 745 * scale, 807 * scale];
+  for (let x = west; x < east; x++) {
+    for (let y = north; y < south; y++) {
       const tile = await source.getZxy(zoom, x, y);
-      if (tile) readTracks(tile.data, x, y, overview);
+      if (tile) readTracks(tile.data, { x, y, zoom }, overview);
     }
   }
   const coordinates = overview.lines;
-  if (!coordinates.length) throw new Error("No zoom 11 railway lines found in " + archive);
+  if (!coordinates.length) throw new Error(`No zoom ${zoom} railway lines found in ${archive}`);
   const json = JSON.stringify({ type: "MultiLineString", coordinates });
   await writeFile(output + ".tmp", json);
   await rename(output + ".tmp", output);
@@ -116,8 +117,10 @@ async function generate(archive: string, output: string): Promise<void> {
 }
 
 if (import.meta.main) {
-  await generate(
-    process.argv[2] ?? "maps/spain.pmtiles",
-    process.argv[3] ?? "maps/railways.geojson",
-  );
+  const archive = process.argv[2] ?? "maps/spain.pmtiles";
+  await generate(archive, process.argv[3] ?? "maps/railways.geojson", 11);
+  const detail = process.argv[4] ?? (process.argv[3] ? undefined : "maps/railways-detail.geojson");
+  if (detail) await generate(archive, detail, 13);
+  const narrow = process.argv[5] ?? (process.argv[3] ? undefined : "maps/railways-narrow.geojson");
+  if (narrow) await generate(archive, narrow, 14);
 }

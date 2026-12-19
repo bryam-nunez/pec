@@ -82,6 +82,30 @@ test("preserves journey details through capture and replay with and without a tr
   expect(snapshot.trains[1]).not.toHaveProperty("tripId");
 });
 
+test("blank station codes keep the train and the rest of the live fleet visible", () => {
+  const snapshots: FleetSnapshot[] = [];
+  const feed = fleetParser((snapshot) => snapshots.push(snapshot));
+  feed(
+    event([
+      train,
+      {
+        ...train,
+        id: "c-SPECIAL_10_91830C8",
+        trainCode: "91830",
+        originCode: "10101",
+        destinationCode: "",
+        nextStationCode: "  ",
+      },
+    ]),
+  );
+  expect(snapshots[0].trains).toHaveLength(2);
+  const special = snapshots[0].trains[1];
+  expect(special.originCode).toBe("10101");
+  expect(special).not.toHaveProperty("destinationCode");
+  expect(special).not.toHaveProperty("nextStationCode");
+  expect(() => feed(event([{ ...train, id: "" }]))).toThrow("id");
+});
+
 test("rejects malformed or duplicate trains before saving the snapshot", () => {
   const snapshots: FleetSnapshot[] = [];
   const save = (snapshot: FleetSnapshot): number => snapshots.push(snapshot);

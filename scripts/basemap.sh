@@ -11,7 +11,7 @@ case "$mode" in
   *) fail "Usage: sh scripts/basemap.sh estimate|download|verify|update" ;;
 esac
 
-# Only the regional outputs are downloaded in full. Check both before publishing.
+# Verify the regional archive and all extracted railway layers before publishing.
 digest() {
   result=$(sha256sum < "$1") || return 1
   echo "${result%% *}"
@@ -23,7 +23,9 @@ check() {
 verify_maps() {
   check .sha256.basemap "$1/spain.pmtiles"
   check .sha256.railways "$1/railways.geojson"
-  echo "Both map files match $lock"
+  check .sha256.railwaysDetail "$1/railways-detail.geojson"
+  check .sha256.railwaysNarrow "$1/railways-narrow.geojson"
+  echo "All map files match $lock"
 }
 
 build=$(jq -er .protomaps.build "$lock")
@@ -83,15 +85,17 @@ extract "$work/detail.pmtiles" --region="$boundary" --minzoom="$((split + 1))"
 archive="$work/spain.pmtiles"
 pmtiles merge "$work/overview.pmtiles" "$work/detail.pmtiles" "$archive"
 pmtiles verify "$archive"
-vp node scripts/railways.ts "$archive" "$work/railways.geojson"
+vp node scripts/railways.ts "$archive" "$work/railways.geojson" "$work/railways-detail.geojson" "$work/railways-narrow.geojson"
 
 if [ "$mode" = update ]; then
   boundary_hash=$(digest "$boundary")
   archive_hash=$(digest "$archive")
   rail_hash=$(digest "$work/railways.geojson")
+  detail_hash=$(digest "$work/railways-detail.geojson")
+  narrow_hash=$(digest "$work/railways-narrow.geojson")
   jq --slurpfile source "$work/source.json" --arg boundary "$boundary_hash" \
-    --arg basemap "$archive_hash" --arg railways "$rail_hash" \
-    '.protomaps = $source[0] | .sha256 = {boundary: $boundary, basemap: $basemap, railways: $railways}' \
+    --arg basemap "$archive_hash" --arg railways "$rail_hash" --arg detail "$detail_hash" --arg narrow "$narrow_hash" \
+    '.protomaps = $source[0] | .sha256 = {boundary: $boundary, basemap: $basemap, railways: $railways, railwaysDetail: $detail, railwaysNarrow: $narrow}' \
     "$lock" > "$work/lock.json"
   mv "$boundary" scripts/mainland.geojson
   mv "$work/lock.json" "$lock"
@@ -100,3 +104,5 @@ else
 fi
 mv "$archive" maps/spain.pmtiles
 mv "$work/railways.geojson" maps/railways.geojson
+mv "$work/railways-detail.geojson" maps/railways-detail.geojson
+mv "$work/railways-narrow.geojson" maps/railways-narrow.geojson

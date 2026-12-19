@@ -1,16 +1,41 @@
 import type { Coordinate } from "../../interfaces/rail-path.ts";
-import { align, distance } from "./railway-alignment.ts";
-import { attach, indexEdge, type Bands, type Vertex } from "./railway-anchors.ts";
+import { align, distance, position } from "./railway-alignment.ts";
+import {
+  attach,
+  indexEdge,
+  nearTrack,
+  type Bands,
+  type Projection,
+  type Vertex,
+} from "./railway-anchors.ts";
 import { corridor } from "./railway-corridor.ts";
+import {
+  canContinue,
+  followsDirection,
+  joinPenalty,
+  type Neighbours,
+} from "./railway-direction.ts";
 
-export type Connect = (
+export type Layer = "overview" | "detail";
+// Only a completed search with no path (undefined) can try another layer.
+export type Connection = Coordinate[] | "ambiguous" | "exhausted" | undefined;
+type Connect = (
   from: Coordinate,
   to: Coordinate,
   via: readonly Coordinate[],
-) => Coordinate[] | undefined;
+  neighbours?: Neighbours,
+) => Connection;
+
+export type RailwayGraph = {
+  connect: Connect;
+  nearTrack: (point: Coordinate) => boolean;
+};
 
 // Only shared vertices are junctions. Crossing lines can be on different levels.
-export function railwayGraph(lines: readonly (readonly Coordinate[])[]): Connect {
+export function railwayGraph(
+  lines: readonly (readonly Coordinate[])[],
+  layer: Layer = "overview",
+): RailwayGraph {
   const bands: Bands = new Map();
   const vertices = new Map<string, Vertex>();
   function vertex(point: Coordinate): Vertex {
@@ -33,24 +58,55 @@ export function railwayGraph(lines: readonly (readonly Coordinate[])[]): Connect
       previous = current;
     }
   }
-  return (from, to, via) => uniqueCorridor(bands, from, to, via);
+  return {
+    nearTrack: (point): boolean => nearTrack(bands, point),
+    connect: (from, to, via, neighbours): Connection => {
+      const gap = { from, to, via, neighbours };
+      const match = uniqueCorridor(bands, layer, gap);
+      if (match !== undefined || layer === "overview") return match;
+      return uniqueCorridor(bands, "nearby", gap);
+    },
+  };
+}
+
+type Gap = {
+  from: Coordinate;
+  to: Coordinate;
+  via: readonly Coordinate[];
+  neighbours?: Neighbours;
+};
+
+function eligible(line: Coordinate[], { via, neighbours }: Gap): boolean {
+  return line.length > 1 && !!align(line, via) && followsDirection(line, via, neighbours);
+}
+
+// Rank only after every candidate has passed the same stop and corridor checks.
+function penalty(line: Coordinate[], gap: Gap): number {
+  const anchors = align(line, gap.via);
+  if (!anchors) return Infinity;
+  const misses = anchors.reduce(
+    (sum, { at, point }) => sum + distance(position(line, at), point),
+    0,
+  );
+  return (
+    misses +
+    distance(gap.from, line[0]) +
+    distance(line[line.length - 1], gap.to) +
+    joinPenalty(line, gap.neighbours)
+  );
 }
 
 // Count simple paths within a detour budget. Incomplete searches cannot prove uniqueness.
-function uniqueCorridor(
-  bands: Bands,
-  from: Coordinate,
-  to: Coordinate,
-  via: readonly Coordinate[],
-): Coordinate[] | undefined {
-  const { starts, ends, adjacent } = attach(bands, from, to);
+function uniqueCorridor(bands: Bands, mode: Projection, gap: Gap): Connection {
+  const { from, to } = gap;
+  const { starts, ends, adjacent } = attach(bands, from, to, mode);
   if (!starts.size || !ends.size) return undefined;
   const limit = distance(from, to) * 2.5;
   const seen = new Set<Vertex>();
   const matches: Coordinate[][] = [];
   let budget = 10000;
   const exhausted = (): boolean => budget < 0 || matches.length > 32;
-  function visit(node: Vertex, travelled: number): void {
+  function visit(node: Vertex, travelled: number, previous?: Coordinate): void {
     if (seen.has(node) || exhausted()) return;
     if (--budget < 0 || travelled + distance(node.point, to) > limit) return;
     if (seen.size >= 512) {
@@ -60,16 +116,20 @@ function uniqueCorridor(
     seen.add(node);
     if (ends.has(node)) {
       const line = Array.from(seen, (v) => v.point);
-      if (line.length > 1 && align(line, via)) matches.push(line);
+      if (eligible(line, gap)) matches.push(line);
     } else {
-      for (const next of adjacent(node)) visit(next, travelled + distance(node.point, next.point));
+      for (const next of adjacent(node)) {
+        if (canContinue(previous, node.point, next.point, gap.via))
+          visit(next, travelled + distance(node.point, next.point), node.point);
+      }
     }
     seen.delete(node);
   }
   for (const start of starts) visit(start, distance(from, start.point));
-  if (exhausted()) return undefined;
-  const path = corridor(matches);
-  if (!path) return undefined;
+  if (exhausted()) return "exhausted";
+  if (!matches.length) return undefined;
+  const path = corridor(matches, (line) => penalty(line, gap));
+  if (!path) return "ambiguous";
   if (distance(from, path[0]) > 0) path.unshift(from);
   if (distance(path[path.length - 1], to) > 0) path.push(to);
   return path;

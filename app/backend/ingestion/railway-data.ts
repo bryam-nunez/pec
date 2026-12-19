@@ -10,7 +10,14 @@ import { type LoadTimetable, loadTimetable, resolveItinerary } from "./timetable
 
 const Route = Schema.Struct({
   trainId: Schema.NonEmptyString,
-  stops: Schema.Array(Schema.Struct({ ...Station, time: Schema.String })),
+  stops: Schema.Array(
+    Schema.Struct({
+      ...Station,
+      time: Schema.String,
+      latitude: Schema.optionalKey(Schema.Unknown),
+      longitude: Schema.optionalKey(Schema.Unknown),
+    }),
+  ),
   geometry: Schema.Array(
     Schema.Struct({
       latitude: Schema.Finite.check(Schema.isBetween({ minimum: -90, maximum: 90 })),

@@ -40,17 +40,34 @@ function acrossSplit(best: Snap, candidate: Snap): boolean {
   );
 }
 
-function anchors(bands: Bands, point: Coordinate): Snap[] {
+export type Projection = "overview" | "detail" | "nearby";
+
+function candidatesAt(bands: Bands, point: Coordinate): Snap[] {
   const band = Math.floor(point[1] * 1000);
   const nearby = new Set([band - 1, band, band + 1].flatMap((key) => bands.get(key) ?? []));
-  const candidates = Array.from(nearby, (edge) => project(edge, point)).filter(
-    (s) => s.metres <= 80,
-  );
+  return Array.from(nearby, (edge) => project(edge, point)).filter((s) => s.metres <= 80);
+}
+
+export function nearTrack(bands: Bands, point: Coordinate): boolean {
+  return candidatesAt(bands, point).length > 0;
+}
+
+function anchors(bands: Bands, point: Coordinate, mode: Projection): Snap[] {
+  const candidates = candidatesAt(bands, point);
+  // On a retry, consider the nearest point on each track. Skip vertices where
+  // following an adjacent edge gets closer, so extra bends cannot create shortcuts.
+  if (mode === "nearby") {
+    return candidates.filter(({ vertex }) =>
+      Array.from(vertex.edges).every((next) => fraction(vertex.point, next.point, point) === 0),
+    );
+  }
   const best = candidates.sort((a, b) => a.metres - b.metres).at(0);
   if (!best) return [];
   // Allow for uncertainty between parallel tracks and small station splits.
   const tolerance = Math.max(1, best.metres * 0.25);
-  return candidates.filter((s) => s.metres <= best.metres + tolerance || acrossSplit(best, s));
+  // The detailed tiles can distinguish parallel tracks that the overview merges.
+  const limit = Math.max(best.metres + tolerance, mode === "detail" ? 15 : 0);
+  return candidates.filter((s) => s.metres <= limit || acrossSplit(best, s));
 }
 
 export type Search = {
@@ -59,9 +76,9 @@ export type Search = {
   adjacent: (v: Vertex) => Set<Vertex>;
 };
 
-export function attach(bands: Bands, from: Coordinate, to: Coordinate): Search {
-  const starts = anchors(bands, from);
-  const ends = anchors(bands, to);
+export function attach(bands: Bands, from: Coordinate, to: Coordinate, mode: Projection): Search {
+  const starts = anchors(bands, from, mode);
+  const ends = anchors(bands, to, mode);
   // Only replace the affected adjacency lists for this one search.
   const edges = new Map<Vertex, Set<Vertex>>();
   function neighbours(node: Vertex): Set<Vertex> {

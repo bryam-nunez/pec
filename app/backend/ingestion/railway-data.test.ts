@@ -170,3 +170,12 @@ test("a stalled network request times out and releases the next slot", async () 
   expect(failure.reason).toBe("timeout");
   expect(next.trainId).toBe("next");
 });
+
+test("retain the provider station pin alongside its stop code", async () => {
+  const stop = { stationCode: "08240", time: "22:06", latitude: 41.29107, longitude: -4.92356 };
+  const api = makeRailwayData(() =>
+    Effect.succeed({ trainId: "ld-04909", stops: [stop], geometry: [] }),
+  );
+  const result = await Effect.runPromise(api.passenger.route("ld-04909"));
+  expect(result.stops).toEqual([stop]);
+});

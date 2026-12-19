@@ -2,8 +2,8 @@ import { readFile } from "node:fs/promises";
 import { Schema } from "effect";
 import { Coordinate, type RailPath } from "../../interfaces/rail-path.ts";
 import type { RailwayRoute } from "./railway-data.ts";
-import { align, type Anchor } from "./railway-alignment.ts";
-import { type Connect, railwayGraph } from "./railway-graph.ts";
+import { align, distance, type Anchor } from "./railway-alignment.ts";
+import { type Connection, type RailwayGraph, railwayGraph } from "./railway-graph.ts";
 import type { RailTrip } from "./timetable.ts";
 
 const decode = Schema.decodeUnknownSync(
@@ -14,14 +14,76 @@ const decode = Schema.decodeUnknownSync(
     }),
   ),
 );
-let graph: Promise<Connect | undefined> | undefined;
+const files = {
+  overview: "maps/railways.geojson",
+  detail: "maps/railways-detail.geojson",
+  narrow: "maps/railways-narrow.geojson",
+};
+type MapLayer = keyof typeof files;
+const graphs: Partial<Record<MapLayer, Promise<RailwayGraph | undefined>>> = {};
 
-function loadGraph(): Promise<Connect | undefined> {
-  graph ??= readFile("maps/railways.geojson", "utf8")
+function loadGraph(layer: MapLayer): Promise<RailwayGraph | undefined> {
+  const file = files[layer];
+  graphs[layer] ??= readFile(file, "utf8")
     .then(decode)
-    .then((map) => railwayGraph(map.coordinates))
+    .then((map) => railwayGraph(map.coordinates, layer === "overview" ? "overview" : "detail"))
     .catch(() => undefined);
-  return graph;
+  return graphs[layer];
+}
+
+// The December feed places Medina AV at the conventional station. Match only
+// the known bad record, leaving corrected feeds and other stations untouched.
+function stationPoint(code: string, point?: Coordinate): Coordinate | undefined {
+  if (code === "08240" && point?.[0] === -4.910071 && point[1] === 41.317459)
+    return [-4.923183, 41.290633]; // https://www.wikidata.org/wiki/Q24568348
+  return point;
+}
+
+function providerAnchors(
+  line: Coordinate[],
+  stops: (Coordinate | undefined)[],
+): Anchor[] | undefined {
+  // A verified terminal can span several platforms. Only pin a missed terminal
+  // to the corresponding end, never to an arbitrary point farther down the line.
+  const first = stops[0];
+  const last = stops.at(-1);
+  const end = line[line.length - 1];
+  if (first && distance(first, line[0]) <= 500 && !align(line, [first])) stops[0] = line[0];
+  if (last && distance(last, end) <= 500 && !align(line, [last])) stops[stops.length - 1] = end;
+  return align(line, stops);
+}
+
+// Routes can disambiguate a segment shared by several longer rail trips.
+// Never stitch parts of different trips or skip a scheduled stop.
+function verifiedStops(trip: RailTrip, route: RailwayRoute): boolean {
+  const scheduled = trip.scheduled?.detail?.stops;
+  const codes = route.stops.map((stop) => stop.stationCode);
+  if (codes.length < 2) return false;
+  if (scheduled)
+    return (
+      scheduled.length === codes.length &&
+      scheduled.every((stop, i) => stop.stationCode === codes[i])
+    );
+  if (!Object.hasOwn(trip.table.trips, trip.key)) return false;
+  return trip.table.trips[trip.key].some((record) =>
+    record.some((code, i) => code === codes[0] && codes.every((id, j) => record[i + j] === id)),
+  );
+}
+
+const isCoordinate = Schema.is(Coordinate);
+
+function matchedPoints(
+  trip: RailTrip,
+  route: RailwayRoute,
+  line: Coordinate[],
+): (Coordinate | undefined)[] {
+  const stops = route.stops;
+  return stops.map(({ stationCode, longitude, latitude }) => {
+    const point = stationPoint(stationCode, trip.table.coordinates?.[stationCode]);
+    if (point && align(line, [point])) return point;
+    const pin = [longitude, latitude];
+    return isCoordinate(pin) && align(line, [pin]) ? pin : point;
+  });
 }
 
 export async function estimateLinks(
@@ -32,19 +94,77 @@ export async function estimateLinks(
 ): Promise<RailPath> {
   const ranges = route.railSections;
   if (!ranges || ranges.length < 2) return path;
-  const stops = trip.scheduled?.detail?.stops;
-  if (!stops?.length) return path;
+  if (!verifiedStops(trip, route)) return path;
   const line = route.geometry.map(({ longitude, latitude }): Coordinate => [longitude, latitude]);
-  const anchors = align(
-    line,
-    stops.map((stop) => trip.table.coordinates?.[stop.stationCode]),
-  );
+  const anchors = providerAnchors(line, matchedPoints(trip, route, line));
   if (!anchors) return path;
   const gaps = ranges.slice(1).map(([start], i) => ({ from: ranges[i][1] - 1, to: start }));
   return bridge(path, anchors, gaps, load);
 }
 
 export type Span = { from: number; to: number };
+type Gap = Span & { before: readonly Coordinate[]; after: readonly Coordinate[] };
+type Estimate = { gap: Gap; link: Coordinate[] };
+
+function connect(
+  graph: RailwayGraph,
+  { from, to, before, after }: Gap,
+  anchors: Anchor[],
+): Connection {
+  const via = anchors.filter(({ at }) => at >= from && at <= to).map((a) => a.point);
+  // A platform can project just outside a gap, on the last or first known segment.
+  const entryStop = anchors.findLast(({ at }) => at >= from - 1 && at < from)?.point;
+  const exitStop = anchors.find(({ at }) => at > to && at <= to + 1)?.point;
+  return graph.connect(before[before.length - 1], after[0], via, {
+    before,
+    after,
+    entryStop,
+    exitStop,
+  });
+}
+
+// Timetable shapes can drift away from tunnels. Walk back over unmapped points
+// only, keeping at least one original edge on each side.
+function inset(section: readonly Coordinate[], graph: RailwayGraph, step: 1 | -1): number {
+  let index = step === 1 ? 0 : section.length - 1;
+  let metres = 0;
+  for (let count = 0; count <= 32 && count <= section.length - 2; count++) {
+    if (metres > 2000) break;
+    if (graph.nearTrack(section[index])) return count;
+    metres += distance(section[index], section[index + step]);
+    index += step;
+  }
+  return -1;
+}
+
+function extend(gap: Gap, graph: RailwayGraph): Gap | undefined {
+  const left = inset(gap.before, graph, -1);
+  const right = inset(gap.after, graph, 1);
+  if (left < 0 || right < 0 || left + right === 0) return undefined;
+  return {
+    from: gap.from - left,
+    to: gap.to + right,
+    before: gap.before.slice(0, gap.before.length - left),
+    after: gap.after.slice(right),
+  };
+}
+
+function detailedLink(
+  detail: RailwayGraph,
+  gap: Gap,
+  anchors: Anchor[],
+  source: RailPath["source"],
+): Estimate | undefined {
+  const direct = connect(detail, gap, anchors);
+  if (Array.isArray(direct)) return { gap, link: direct };
+  if (direct !== undefined || source !== "timetable") return undefined;
+  if (!anchors.some(({ at }) => at >= gap.from && at <= gap.to)) return undefined;
+  const expanded = extend(gap, detail);
+  if (!expanded) return undefined;
+  const link = connect(detail, expanded, anchors);
+  return Array.isArray(link) ? { gap: expanded, link } : undefined;
+}
+
 export async function bridge(
   path: RailPath,
   anchors: Anchor[],
@@ -52,12 +172,37 @@ export async function bridge(
   load = loadGraph,
 ): Promise<RailPath> {
   if (!gaps.length) return path;
-  const connect = await load();
-  if (!connect) return path;
-  const links = gaps.map(({ from, to }, i) => {
-    const via = anchors.filter(({ at }) => at >= from && at <= to).map((a) => a.point);
-    const section = path.sections[i];
-    return connect(section[section.length - 1], path.sections[i + 1][0], via) ?? null;
-  });
-  return links.some(Boolean) ? { ...path, links } : path;
+  const overview = await load("overview");
+  let sections = path.sections;
+  const links: (Coordinate[] | null)[] = [];
+  let detail: RailwayGraph | undefined;
+  async function narrowLink(gap: Gap, graph: RailwayGraph): Promise<Estimate | undefined> {
+    // Use one gauge for the whole gap. A disputed mainline is never a reason to switch.
+    if (path.source !== "provider") return undefined;
+    if (graph.nearTrack(gap.before[gap.before.length - 1]) && graph.nearTrack(gap.after[0]))
+      return undefined;
+    const narrow = await load("narrow");
+    return narrow && detailedLink(narrow, gap, anchors, path.source);
+  }
+
+  async function resolve(gap: Gap): Promise<Estimate | undefined> {
+    const link = overview && connect(overview, gap, anchors);
+    if (Array.isArray(link)) return { gap, link };
+    if (link === "exhausted" || (link === "ambiguous" && path.source !== "provider"))
+      return undefined;
+    detail ??= await load("detail");
+    if (!detail) return undefined;
+    const result = detailedLink(detail, gap, anchors, path.source);
+    if (result || link === "ambiguous") return result;
+    return narrowLink(gap, detail);
+  }
+  for (const [i, span] of gaps.entries()) {
+    const gap = { ...span, before: sections[i], after: sections[i + 1] };
+    const result = await resolve(gap);
+    if (result && result.gap !== gap) {
+      sections = sections.toSpliced(i, 2, result.gap.before, result.gap.after);
+    }
+    links.push(result?.link ?? null);
+  }
+  return links.some(Boolean) ? { ...path, sections, links } : path;
 }

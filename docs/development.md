@@ -71,10 +71,10 @@ sh scripts/basemap.sh verify
 PMTiles version and SHA-256 checksums. The [mainland snapshot](../scripts/mainland.geojson)
 freezes the Geofabrik extraction boundaries. Normal downloads use these inputs even if newer
 ones exist. Protomaps publishes a BLAKE3 hash of the whole planet for provenance. We fetch
-only selected byte ranges and verify both complete local files with SHA-256 before replacing either.
+only selected byte ranges and verify the archive and all three railway layers with SHA-256 before installing them.
 
 `verify` works offline with just jq and sha256sum. [Older builds expire](https://docs.protomaps.com/basemaps/downloads).
-Keep both files outside the checkout for recovery. To check a backup before restoring, run
+Keep all three files outside the checkout for recovery. To check a backup before restoring, run
 `sh scripts/basemap.sh verify /path/to/backup` and copy the matching files into `maps/`.
 A lockfile cannot recover deleted data if every copy is gone.
 
@@ -106,22 +106,32 @@ Extraction keeps whole intersecting tiles. Adjacent territory can appear near bo
 and panning beyond the extracted area at a given zoom can reveal empty space.
 The archive contains geographic context and mapped railway features. Live train positions come separately.
 
-## Railway overview
+## Railway layers
 
-The download step builds both map files before installing them. If you already have
-`maps/spain.pmtiles`, generate just the overview from the repository root with Node 24 and the
-project dependencies installed. This takes about ten seconds locally and requires no network access.
+The download step builds all three railway layers. If you already have `maps/spain.pmtiles`,
+regenerate the layers offline from the repository root with Node 24 and the project dependencies.
+Restart the server after replacing a layer so it reloads the graphs.
 
 ```sh
 vp node scripts/railways.ts
+sh scripts/basemap.sh verify
 ```
 
-[The extractor](../scripts/railways.ts) reads zoom 11, where the archive first includes
-railway lines. It keeps `roads` lines with `kind=rail` and `kind_detail=rail`, excluding
+[The extractor](../scripts/railways.ts) reads mainland Spain at two resolutions and the northern narrow-gauge network at zoom 14. The mainline layers keep
+`roads` lines with `kind=rail` and `kind_detail=rail`, excluding
 features tagged with `service` such as sidings. It clips tile buffers, aligns crossings within
-half a display pixel at zoom 11 and removes duplicate segments. The result is a 1.23 MB
-GeoJSON MultiLineString for the 20261216 snapshot. This is display geometry. It can merge
-nearby lines and cannot establish route connectivity or whether a train is running.
+half a display pixel at each source zoom and removes duplicate segments. The 20261216 snapshot produces
+three GeoJSON MultiLineStrings.
+
+| File                           | Zoom |    Size | Use                                                                |
+| ------------------------------ | ---: | ------: | ------------------------------------------------------------------ |
+| `maps/railways.geojson`        |   11 | 1.23 MB | Browser overview and first route search                            |
+| `maps/railways-detail.geojson` |   13 | 2.81 MB | Server fallback for missing paths, including bridges and junctions |
+| `maps/railways-narrow.geojson` |   14 | 0.55 MB | Separate northern narrow-gauge graph for provider gaps             |
+
+The third layer keeps `kind_detail=narrow_gauge` without service tracks in northern Spain (roughly 9° W to 2° W and 42.4° N to 44° N). It is used only by the server.
+
+All three use display geometry. It can merge nearby lines and cannot confirm the exact track a train uses.
 
 MapLibre draws the overview below zoom 11 and switches to the archive's own tracks at 11.
 Both layers use the same filter criteria and colour. Zoom into Madrid Atocha to see individual
@@ -130,7 +140,7 @@ the file and reload. OpenRailwayMap was used only as a development reference.
 
 ## View the interactive map
 
-Run `vp dev` or `vp run storybook` with both files in place. The development servers serve
+Run `vp dev` or `vp run storybook` with the map files in place. The development servers serve
 `/maps/spain.pmtiles` and `/maps/railways.geojson` directly. [RailwayMap](../app/ui/control-center/railway-map/railway-map.tsx)
 loads [MapLibre and the PMTiles protocol](../app/ui/control-center/railway-map/create-map.ts) in the browser.
 The opening view fits mainland Spain. Zooming out stops there, even after resizing.
@@ -152,7 +162,7 @@ Drag the map and zoom in. In the browser Network tab, filter for `spain.pmtiles`
 Expect HTTP 206 responses with byte ranges. If the map is unavailable, check WebGL support
 and the archive path, then reload. The other panels work independently.
 
-Both map files stay outside the app and Storybook builds. In production, serve `/maps/spain.pmtiles` as a static
+All map files stay outside the app and Storybook builds. In production, serve `/maps/spain.pmtiles` as a static
 file on the same origin with HTTP byte ranges. For example, add these locations inside the
 NGINX server that proxies the other requests to Vinext or hosts static Storybook.
 
@@ -171,7 +181,9 @@ location = /maps/railways.geojson {
 }
 ```
 
-Deploy both files from the same snapshot. Expect a single overview request per map load.
+Deploy all three files from the same snapshot. The Vinext server reads both GeoJSON files from
+`maps/` under its working directory. Only the overview needs a browser URL.
+Expect a single overview request per map load.
 Check multiple zoom levels in the browser. A single successful range check can miss cache
 issues. Vinext's immutable asset route returned full-file responses on subsequent requests
 in Chromium. Keep the map separate from that route and preserve the

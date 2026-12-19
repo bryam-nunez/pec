@@ -1,7 +1,27 @@
 import { expect, test } from "vite-plus/test";
 import { Overview } from "./railways.ts";
 
-const tile = { x: 1000, y: 780, extent: 4096 };
+const tile = { x: 1000, y: 780, extent: 4096, zoom: 11 };
+
+test("the detail layer places the same track at the same coordinates as the overview", () => {
+  const overview = new Overview();
+  const detail = new Overview();
+  overview.add(
+    [
+      [128, 128],
+      [256, 256],
+    ],
+    tile,
+  );
+  detail.add(
+    [
+      [512, 512],
+      [1024, 1024],
+    ],
+    { ...tile, x: 4000, y: 3120, zoom: 13 },
+  );
+  expect(detail.lines).toEqual(overview.lines);
+});
 
 test("buffered lines from adjacent tiles meet at one endpoint despite rounding", () => {
   const overview = new Overview();
