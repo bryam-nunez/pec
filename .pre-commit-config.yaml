@@ -25,6 +25,13 @@ repos:
         files: '^(sgconfig\.yaml|(rules/ast-grep|tests/rules)/.*\.yaml)$'
         pass_filenames: false
 
+      - id: gitmessage-exists
+        name: Commit message draft exists
+        entry: bash -c 'test -f "$(git rev-parse --git-dir)/.gitmessage"'
+        language: system
+        pass_filenames: false
+        always_run: true
+
       - id: commitlint
         name: Conventional Commits
         entry: commitlint --extends @commitlint/config-conventional --edit

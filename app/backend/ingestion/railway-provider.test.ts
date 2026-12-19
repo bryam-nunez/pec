@@ -23,7 +23,7 @@ test("the fleet stream can stay open while both callers share a single HTTP look
     const train = "c-1052S75517C2";
     const lookups = [railwayData.chat.stops(train), railwayData.passenger.stops(train)];
     const replies = await Effect.runPromise(Effect.all(lookups, { concurrency: "unbounded" }));
-    expect(replies).toEqual([{ detail: null }, { detail: null }]);
+    expect(replies).toEqual(Array(2).fill({ detail: null, stale: false, ageMs: 0 }));
     expect(calls).toEqual([
       "https://radardetrenes.com/api/v1/fleet/stream?type=all",
       "https://radardetrenes.com/api/v1/trains/c-1052S75517C2/stops",

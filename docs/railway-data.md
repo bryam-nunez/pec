@@ -11,6 +11,23 @@ const itinerary = railwayData.chat.stops("c-1052S75517C2");
 
 Both methods return Effects. Run them in the consuming server operation. Use the existing singleton so every caller in this process shares the same limits. The server chooses the caller type. An AI tool should never choose its own priority.
 
+## How old is an answer?
+
+Passenger and chat share two in-memory [caches](../app/backend/ingestion/railway-cache.ts). Each result includes `ageMs` since the last successful fetch and `stale`. When stale, show the age and explain that the refresh failed. The age describes our copy, not when the provider observed the train.
+
+| Lookup | Fresh for | Hard cutoff from fetch | Maximum entries |
+| ------ | --------- | ---------------------- | --------------- |
+| Route  | 6 hours   | 12 hours               | 256             |
+| Stops  | 1 minute  | 5 minutes              | 512             |
+
+These are local defaults. Scheduled geometry changes less often than operational itineraries. The oldest stored entry leaves first at capacity. The cache rejects entries from a different Madrid calendar day. A restart clears both caches.
+
+For example, fetch stops at 14:00. At 14:00:30 either caller can reuse them. At 14:01 the next caller waits for a refresh through the queue. If the network fails, the caller gets the old stops marked stale. At 14:05 that copy is unusable, even if the refresh began before the cutoff.
+
+Queue overload, timeouts, network errors, HTTP 429 and server errors allow fallback. A missing or invalid response clears the previous entry. A null itinerary stays null and is never cached. A failed refresh never extends the cutoff. The next request tries again.
+
+The cache only stores validated results. The queue still handles overlapping misses so a passenger can promote a waiting chat request. The fleet stream bypasses both caches.
+
 ## What happens during a burst?
 
 Suppose chat is looking up 20 trains. A passenger selects one of them.

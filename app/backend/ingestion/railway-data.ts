@@ -1,4 +1,5 @@
 import { Effect, Schema } from "effect";
+import { type Journey, makeJourneyCache, policies } from "./railway-cache.ts";
 import { type Lookup, openFleetStream, RailwayError, requestRailway } from "./railway-provider.ts";
 import { RailwayQueue } from "./railway-queue.ts";
 
@@ -46,8 +47,8 @@ const Stops = Schema.Struct({
 });
 
 type Lookups = {
-  route: (id: string) => Effect.Effect<typeof Route.Type, RailwayError>;
-  stops: (id: string) => Effect.Effect<typeof Stops.Type, RailwayError>;
+  route: (id: string) => Effect.Effect<Journey<typeof Route.Type>, RailwayError>;
+  stops: (id: string) => Effect.Effect<Journey<typeof Stops.Type>, RailwayError>;
 };
 
 type RailwayData = { passenger: Lookups; chat: Lookups };
@@ -61,19 +62,30 @@ function invalid(): RailwayError {
 
 export function makeRailwayData(lookup: Lookup): RailwayData {
   const queue = new RailwayQueue(lookup);
+  const route = makeJourneyCache<typeof Route.Type>(policies.route, () => true);
+  const stops = makeJourneyCache<typeof Stops.Type>(
+    policies.stops,
+    (value) => value.detail !== null,
+  );
 
   function forCaller(caller: "passenger" | "chat"): Lookups {
     return {
       route: (id) =>
-        queue.lookup(caller, "route", id).pipe(
-          Effect.flatMap(decodeRoute), // Validate the response before exposing the route.
-          Effect.filterOrFail((route) => route.trainId === id, invalid),
-          Effect.catchTag("SchemaError", () => Effect.fail(invalid())),
+        route(
+          id,
+          queue.lookup(caller, "route", id).pipe(
+            Effect.flatMap(decodeRoute), // Validate the response before exposing the route.
+            Effect.filterOrFail((route) => route.trainId === id, invalid),
+            Effect.catchTag("SchemaError", () => Effect.fail(invalid())),
+          ),
         ),
       stops: (id) =>
-        queue.lookup(caller, "stops", id).pipe(
-          Effect.flatMap(decodeStops), // A null detail means there is no available itinerary.
-          Effect.catchTag("SchemaError", () => Effect.fail(invalid())),
+        stops(
+          id,
+          queue.lookup(caller, "stops", id).pipe(
+            Effect.flatMap(decodeStops), // A null detail means there is no available itinerary.
+            Effect.catchTag("SchemaError", () => Effect.fail(invalid())),
+          ),
         ),
     };
   }
