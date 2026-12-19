@@ -24,11 +24,11 @@ While the browser retries, the last fleet stays available and the footer shows â
 
 ## How selection follows a train
 
-Clicking a group saves its [member IDs](../app/ui/control-center/train-selection.ts) in the workspace. The [side panel](../app/ui/control-center/train-panel.tsx) looks up those IDs in each new snapshot and sorts by delay, largest first and unknown last. When codes repeat, the panel also shows the IDs.
+Clicking or tapping a numbered circle centers the map on that group and zooms to MapLibreâ€™s next split, capped at zoom 14.5 to keep the station and surrounding streets visible. Manual zoom remains available up to level 22. The current side panel stays open. A camera move or newer click cancels pending expansion. When the fleet refreshes during a click, [the picker](../app/ui/control-center/railway-map/train-picker.ts) rechecks the clicked point and only resumes if it still contains a cluster.
 
-Select a row or click a single dot to follow one train. A ring marks its dot or the group containing it. If the train moves out of the group, the ring follows it. The list keeps the original members as they move and drops trains that leave the fleet. Click a group again to see its current members. Closing the list or losing the last member restores the assistant.
+At zoom 14.5 or closer, hovering over or tapping a remaining group opens [train choices](../app/ui/control-center/railway-map/cluster-choices.tsx) on the map. The list sorts by delay, largest first and unknown last. Duplicate codes also show IDs. Moving into the list keeps it open while fresh reports arrive.
 
-Selecting a train replaces the list with [journey details](../app/ui/control-center/train-journey.tsx). **Back to trains** returns to the remaining members. Escape or Close restores the assistant. The fleet supplies the delay, next station and endpoints independently of the itinerary.
+Choose a row or click a single dot to open [journey details](../app/ui/control-center/train-journey.tsx). Only the chosen train ID enters the [side panel](../app/ui/control-center/train-panel.tsx). A ring follows its dot or containing group. Escape, Close, clicking empty space or losing the train restores the assistant.
 
 The panel displays the current SSE report immediately. `GET /api/trains/{id}` returns `{ live, itinerary }` and `?view=path` returns `{ live, path }`. The [handler](../app/api/trains/[id]/route.ts) checks the fleet again after each [lookup](railway-data.md). Only an absent train returns 404. Missing or superseded evidence leaves a live report with no usable enrichment.
 

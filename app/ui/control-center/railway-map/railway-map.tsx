@@ -5,7 +5,8 @@ import type { GeoJSONSource } from "maplibre-gl";
 import { type JSX, type RefObject, useEffect, useRef, useState } from "react";
 import type { FleetSnapshot } from "@/app/interfaces/fleet";
 import type { RailPath } from "@/app/interfaces/rail-path";
-import type { TrainSelection } from "../train-selection";
+import { TrainChoices } from "./cluster-choices";
+import type { ClusterChoices, TrainSelection } from "../train-selection";
 import type { TrainLayer } from "./train-interactions";
 
 type MapProps = {
@@ -19,9 +20,13 @@ type RailwayMapState = {
   container: RefObject<HTMLDivElement | null>;
   status: "loading" | "ready" | "error";
   missingOverview: boolean;
+  layer?: TrainLayer;
 };
 
-function useRailwayMap({ fleet, selection, onSelect, path }: MapProps): RailwayMapState {
+function useRailwayMap(
+  onSelect: MapProps["onSelect"],
+  setChoices: (choices?: ClusterChoices) => void,
+): RailwayMapState {
   const container = useRef<HTMLDivElement>(null);
   const [trainLayer, setTrainLayer] = useState<TrainLayer>();
   const [status, setStatus] = useState<RailwayMapState["status"]>("loading");
@@ -53,7 +58,7 @@ function useRailwayMap({ fleet, selection, onSelect, path }: MapProps): RailwayM
         if (disposed) return;
         const source = target.getSource<GeoJSONSource>("trains");
         if (!source) return unavailable();
-        setTrainLayer(createTrainLayer(source, onSelect));
+        setTrainLayer(createTrainLayer(source, onSelect, setChoices));
         setStatus((current) => (current === "loading" ? "ready" : current));
       });
     }
@@ -63,20 +68,30 @@ function useRailwayMap({ fleet, selection, onSelect, path }: MapProps): RailwayM
       disposed = true;
       map?.remove();
     };
-  }, [onSelect]);
+  }, [onSelect, setChoices]);
 
-  // The map and the first fleet message can arrive in either order.
-  useEffect(() => trainLayer?.update(fleet, selection), [trainLayer, fleet, selection]);
-  useEffect(() => trainLayer?.highlight(path), [trainLayer, path]);
-
-  return { container, status, missingOverview };
+  return { container, status, missingOverview, layer: trainLayer };
 }
 
 export function RailwayMap(props: MapProps): JSX.Element {
-  const { container, status, missingOverview } = useRailwayMap(props);
+  const [choices, setChoices] = useState<ClusterChoices>();
+  const { container, status, missingOverview, layer } = useRailwayMap(props.onSelect, setChoices);
+  const { fleet, selection, path } = props;
+  // The map and the first fleet message can arrive in either order.
+  useEffect(() => layer?.update(fleet, selection), [layer, fleet, selection]);
+  useEffect(() => layer?.highlight(path), [layer, path]);
+
   return (
     <main aria-label="Railway map" className="relative min-w-0 bg-muted">
       <div ref={container} className="absolute! inset-0" />
+      {choices && layer && (
+        <TrainChoices
+          choices={choices}
+          fleet={props.fleet}
+          onSelect={props.onSelect}
+          dismiss={layer.dismiss}
+        />
+      )}
       {missingOverview && status === "ready" && (
         <p
           role="status"

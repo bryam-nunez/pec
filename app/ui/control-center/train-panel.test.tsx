@@ -3,19 +3,17 @@ import { expect, test } from "vite-plus/test";
 import { exampleFleet } from "./example-fleet";
 import { JourneyStops } from "./train-journey";
 import { TrainPanel } from "./train-panel";
-import { selectGroup } from "./train-selection";
 
-test("a selected train replaces the group while the itinerary loads", () => {
+test("a selected train opens directly while the itinerary loads", () => {
   const [first, second] = exampleFleet(2).trains;
-  const selection = { ...selectGroup([first.id, second.id]), activeId: first.id };
+
   const page = renderToStaticMarkup(
     <TrainPanel
-      trains={[{ ...first, destinationName: "El Escorial", nextStationName: "Meco" }, second]}
-      selection={selection}
+      train={{ ...first, destinationName: "El Escorial", nextStationName: "Meco" }}
       onSelect={() => undefined}
     />,
   );
-  expect(page).toContain("Back to trains");
+  expect(page).not.toContain("Back to trains");
   expect(page).toContain("El Escorial");
   expect(page).toContain("Meco");
   expect(page).not.toContain(second.trainCode);

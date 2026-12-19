@@ -155,8 +155,8 @@ To see trains without a live provider, run `vp run storybook` and open **Control
 
 - **Train Positions** shows six individual dots. **Reconnecting** keeps them visible with a warning.
 - [Train Clusters](http://127.0.0.1:6006/?path=/story/control-center-workspace--train-clusters) shows four trains near Madrid and a single dot at Cádiz. Hover over Madrid to see four trains, two running late and a worst delay of seven minutes. The Cádiz dot shows train `00005`, 11 minutes late. Moving away or zooming closes the preview.
-- Click or tap the Madrid group. The panel lists all four trains with `00002` first and the unknown delay last. Select a row to highlight its train. Click the Cádiz dot to select `00005` directly. Close the list with the × button, Escape or an empty spot on the map. The assistant returns.
-- Zoom into Madrid until one dot separates from the group. Hover over the remaining three. They share coordinates and keep the same delay metrics because the fourth train had an unknown delay. The footer still reads “5 trains”.
+- Click or tap the Madrid group. The map centers on it and zooms until one dot separates. The assistant stays open. Hover over the remaining three to see their delay summary. The footer still reads “5 trains”.
+- Click the remaining three. They share coordinates, so automatic zoom stops at 14.5. Check that the station area is still visible and manual zoom still works. Hover or tap to see a list on the map with `00002` first. Move into the list and choose a train. Only that train opens in the side panel. Close with ×, Escape or an empty spot on the map. The assistant returns. Single dots such as `00005` open directly.
 - [Unknown Delays](http://127.0.0.1:6006/?path=/story/control-center-workspace--unknown-delays) uses the same positions with all delays missing. Madrid still shows four trains. Both delay metrics read “Unknown”.
 - **Empty Fleet** and **Preview** clear the dots and counts. The footer distinguishes an empty fleet from waiting for data.
 

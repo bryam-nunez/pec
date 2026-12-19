@@ -1,14 +1,16 @@
+import { createPicker, stationZoom, type Marker } from "./train-picker";
 import { type GeoJSONSource, type Point, Popup } from "maplibre-gl";
 import type { FleetSnapshot, TrainPosition } from "@/app/interfaces/fleet";
 import type { RailPath } from "@/app/interfaces/rail-path";
-import { selectGroup, type TrainSelection } from "../train-selection";
+import { type ClusterChoices, type TrainSelection } from "../train-selection";
 import { trackFeatures } from "./track-features";
 import { trainPoints } from "./train-points";
 import { formatDelay, summarizeDelays } from "./train-preview";
 
 type Reports = ReadonlyMap<string, TrainPosition>;
-type Marker = { location: [number, number] } & ({ id: string } | { id: number; count: number });
+type Offer = (choices?: ClusterChoices) => void;
 type Preview = {
+  invalidate: () => void;
   hide: () => void;
   show: (point: Point, reports: Reports) => Promise<void>;
 };
@@ -59,7 +61,7 @@ async function previewText(
   return `${total} trains\n${runningLate}\nWorst delay ${worst}`;
 }
 
-function createPreview(source: GeoJSONSource): Preview {
+function createPreview(source: GeoJSONSource, offer: Offer): Preview {
   const popup = new Popup({
     className: "train-preview",
     closeButton: false,
@@ -69,18 +71,32 @@ function createPreview(source: GeoJSONSource): Preview {
   });
   let active: Marker | undefined;
 
-  function hide(): void {
+  function invalidate(): void {
     active = undefined;
     popup.remove();
   }
 
+  function hide(): void {
+    invalidate();
+    offer();
+  }
+
   async function show(point: Point, reports: Reports): Promise<void> {
     const marker = markerAt(source, point);
-    if (active?.id === marker?.id) return;
-    hide();
-    if (!marker) return;
+    if (!marker) return hide();
+    if (active?.id === marker.id) return;
+    invalidate();
     active = marker;
 
+    const map = source.map;
+    if ("count" in marker && map.getZoom() >= stationZoom) {
+      const ids = await memberIds(source, marker);
+      if (active !== marker) return;
+      if (!ids) return hide();
+      const { x, y } = map.project(marker.location);
+      return offer({ ids: new Set(ids), x, y, above: y > map.getContainer().clientHeight / 2 });
+    }
+    offer();
     const text = await previewText(source, marker, reports);
     // Leaving, moving or replacing the fleet invalidates an outstanding lookup.
     if (active !== marker) return;
@@ -89,44 +105,54 @@ function createPreview(source: GeoJSONSource): Preview {
     popup.getElement().setAttribute("role", "tooltip");
   }
 
-  return { hide, show };
+  return { hide, show, invalidate };
 }
 
 type Select = (selection: TrainSelection) => void;
 
-function createPicker(
-  source: GeoJSONSource,
-  onSelect: Select,
-): {
-  pick: (point: Point) => Promise<void>;
-  cancel: () => void;
-} {
-  let pending: Marker | undefined;
-
-  function cancel(): void {
-    pending = undefined;
-  }
-
-  async function pick(point: Point): Promise<void> {
-    const marker = markerAt(source, point);
-    pending = marker;
-    if (!marker) return onSelect(selectGroup([]));
-    const ids = await memberIds(source, marker);
-    if (ids && pending === marker) onSelect(selectGroup(ids));
-  }
-
-  return { pick, cancel };
-}
-
 export type TrainLayer = {
+  dismiss: () => void;
   highlight: (path?: RailPath | null) => void;
   update: (fleet: FleetSnapshot | null, selection: TrainSelection) => void;
 };
 
-export function createTrainLayer(source: GeoJSONSource, onSelect: Select): TrainLayer {
+function bindDismissal(source: GeoJSONSource, dismiss: () => void, cancel: () => void): void {
   const map = source.map;
-  const preview = createPreview(source);
-  const picker = createPicker(source, onSelect);
+  map.on("mouseout", ({ originalEvent }) => {
+    const next = originalEvent.relatedTarget;
+    if (!(next instanceof Element && next.closest("[data-train-choices]"))) dismiss();
+  });
+  map.on("movestart", dismiss);
+  map.on("remove", dismiss);
+  map.on("movestart", cancel);
+  map.on("remove", cancel);
+}
+
+function bindClicks(
+  source: GeoJSONSource,
+  dismiss: () => void,
+  hover: (point: Point) => void,
+  pick: (point: Point) => void,
+): void {
+  const map = source.map;
+  map.on("click", ({ point }) => {
+    dismiss();
+    pick(point);
+  });
+  map.on("mousemove", ({ point }) => {
+    if (map.isMoving()) return;
+    hover(point);
+  });
+}
+
+export function createTrainLayer(
+  source: GeoJSONSource,
+  onSelect: Select,
+  offer: Offer,
+): TrainLayer {
+  const map = source.map;
+  const preview = createPreview(source, offer);
+  const picker = createPicker(source, (point) => markerAt(source, point), onSelect, hover);
   let reports: Reports = new Map();
   let pointer: Point | undefined;
   let refreshing = false;
@@ -136,31 +162,24 @@ export function createTrainLayer(source: GeoJSONSource, onSelect: Select): Train
     preview.hide();
   }
 
-  map.on("mouseout", dismiss);
-  map.on("movestart", dismiss);
-  map.on("remove", dismiss);
-  map.on("movestart", picker.cancel);
-  map.on("remove", picker.cancel);
-  map.on("click", ({ point }) => {
-    dismiss();
-    if (!refreshing) void picker.pick(point);
-  });
-  map.on("mousemove", ({ point }) => {
-    if (map.isMoving()) return;
+  function hover(point: Point): void {
     pointer = point;
     if (!refreshing) void preview.show(point, reports);
-  });
+  }
 
+  bindDismissal(source, dismiss, picker.cancel);
+  bindClicks(source, dismiss, hover, (point) => void picker.pick(point, refreshing));
   // Recheck the stationary pointer once the new cluster IDs have been drawn.
   map.on("render", () => {
     if (!refreshing || !map.isSourceLoaded(source.id)) return;
     refreshing = false;
+    void picker.resume();
     if (pointer) void preview.show(pointer, reports);
   });
 
   function update(fleet: FleetSnapshot | null, selection: TrainSelection): void {
-    picker.cancel();
-    preview.hide();
+    picker.invalidate();
+    preview.invalidate();
     refreshing = true;
     reports = new Map(fleet?.trains.map((train) => [train.id, train]));
     source.setData(trainPoints(fleet, selection));
@@ -169,5 +188,5 @@ export function createTrainLayer(source: GeoJSONSource, onSelect: Select): Train
   function highlight(path?: RailPath | null): void {
     map.getSource<GeoJSONSource>("journey")?.setData(trackFeatures(path));
   }
-  return { update, highlight };
+  return { update, dismiss, highlight };
 }
