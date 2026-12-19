@@ -1,9 +1,15 @@
-import { Effect, Schema, SubscriptionRef } from "effect";
+import { Effect, Schema, type Stream, SubscriptionRef } from "effect";
 import { FleetSnapshot } from "../../interfaces/fleet";
 
 const decodeFleetSnapshot = Schema.decodeUnknownEffect(FleetSnapshot);
 
-export function makeCurrentFleet() {
+type CurrentFleet = {
+  current: Effect.Effect<FleetSnapshot | null>;
+  changes: Stream.Stream<FleetSnapshot | null>;
+  publish: (input: unknown) => Effect.Effect<void, Schema.SchemaError>;
+};
+
+export function makeCurrentFleet(): CurrentFleet {
   const state = Effect.runSync(SubscriptionRef.make<FleetSnapshot | null>(null));
 
   function updateFleet(snapshot: FleetSnapshot): Effect.Effect<void> {

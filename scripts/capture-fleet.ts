@@ -27,7 +27,7 @@ const decode = Schema.decodeUnknownSync(
   ),
 );
 
-export function fleetParser(save: (snapshot: FleetSnapshot) => void) {
+export function fleetParser(save: (snapshot: FleetSnapshot) => void): (chunk: string) => void {
   const parser = Sse.makeParser((event) => {
     if (event._tag !== "Event" || event.event !== "fleet") return;
     const fleet = decode(event.data);
@@ -47,7 +47,7 @@ export function fleetParser(save: (snapshot: FleetSnapshot) => void) {
   };
 }
 
-async function capture(minutes: number) {
+async function capture(minutes: number): Promise<void> {
   const signal = AbortSignal.timeout(minutes * 60_000);
   const response = await fetch(endpoint, { signal, headers: { Accept: "text/event-stream" } });
   if (

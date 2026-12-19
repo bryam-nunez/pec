@@ -1,0 +1,30 @@
+# Oxlint permits contextually typed callbacks. A function with its own
+# name still needs an output. TypeScript and TSX use separate parsers.
+id: named-return-ts
+language: TypeScript
+severity: error
+message: Declare the return type of this named function.
+rule:
+  any:
+    - kind: function_expression
+    - kind: generator_function
+    - kind: method_definition
+      inside: { kind: object }
+      # Setters cannot declare a return type.
+      not: { regex: '^set\s+' }
+  has: { field: name, regex: "." }
+  not: { has: { field: return_type, regex: "." } }
+---
+id: named-return-tsx
+language: Tsx
+severity: error
+message: Declare the return type of this named function.
+rule:
+  any:
+    - kind: function_expression
+    - kind: generator_function
+    - kind: method_definition
+      inside: { kind: object }
+      not: { regex: '^set\s+' }
+  has: { field: name, regex: "." }
+  not: { has: { field: return_type, regex: "." } }

@@ -2,14 +2,20 @@
 
 import "maplibre-gl/dist/maplibre-gl.css";
 import type { GeoJSONSource } from "maplibre-gl";
-import { useEffect, useRef, useState } from "react";
+import { type JSX, type RefObject, useEffect, useRef, useState } from "react";
 import type { FleetSnapshot } from "@/app/interfaces/fleet";
-import { trainPoints } from "./train-points";
+import type { TrainLayer } from "./train-hover";
 
-function useRailwayMap(fleet: FleetSnapshot | null) {
+type RailwayMapState = {
+  container: RefObject<HTMLDivElement | null>;
+  status: "loading" | "ready" | "error";
+  missingOverview: boolean;
+};
+
+function useRailwayMap(fleet: FleetSnapshot | null): RailwayMapState {
   const container = useRef<HTMLDivElement>(null);
-  const [trainSource, setTrainSource] = useState<GeoJSONSource>();
-  const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
+  const [trainLayer, setTrainLayer] = useState<TrainLayer>();
+  const [status, setStatus] = useState<RailwayMapState["status"]>("loading");
 
   const [missingOverview, setMissingOverview] = useState(false);
 
@@ -17,12 +23,15 @@ function useRailwayMap(fleet: FleetSnapshot | null) {
     let disposed = false;
     let map: import("maplibre-gl").Map | undefined;
 
-    function unavailable() {
+    function unavailable(): void {
       if (!disposed) setStatus("error");
     }
 
-    async function start() {
-      const { createMap } = await import("./create-map");
+    async function start(): Promise<void> {
+      const [{ createMap }, { createTrainLayer }] = await Promise.all([
+        import("./create-map"),
+        import("./train-hover"),
+      ]);
       if (disposed || !container.current) return;
       map = createMap(container.current);
       map.on("error", (event) => {
@@ -34,27 +43,27 @@ function useRailwayMap(fleet: FleetSnapshot | null) {
       });
       map.on("load", ({ target }) => {
         if (disposed) return;
-        setTrainSource(target.getSource<GeoJSONSource>("trains"));
+        const source = target.getSource<GeoJSONSource>("trains");
+        if (!source) return unavailable();
+        setTrainLayer(createTrainLayer(source));
         setStatus((current) => (current === "loading" ? "ready" : current));
       });
     }
 
     start().catch(unavailable);
-    return () => {
+    return (): void => {
       disposed = true;
       map?.remove();
     };
   }, []);
 
   // The map and the first fleet message can arrive in either order.
-  useEffect(() => {
-    trainSource?.setData(trainPoints(fleet));
-  }, [trainSource, fleet]);
+  useEffect(() => trainLayer?.update(fleet), [trainLayer, fleet]);
 
   return { container, status, missingOverview };
 }
 
-export function RailwayMap({ fleet }: { fleet: FleetSnapshot | null }) {
+export function RailwayMap({ fleet }: { fleet: FleetSnapshot | null }): JSX.Element {
   const { container, status, missingOverview } = useRailwayMap(fleet);
   return (
     <main aria-label="Railway map" className="relative min-w-0 bg-muted">

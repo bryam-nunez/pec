@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { GeoJSONSource } from "maplibre-gl";
 import { expect, spyOn, waitFor } from "storybook/test";
+import type { FleetSnapshot } from "@/app/interfaces/fleet";
 import { ControlCenter } from "./control-center";
 import { exampleFleet } from "./example-fleet";
 
@@ -64,11 +65,15 @@ const positions = [
   { latitude: 41.97972, longitude: 2.8161173 },
 ];
 
-function fleetAt(points: typeof positions) {
+function fleetAt(points: typeof positions, delays: (number | null)[] = []): FleetSnapshot {
   const sample = exampleFleet(points.length);
   return {
     ...sample,
-    trains: sample.trains.map((train, index) => ({ ...train, ...points[index] })),
+    trains: sample.trains.map((train, index) => ({
+      ...train,
+      ...points[index],
+      delayMinutes: delays[index] ?? null,
+    })),
   };
 }
 
@@ -85,16 +90,21 @@ export const TrainPositions: Story = {
 // Zoom into Madrid to split four reports into a group of three and one train.
 const shared = { latitude: 40.40654, longitude: -3.6895106 };
 const nearby = { latitude: 40.47113, longitude: -3.6828332 };
+const clustered = [shared, shared, shared, nearby, cadiz];
+
+export const UnknownDelays: Story = {
+  args: { fleet: fleetAt(clustered) },
+};
 
 export const TrainClusters: Story = {
-  args: { fleet: fleetAt([shared, shared, shared, nearby, cadiz]) },
+  args: { fleet: fleetAt(clustered, [0, 7, 1, null, 11]) },
   play: async ({ canvas, mount }) => {
     // The count lives on the WebGL canvas. Observe the real source to query it.
     const updates = spyOn(GeoJSONSource.prototype, "setData");
     try {
       await mount();
       await expect(canvas.getByRole("contentinfo")).toHaveTextContent("5 trains");
-      await waitFor(
+      const map = await waitFor(
         async () => {
           const source = updates.mock.contexts
             .filter((item) => item instanceof GeoJSONSource)
@@ -102,9 +112,21 @@ export const TrainClusters: Story = {
           if (!source) throw new Error("Waiting for train positions");
           const labels = source.map.queryRenderedFeatures({ layers: ["train-counts"] });
           await expect(labels.some((label) => label.properties.point_count === 4)).toBe(true);
+          return source.map;
         },
         { timeout: 15000 },
       );
+      const point = map.project([shared.longitude, shared.latitude]);
+      map.fire("mousemove", { point });
+      const preview = await canvas.findByRole("tooltip");
+      await expect(preview).toHaveTextContent("4 trains");
+      await expect(preview).toHaveTextContent("2 running late");
+      await expect(preview).toHaveTextContent("Worst delay 7 min");
+      map.fire("mousemove", { point: map.project([cadiz.longitude, cadiz.latitude]) });
+      const individual = await canvas.findByRole("tooltip");
+      await expect(individual).toHaveTextContent("00005 11 min late");
+      map.fire("mouseout");
+      await expect(canvas.queryByRole("tooltip")).not.toBeInTheDocument();
     } finally {
       updates.mockRestore();
     }

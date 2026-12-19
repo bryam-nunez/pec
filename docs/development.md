@@ -132,7 +132,9 @@ outside the border. The detailed extract excludes the islands, Ceuta and Melilla
 To see trains without a live provider, run `vp run storybook` and open **Control Center → Workspace**. The synthetic reports use coordinates from a 16 December 2026 recording (Renfe/Adif via RadarDeTrenes).
 
 - **Train Positions** shows six individual dots. **Reconnecting** keeps them visible with a warning.
-- [Train Clusters](http://127.0.0.1:6006/?path=/story/control-center-workspace--train-clusters) shows four trains near Madrid and a single dot at Cádiz. Zoom in on Madrid until one dot separates from the group. The remaining three share coordinates, so their count stays visible through maximum zoom. The footer still reads “5 trains”.
+- [Train Clusters](http://127.0.0.1:6006/?path=/story/control-center-workspace--train-clusters) shows four trains near Madrid and a single dot at Cádiz. Hover over Madrid to see four trains, two running late and a worst delay of seven minutes. The Cádiz dot shows train `00005`, 11 minutes late. Moving away or zooming closes the preview.
+- Zoom into Madrid until one dot separates from the group. Hover over the remaining three. They share coordinates and keep the same delay metrics because the fourth train had an unknown delay. The footer still reads “5 trains”.
+- [Unknown Delays](http://127.0.0.1:6006/?path=/story/control-center-workspace--unknown-delays) uses the same positions with all delays missing. Madrid still shows four trains. Both delay metrics read “Unknown”.
 - **Empty Fleet** and **Preview** clear the dots and counts. The footer distinguishes an empty fleet from waiting for data.
 
 Drag the map and zoom in. In the browser Network tab, filter for `spain.pmtiles`.

@@ -117,6 +117,15 @@ const lint: OxlintConfig = {
   rules: {
     // Report Effect mistakes through Oxlint so each issue appears once.
     ...effect.rules,
+    // Require named functions to show their output. Inline callbacks can infer it.
+    "typescript/explicit-function-return-type": [
+      "error",
+      {
+        allowTypedFunctionExpressions: true,
+        allowHigherOrderFunctions: false,
+        allowDirectConstAssertionInArrowFunctions: false,
+      },
+    ],
     // Start at 1 per function. Decisions such as if statements add to the score.
     complexity: ["error", 10],
     // Allow up to three control-flow blocks inside one another.

@@ -1,0 +1,18 @@
+id: named-return-ts
+valid:
+  - delays.filter(minutes => minutes > 0)
+  - delays.filter(function (minutes) { return minutes > 0 })
+  - "delays.filter(function late(minutes): boolean { return minutes > 0 })"
+  - "const options: Options = { set limit(n: number) { store(n) } }"
+invalid:
+  - delays.filter(function late(minutes) { return minutes > 0 })
+  - "const options: Options = { read() { return 7 } }"
+  - "run(function* events() { yield 1 })"
+---
+id: named-return-tsx
+valid:
+  - codes.map(code => <span>{code}</span>)
+  - "codes.map(function label(code): JSX.Element { return <span>{code}</span> })"
+invalid:
+  - codes.map(function label(code) { return <span>{code}</span> })
+  - "const card: Card = { render() { return <span /> } }"

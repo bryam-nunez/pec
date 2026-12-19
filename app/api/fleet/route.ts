@@ -3,7 +3,7 @@ import { currentFleet } from "@/app/backend/pipelines/current-fleet";
 
 export const dynamic = "force-dynamic";
 
-export function GET(request: Request) {
+export function GET(request: Request): Response {
   const events = currentFleet.changes.pipe(
     Stream.map((snapshot) => `data: ${JSON.stringify(snapshot)}\n\n`),
     Stream.encodeText,

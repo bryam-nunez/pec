@@ -1,7 +1,8 @@
+import type { JSX } from "react";
 import type { FleetSnapshot } from "@/app/interfaces/fleet";
 import { RailwayMap } from "./railway-map/railway-map";
 
-function fleetLabel(count: number | null) {
+function fleetLabel(count: number | null): string {
   if (count === null) return "Waiting for fleet data…";
   return count === 1 ? "1 train" : `${count} trains`;
 }
@@ -12,7 +13,7 @@ export function ControlCenter({
 }: {
   fleet: FleetSnapshot | null;
   warning?: string;
-}) {
+}): JSX.Element {
   const label = fleetLabel(fleet?.trains.length ?? null);
   return (
     <div className="grid min-h-dvh grid-rows-[auto_minmax(18rem,1fr)_auto_auto] bg-background text-foreground md:grid-cols-[minmax(0,1fr)_clamp(18rem,28vw,26rem)] md:grid-rows-[auto_1fr_auto]">
@@ -43,7 +44,7 @@ export function ControlCenter({
   );
 }
 
-function Assistant() {
+function Assistant(): JSX.Element {
   return (
     <aside
       aria-labelledby="assistant-heading"

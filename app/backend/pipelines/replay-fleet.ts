@@ -7,12 +7,15 @@ const decode = Schema.decodeUnknownEffect(
   Schema.NonEmptyArray(Schema.fromJsonString(FleetSnapshot)),
 );
 
-function publishedAt(snapshot: FleetSnapshot) {
+function publishedAt(snapshot: FleetSnapshot): number {
   // The shared schema has already checked the UTC timestamp.
   return DateTime.toEpochMillis(DateTime.makeUnsafe(snapshot.updatedAt));
 }
 
-export function replayFleet(recording: string, speed = 1) {
+export function replayFleet(
+  recording: string,
+  speed = 1,
+): Stream.Stream<FleetSnapshot, Schema.SchemaError | ReplayError> {
   return Stream.unwrap(
     Effect.gen(function* () {
       if (!Number.isFinite(speed) || speed <= 0) {

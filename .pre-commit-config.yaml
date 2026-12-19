@@ -12,10 +12,10 @@ repos:
         language: system
 
       - id: ast-grep
-        name: Check domain boundaries and test patterns
+        name: Check TypeScript structure and test patterns
         entry: ast-grep scan
         language: system
-        files: '\.(ts|mts|cts)$'
+        files: '\.(ts|tsx|mts|cts)$'
         require_serial: true
 
       - id: ast-grep-rules

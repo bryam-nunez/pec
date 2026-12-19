@@ -1,8 +1,15 @@
-import { expect, test, vi } from "vite-plus/test";
+import { expect, type Mock, test, vi } from "vite-plus/test";
 import { exampleFleet } from "./example-fleet";
 import { subscribeToFleet } from "./live-control-center";
 
-function mockSource() {
+type MockSource = {
+  readyState: number;
+  onmessage: Mock<(event: { data: string }) => void>;
+  onerror: Mock<() => void>;
+  close: Mock<() => void>;
+};
+
+function mockSource(): { source: MockSource; constructor: Mock<(url: string) => MockSource> } {
   const source = {
     readyState: 0,
     onmessage: vi.fn<(event: { data: string }) => void>(),

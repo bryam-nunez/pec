@@ -50,6 +50,22 @@ a {
   color: inherit;
 }
 
+.train-preview .maplibregl-popup-content {
+  pointer-events: none;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  font: 0.8125rem/1.6 var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  padding: 0.5rem 0.875rem;
+  border-radius: var(--radius);
+  box-shadow: 0 2px 12px rgb(0 0 0 / 16%);
+}
+
+.train-preview .maplibregl-popup-content::first-line {
+  font-weight: 600;
+  color: #006e75;
+}
+
 @theme inline {
   --font-heading: var(--font-sans);
   --color-sidebar-ring: var(--sidebar-ring);

@@ -25,7 +25,7 @@ export class Overview {
   private readonly crossings = new Map<string, number[]>();
   private readonly segments = new Set<string>();
 
-  private snap(edge: string, value: number, extent: number) {
+  private snap(edge: string, value: number, extent: number): number {
     const positions = this.crossings.get(edge) ?? [];
     const match = positions.find((other) => Math.abs(other - value) <= extent / 1024);
     if (match !== undefined) return match;
@@ -34,7 +34,7 @@ export class Overview {
     return value;
   }
 
-  private project([x, y]: Point, tile: Tile) {
+  private project([x, y]: Point, tile: Tile): Point {
     const { extent } = tile;
     if (x === 0 || x === extent) {
       y = this.snap(`x:${tile.x + x / extent}:${tile.y}`, y, extent);
@@ -44,13 +44,13 @@ export class Overview {
     return toDegrees([x, y], tile);
   }
 
-  add(points: Point[], tile: Tile) {
+  add(points: Point[], tile: Tile): void {
     for (const part of clipPolyline(points, [0, 0, tile.extent, tile.extent])) {
       this.append(part.map((point) => this.project(point, tile)));
     }
   }
 
-  private append(points: Point[]) {
+  private append(points: Point[]): void {
     let line: Point[] = [];
     let previous = points[0];
     for (const point of points.slice(1)) {
@@ -72,7 +72,7 @@ export class Overview {
   }
 }
 
-function readTracks(data: ArrayBuffer, x: number, y: number, overview: Overview) {
+function readTracks(data: ArrayBuffer, x: number, y: number, overview: Overview): void {
   const layers = new VectorTile(new Pbf(new Uint8Array(data))).layers;
   if (!Object.hasOwn(layers, "roads")) return;
   const { roads } = layers;
@@ -96,7 +96,7 @@ function readTracks(data: ArrayBuffer, x: number, y: number, overview: Overview)
   }
 }
 
-async function generate(archive: string, output: string) {
+async function generate(archive: string, output: string): Promise<void> {
   const file = new File([await openAsBlob(archive)], archive);
   const source = new PMTiles(new FileSource(file));
   const overview = new Overview();

@@ -3,7 +3,7 @@ import { parseArgs } from "node:util";
 import { Console, Effect, Stream } from "effect";
 import { replayFleet } from "../app/backend/pipelines/replay-fleet.ts";
 
-async function latestRecording() {
+async function latestRecording(): Promise<string> {
   const files = await readdir("recordings");
   let latest = "";
   let startedAt = 0;

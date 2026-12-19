@@ -5,12 +5,28 @@
 Follow the [checkout and commit guide](development.md) to install the hooks in [.pre-commit-config.yaml](../.pre-commit-config.yaml).
 
 1. `pre-commit` runs `vp check --fix` on staged files. The `require_serial` setting keeps pre-commit from launching several Vite+ processes in parallel. Vite+ still uses multiple threads. Review and stage any automatic fixes before retrying.
-2. The same stage runs `ast-grep scan` on staged TypeScript files. Editing the YAML rules, examples or configuration also runs the rule examples.
+2. The same stage runs `ast-grep scan` on staged TypeScript and TSX files. Editing the YAML rules, examples or configuration also runs the rule examples.
 3. `commit-msg` runs Commitlint with the Conventional Commits preset. For example, `fix: handle an empty input` describes the change and its type.
 
 Pre-commit downloads and caches Node 24.15.0 for Commitlint on first use. We pinned this version because it started Commitlint faster than the system Node 22 in our local comparison. Run `pre-commit install-hooks` to prepare the environment before your first commit.
 
 If the pre-commit launcher itself starts slowly, compare `time pre-commit --version` with a regular Python installation of the same version. Running `pre-commit install` from the faster environment updates both Git hooks. Keep that environment available for future commits.
+
+### Explicit return types
+
+Give named functions an explicit output, including local helpers, methods, components and functions assigned to variables. Anonymous callbacks passed directly to another function can use inference.
+
+```ts
+function countLate(delays: readonly number[]): number {
+  return delays.filter((minutes) => minutes > 0).length;
+}
+```
+
+The `: number` after the parameter list tells the caller what `countLate` returns. The inline filter needs no annotation. If you give the callback its own name, write `function late(minutes: number): boolean`. Use `void` for a function with no result and `Promise<void>` for its async equivalent.
+
+The [Oxlint configuration](../rules/oxlint.ts) enables `typescript/explicit-function-return-type`. A declared function type can supply the output for an arrow. Functions returning another function and arrows returning `as const` values still need explicit types. Oxlint also allows callbacks and methods to inherit a type from their context. The [ast-grep rule](../rules/ast-grep/types/named-return.yaml) checks named function expressions and object methods in those contexts, with [examples for both parsers](../tests/rules/named-return.yaml). Constructors and setters have no return annotation.
+
+Run `vp check` and `ast-grep scan` to check both parts. The commit hook runs both. Choose the return type yourself when a check fails. Formatting cannot decide which contract callers should rely on.
 
 ### Effect checks
 

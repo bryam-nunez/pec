@@ -1,5 +1,6 @@
 import { layers, LIGHT } from "@protomaps/basemaps";
 import {
+  type LayerSpecification,
   type LineLayerSpecification,
   addProtocol,
   LngLat,
@@ -35,7 +36,7 @@ function railwayLayers(): LineLayerSpecification[] {
 }
 
 // Keep city names while omitting symbols that need an external sprite.
-function basemapLayers() {
+function basemapLayers(): LayerSpecification[] {
   const style = layers("spain", LIGHT, { lang: "en" });
   const visible = style.filter((layer) => {
     if (layer.id === "roads_rail") return false;
@@ -52,7 +53,7 @@ function basemapLayers() {
 
 const mainland = new LngLatBounds([-9.31, 35.99], [3.33, 43.8]);
 
-function fitMainland(map: Map) {
+function fitMainland(map: Map): void {
   const overview = map.cameraForBounds(mainland, { padding: 18 });
   if (!overview?.center || overview.zoom === undefined) return;
 
@@ -104,14 +105,19 @@ function longitudeRange(lat: number): [number, number] {
   return [-7.8, -5.8];
 }
 
-function clamp(value: number, origin: number, [low, high]: [number, number], travel: number) {
+function clamp(
+  value: number,
+  origin: number,
+  [low, high]: [number, number],
+  travel: number,
+): number {
   return Math.max(
     origin + (low - origin) * travel,
     Math.min(value, origin + (high - origin) * travel),
   );
 }
 
-export function createMap(container: HTMLElement) {
+export function createMap(container: HTMLElement): Map {
   const archive = new URL("/maps/spain.pmtiles", window.location.origin);
   const maxZoom = 22;
   const map = new Map({

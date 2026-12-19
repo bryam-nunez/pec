@@ -15,7 +15,7 @@ const train = {
 };
 const next = { updatedAt, trains: [train] };
 
-function connect(signal?: AbortSignal) {
+function connect(signal?: AbortSignal): ReadableStreamDefaultReader<string> {
   const response = GET(new Request("http://localhost/api/fleet", { signal }));
   expect(response.headers.get("content-type")).toContain("text/event-stream");
   expect(response.headers.get("cache-control")).toContain("no-store");

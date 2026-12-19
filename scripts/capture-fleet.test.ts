@@ -13,7 +13,7 @@ const train = {
   productName: "Example",
 };
 
-function event(trains: unknown[]) {
+function event(trains: unknown[]): string {
   const data = JSON.stringify({ updatedAt: "2026-12-16T22:48:27.129594474Z", trains });
   return `event: fleet\r\ndata: ${data}\r\n\r\n`;
 }
@@ -47,7 +47,7 @@ test("records complete fleet events across chunks and ignores connection and kee
 
 test("rejects malformed or duplicate trains before saving the snapshot", () => {
   const snapshots: FleetSnapshot[] = [];
-  const save = (snapshot: FleetSnapshot) => snapshots.push(snapshot);
+  const save = (snapshot: FleetSnapshot): number => snapshots.push(snapshot);
   expect(() => fleetParser(save)(event([{ ...train, timestamp: "2026-12-16T23:48:08" }]))).toThrow(
     "timestamp",
   );
