@@ -112,6 +112,7 @@ function createPreview(source: GeoJSONSource, offer: Offer): Preview {
 type Select = (selection: TrainSelection) => void;
 
 export type TrainLayer = {
+  reset: () => void;
   select: Select;
   dismiss: () => void;
   highlight: (path?: RailPath | null) => void;
@@ -147,6 +148,23 @@ function bindClicks(
   });
 }
 
+function homeAction(
+  source: GeoJSONSource,
+  dismiss: () => void,
+  cancel: () => void,
+  select: Select,
+): () => void {
+  return (): void => {
+    cancel();
+    dismiss();
+    select(null);
+    const map = source.map;
+    // The minimum zoom locks the center to the current viewport's mainland overview.
+    const overview = map.transform.applyConstrain(map.getCenter(), map.getMinZoom());
+    map.easeTo({ ...overview, bearing: 0, pitch: 0 });
+  };
+}
+
 export function createTrainLayer(
   source: GeoJSONSource,
   onSelect: Select,
@@ -158,6 +176,7 @@ export function createTrainLayer(
   let reports: Reports = new Map();
   let pointer: Point | undefined;
   let refreshing = false;
+
   function select(id: TrainSelection): void {
     const train = id && reports.get(id);
     if (train) centerTrain(map, train);
@@ -192,8 +211,10 @@ export function createTrainLayer(
     source.setData(trainPoints(fleet, selection));
   }
 
-  function highlight(path?: RailPath | null): void {
-    map.getSource<GeoJSONSource>("journey")?.setData(trackFeatures(path));
-  }
-  return { update, select, dismiss, highlight };
+  const reset = homeAction(source, dismiss, picker.cancel, onSelect);
+  return { update, select, dismiss, reset, highlight: drawPath.bind(null, source) };
+}
+
+function drawPath(source: GeoJSONSource, path?: RailPath | null): void {
+  source.map.getSource<GeoJSONSource>("journey")?.setData(trackFeatures(path));
 }

@@ -73,6 +73,34 @@ function useRailwayMap(
   return { container, status, missingOverview, layer: trainLayer };
 }
 
+function HomeButton({ reset }: { reset: () => void }): JSX.Element {
+  return (
+    <div className="maplibregl-ctrl maplibregl-ctrl-group absolute right-[10px] bottom-[10px]">
+      <button
+        type="button"
+        aria-label="Reset map to Spain overview"
+        title="Reset map to Spain overview"
+        onClick={reset}
+      >
+        <svg
+          aria-hidden="true"
+          className="mx-auto"
+          width="18"
+          height="18"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="#333"
+          strokeWidth="2"
+          strokeLinejoin="round"
+          strokeLinecap="round"
+        >
+          <path d="M3 11 12 3l9 8M5 10v11h5v-7h4v7h5V10" />
+        </svg>
+      </button>
+    </div>
+  );
+}
+
 export function RailwayMap(props: MapProps): JSX.Element {
   const [choices, setChoices] = useState<ClusterChoices>();
   const { container, status, missingOverview, layer } = useRailwayMap(props.onSelect, setChoices);
@@ -84,6 +112,7 @@ export function RailwayMap(props: MapProps): JSX.Element {
   return (
     <main aria-label="Railway map" className="relative min-w-0 bg-muted">
       <div ref={container} className="absolute! inset-0" />
+      {status === "ready" && layer && <HomeButton reset={layer.reset} />}
       {choices && layer && (
         <TrainChoices
           choices={choices}

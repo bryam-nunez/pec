@@ -3,6 +3,7 @@ import {
   type LayerSpecification,
   type LineLayerSpecification,
   addProtocol,
+  AttributionControl,
   LngLat,
   LngLatBounds,
   Map,
@@ -148,6 +149,7 @@ export function createMap(container: HTMLElement): Map {
   const maxZoom = 22;
   const map = new Map({
     container,
+    attributionControl: false,
     maxZoom,
     maxPitch: 0,
     dragRotate: false,
@@ -188,6 +190,18 @@ export function createMap(container: HTMLElement): Map {
   map.keyboard.disableRotation();
   fitMainland(map);
   map.on("resize", () => fitMainland(map));
-  map.addControl(new NavigationControl({ showCompass: false }));
+  addControls(map);
   return map;
+}
+
+function addControls(map: Map): void {
+  map.addControl(new AttributionControl(), "bottom-left");
+  // MapLibre starts its compact credits expanded. Use the native toggle once.
+  void map.once("load", () => {
+    map
+      .getContainer()
+      .querySelector<HTMLElement>(".maplibregl-ctrl-attrib[open] > summary")
+      ?.click();
+  });
+  map.addControl(new NavigationControl({ showCompass: false }));
 }
