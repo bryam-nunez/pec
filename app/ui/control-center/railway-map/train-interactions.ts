@@ -1,5 +1,6 @@
 import { type GeoJSONSource, type Point, Popup } from "maplibre-gl";
 import type { FleetSnapshot, TrainPosition } from "@/app/interfaces/fleet";
+import { selectGroup, type TrainSelection } from "../train-selection";
 import { trainPoints } from "./train-points";
 import { formatDelay, summarizeDelays } from "./train-preview";
 
@@ -22,6 +23,20 @@ function markerAt(source: GeoJSONSource, point: Point): Marker | undefined {
   if (typeof feature.id === "string") return { id: feature.id, location };
 }
 
+async function memberIds(source: GeoJSONSource, marker: Marker): Promise<string[] | undefined> {
+  if (!("count" in marker)) return [marker.id];
+  // MapLibre can replace a cluster while its members are loading.
+  const members = await source.getClusterLeaves(marker.id, marker.count, 0).catch(() => undefined);
+  if (members?.length !== marker.count) return;
+  const ids: string[] = [];
+  for (const member of members) {
+    const id: unknown = member.properties?.id;
+    if (typeof id !== "string") return;
+    ids.push(id);
+  }
+  return ids;
+}
+
 async function previewText(
   source: GeoJSONSource,
   marker: Marker,
@@ -33,10 +48,9 @@ async function previewText(
     return;
   }
 
-  // A cluster may disappear while MapLibre is loading its members.
-  const members = await source.getClusterLeaves(marker.id, marker.count, 0).catch(() => undefined);
-  if (members?.length !== marker.count) return;
-  const delays = members.map(({ properties }) => reports.get(properties?.id)?.delayMinutes ?? null);
+  const ids = await memberIds(source, marker);
+  if (!ids) return;
+  const delays = ids.map((id) => reports.get(id)?.delayMinutes ?? null);
   const { total, late, worstDelay } = summarizeDelays(delays);
   const runningLate = late === null ? "Running late Unknown" : `${late} running late`;
   const worst = worstDelay === null ? "Unknown" : `${worstDelay} min`;
@@ -76,11 +90,40 @@ function createPreview(source: GeoJSONSource): Preview {
   return { hide, show };
 }
 
-export type TrainLayer = { update: (fleet: FleetSnapshot | null) => void };
+type Select = (selection: TrainSelection) => void;
 
-export function createTrainLayer(source: GeoJSONSource): TrainLayer {
+function createPicker(
+  source: GeoJSONSource,
+  onSelect: Select,
+): {
+  pick: (point: Point) => Promise<void>;
+  cancel: () => void;
+} {
+  let pending: Marker | undefined;
+
+  function cancel(): void {
+    pending = undefined;
+  }
+
+  async function pick(point: Point): Promise<void> {
+    const marker = markerAt(source, point);
+    pending = marker;
+    if (!marker) return onSelect(selectGroup([]));
+    const ids = await memberIds(source, marker);
+    if (ids && pending === marker) onSelect(selectGroup(ids));
+  }
+
+  return { pick, cancel };
+}
+
+export type TrainLayer = {
+  update: (fleet: FleetSnapshot | null, selection: TrainSelection) => void;
+};
+
+export function createTrainLayer(source: GeoJSONSource, onSelect: Select): TrainLayer {
   const map = source.map;
   const preview = createPreview(source);
+  const picker = createPicker(source, onSelect);
   let reports: Reports = new Map();
   let pointer: Point | undefined;
   let refreshing = false;
@@ -93,6 +136,12 @@ export function createTrainLayer(source: GeoJSONSource): TrainLayer {
   map.on("mouseout", dismiss);
   map.on("movestart", dismiss);
   map.on("remove", dismiss);
+  map.on("movestart", picker.cancel);
+  map.on("remove", picker.cancel);
+  map.on("click", ({ point }) => {
+    dismiss();
+    if (!refreshing) void picker.pick(point);
+  });
   map.on("mousemove", ({ point }) => {
     if (map.isMoving()) return;
     pointer = point;
@@ -106,11 +155,12 @@ export function createTrainLayer(source: GeoJSONSource): TrainLayer {
     if (pointer) void preview.show(pointer, reports);
   });
 
-  function update(fleet: FleetSnapshot | null): void {
+  function update(fleet: FleetSnapshot | null, selection: TrainSelection): void {
+    picker.cancel();
     preview.hide();
     refreshing = true;
     reports = new Map(fleet?.trains.map((train) => [train.id, train]));
-    source.setData(trainPoints(fleet));
+    source.setData(trainPoints(fleet, selection));
   }
 
   return { update };

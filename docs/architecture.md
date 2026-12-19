@@ -2,7 +2,7 @@
 
 PEC is a deployable [proof of concept](../assignment.md) for monitoring Spain’s railway network. The map is the main workspace. A right-hand assistant panel supports investigation without covering the map. Show a quiet network summary by default and reveal detail when the operator selects a train or incident.
 
-**Current checkout.** The [control center](../app/ui/control-center/control-center.tsx) shows an interactive [map](../app/ui/control-center/railway-map/railway-map.tsx) of mainland Spain with railway lines. The assistant occupies the full height of the right column and follows the map on narrow screens. The [page](../app/page.tsx) reads the [current fleet](../app/backend/pipelines/current-fleet.ts) on each request. Before the first valid snapshot the footer says “Waiting for fleet data…” and leaves the map available. An empty snapshot reports zero trains.
+**Current checkout.** The [control center](../app/ui/control-center/control-center.tsx) shows an interactive [map](../app/ui/control-center/railway-map/railway-map.tsx) of mainland Spain with railway lines. The side panel shows the assistant or the selected trains. It occupies the full height of the right column and follows the map on narrow screens. The [page](../app/page.tsx) reads the [current fleet](../app/backend/pipelines/current-fleet.ts) on each request. Before the first valid snapshot the footer says “Waiting for fleet data…” and leaves the map available. An empty snapshot reports zero trains.
 
 One server process shares the latest validated snapshot in memory. Invalid input leaves it unchanged. A restart clears it. The offline replay command is independent. Live ingestion and chat are still pending, so the app currently stays in the waiting state.
 
@@ -10,7 +10,7 @@ The [fleet endpoint](../app/api/fleet/route.ts) serves `GET /api/fleet` as Serve
 
 The [live control center](../app/ui/control-center/live-control-center.tsx) starts with the complete snapshot from the server and opens one EventSource per mounted workspace. Each valid message replaces the snapshot in React state. The footer derives the count from `fleet.trains.length` on each render. If a train moves while the count stays at 102, the workspace still gets the new position.
 
-The map uses one GeoJSON source for trains. When the map is ready, React passes each snapshot to the [train layer](../app/ui/control-center/railway-map/train-hover.ts). It indexes reports by ID and calls `setData` with [one point per report](../app/ui/control-center/railway-map/train-points.ts). Each point carries the train's `id` and coordinates in longitude, latitude order. Replacing the collection removes departed trains and keeps the camera in place. Waiting and empty snapshots clear points, counts and previews.
+The map uses one GeoJSON source for trains. When the map is ready, React passes each snapshot and selection to the [train layer](../app/ui/control-center/railway-map/train-interactions.ts). It indexes reports by ID and calls `setData` with [one point per report](../app/ui/control-center/railway-map/train-points.ts). Each point carries the train's `id` and coordinates in longitude, latitude order. Replacing the collection removes departed trains and keeps the camera in place. Waiting and empty snapshots clear points, counts and previews.
 
 [MapLibre](../app/ui/control-center/railway-map/create-map.ts) groups nearby points using a 36-pixel cluster radius. The [train layers](../app/ui/control-center/railway-map/train-layers.ts) draw a teal dot for one train and a numbered circle for a group. The number counts reports close together on the map. They may be at different stations. Zooming in separates nearby positions. Trains sharing coordinates keep a count even at maximum zoom. The footer always includes the full snapshot, including trains outside the view.
 
@@ -19,6 +19,12 @@ Hovering over a dot shows the train code and delay. For a group, MapLibre's `get
 The map reuses one popup. After a snapshot changes, it checks what is under the pointer once the new points have rendered. Leaving the marker, navigating the map or replacing the fleet invalidates pending lookups. A late response cannot reopen an old preview.
 
 While the browser retries, the last fleet stays available and the footer shows “Reconnecting…”. A stopped connection shows “Disconnected”. Invalid messages preserve the fleet with a warning. Only a valid message clears the warning. A `null` message clears the fleet and restores the waiting state. Leaving the workspace closes the connection.
+
+## How selection follows a train
+
+Clicking a group saves its [member IDs](../app/ui/control-center/train-selection.ts) in the workspace. The [side panel](../app/ui/control-center/train-panel.tsx) looks up those IDs in each new snapshot and sorts by delay, largest first and unknown last. When codes repeat, the panel also shows the IDs.
+
+Select a row or click a single dot to follow one train. A ring marks its dot or the group containing it. If the train moves out of the group, the ring follows it. The list keeps the original members as they move and drops trains that leave the fleet. Click a group again to see its current members. Closing the list or losing the last member restores the assistant.
 
 ## Where does a change belong?
 

@@ -4,7 +4,14 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import type { GeoJSONSource } from "maplibre-gl";
 import { type JSX, type RefObject, useEffect, useRef, useState } from "react";
 import type { FleetSnapshot } from "@/app/interfaces/fleet";
-import type { TrainLayer } from "./train-hover";
+import type { TrainSelection } from "../train-selection";
+import type { TrainLayer } from "./train-interactions";
+
+type MapProps = {
+  fleet: FleetSnapshot | null;
+  selection: TrainSelection;
+  onSelect: (selection: TrainSelection) => void;
+};
 
 type RailwayMapState = {
   container: RefObject<HTMLDivElement | null>;
@@ -12,7 +19,7 @@ type RailwayMapState = {
   missingOverview: boolean;
 };
 
-function useRailwayMap(fleet: FleetSnapshot | null): RailwayMapState {
+function useRailwayMap({ fleet, selection, onSelect }: MapProps): RailwayMapState {
   const container = useRef<HTMLDivElement>(null);
   const [trainLayer, setTrainLayer] = useState<TrainLayer>();
   const [status, setStatus] = useState<RailwayMapState["status"]>("loading");
@@ -30,7 +37,7 @@ function useRailwayMap(fleet: FleetSnapshot | null): RailwayMapState {
     async function start(): Promise<void> {
       const [{ createMap }, { createTrainLayer }] = await Promise.all([
         import("./create-map"),
-        import("./train-hover"),
+        import("./train-interactions"),
       ]);
       if (disposed || !container.current) return;
       map = createMap(container.current);
@@ -45,7 +52,7 @@ function useRailwayMap(fleet: FleetSnapshot | null): RailwayMapState {
         if (disposed) return;
         const source = target.getSource<GeoJSONSource>("trains");
         if (!source) return unavailable();
-        setTrainLayer(createTrainLayer(source));
+        setTrainLayer(createTrainLayer(source, onSelect));
         setStatus((current) => (current === "loading" ? "ready" : current));
       });
     }
@@ -55,16 +62,16 @@ function useRailwayMap(fleet: FleetSnapshot | null): RailwayMapState {
       disposed = true;
       map?.remove();
     };
-  }, []);
+  }, [onSelect]);
 
   // The map and the first fleet message can arrive in either order.
-  useEffect(() => trainLayer?.update(fleet), [trainLayer, fleet]);
+  useEffect(() => trainLayer?.update(fleet, selection), [trainLayer, fleet, selection]);
 
   return { container, status, missingOverview };
 }
 
-export function RailwayMap({ fleet }: { fleet: FleetSnapshot | null }): JSX.Element {
-  const { container, status, missingOverview } = useRailwayMap(fleet);
+export function RailwayMap(props: MapProps): JSX.Element {
+  const { container, status, missingOverview } = useRailwayMap(props);
   return (
     <main aria-label="Railway map" className="relative min-w-0 bg-muted">
       <div ref={container} className="absolute! inset-0" />

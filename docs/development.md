@@ -133,6 +133,7 @@ To see trains without a live provider, run `vp run storybook` and open **Control
 
 - **Train Positions** shows six individual dots. **Reconnecting** keeps them visible with a warning.
 - [Train Clusters](http://127.0.0.1:6006/?path=/story/control-center-workspace--train-clusters) shows four trains near Madrid and a single dot at Cádiz. Hover over Madrid to see four trains, two running late and a worst delay of seven minutes. The Cádiz dot shows train `00005`, 11 minutes late. Moving away or zooming closes the preview.
+- Click or tap the Madrid group. The panel lists all four trains with `00002` first and the unknown delay last. Select a row to highlight its train. Click the Cádiz dot to select `00005` directly. Close the list with the × button, Escape or an empty spot on the map. The assistant returns.
 - Zoom into Madrid until one dot separates from the group. Hover over the remaining three. They share coordinates and keep the same delay metrics because the fourth train had an unknown delay. The footer still reads “5 trains”.
 - [Unknown Delays](http://127.0.0.1:6006/?path=/story/control-center-workspace--unknown-delays) uses the same positions with all delays missing. Madrid still shows four trains. Both delay metrics read “Unknown”.
 - **Empty Fleet** and **Preview** clear the dots and counts. The footer distinguishes an empty fleet from waiting for data.
@@ -210,7 +211,7 @@ Run `vp run storybook` and open [Control Center → Workspace → Preview](http:
 
 Place `*.stories.tsx` next to the component. Give each meaningful state a named export with example inputs in `args`. For [control center scenarios](architecture.md#grow-the-ui-through-examples), compose the real components with simulated snapshots. Run `vp run build:storybook` to create the static catalog in `storybook-static/`. The catalog build checks bundling. Run tests separately.
 
-[Storybook's React configuration](../.storybook/main.ts) uses the TypeScript path aliases and [loads the app CSS](../.storybook/preview.ts) without starting Vinext. Preview browser components here. Use `vp dev` for server behavior such as the example API route.
+[Storybook's React configuration](../.storybook/main.ts) uses the TypeScript path aliases and [loads the app CSS](../.storybook/preview.ts) without starting Vinext. Preview browser components here. Use `vp dev` for server behavior such as the fleet stream.
 
 Storybook 11 uses `@typescript/typescript6` only to read component props for Controls. TypeScript 7.0 lacks that compiler API. PEC still checks code with TypeScript 7 and Effect. The [pnpm settings](../pnpm-workspace.yaml) skip esbuild’s install script and rely on the platform binary supplied by pnpm.
 

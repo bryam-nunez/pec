@@ -1,5 +1,6 @@
 import { expect, test } from "vite-plus/test";
 import type { TrainPosition } from "@/app/interfaces/fleet";
+import { selectGroup } from "../train-selection";
 import { trainPoints } from "./train-points";
 
 const updatedAt = "2026-12-16T22:53:47.100Z";
@@ -38,4 +39,15 @@ test("clears every point for both waiting and empty snapshots", () => {
   const empty = { type: "FeatureCollection", features: [] };
   expect(trainPoints(null)).toEqual(empty);
   expect(trainPoints({ updatedAt, trains: [] })).toEqual(empty);
+});
+
+test("highlights the whole group until one train is selected by ID", () => {
+  const other = { ...train, id: "other" };
+  const fleet = { updatedAt, trains: [train, other] };
+  const group = selectGroup([train.id, other.id]);
+  const focused = { ...group, activeId: other.id };
+  const both = trainPoints(fleet, group);
+  const one = trainPoints(fleet, focused);
+  expect(both.features.map((point) => point.properties.selected)).toEqual([1, 1]);
+  expect(one.features.map((point) => point.properties.selected)).toEqual([undefined, 1]);
 });

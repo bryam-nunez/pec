@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { GeoJSONSource } from "maplibre-gl";
-import { expect, spyOn, waitFor } from "storybook/test";
+import { expect, spyOn, waitFor, within } from "storybook/test";
 import type { FleetSnapshot } from "@/app/interfaces/fleet";
 import { ControlCenter } from "./control-center";
 import { exampleFleet } from "./example-fleet";
@@ -98,7 +98,7 @@ export const UnknownDelays: Story = {
 
 export const TrainClusters: Story = {
   args: { fleet: fleetAt(clustered, [0, 7, 1, null, 11]) },
-  play: async ({ canvas, mount }) => {
+  play: async ({ canvas, mount, step, userEvent }) => {
     // The count lives on the WebGL canvas. Observe the real source to query it.
     const updates = spyOn(GeoJSONSource.prototype, "setData");
     try {
@@ -117,16 +117,32 @@ export const TrainClusters: Story = {
         { timeout: 15000 },
       );
       const point = map.project([shared.longitude, shared.latitude]);
-      map.fire("mousemove", { point });
-      const preview = await canvas.findByRole("tooltip");
-      await expect(preview).toHaveTextContent("4 trains");
-      await expect(preview).toHaveTextContent("2 running late");
-      await expect(preview).toHaveTextContent("Worst delay 7 min");
-      map.fire("mousemove", { point: map.project([cadiz.longitude, cadiz.latitude]) });
-      const individual = await canvas.findByRole("tooltip");
-      await expect(individual).toHaveTextContent("00005 11 min late");
-      map.fire("mouseout");
-      await expect(canvas.queryByRole("tooltip")).not.toBeInTheDocument();
+      await step("Preview the Madrid group and the Cádiz train", async () => {
+        map.fire("mousemove", { point });
+        const preview = await canvas.findByRole("tooltip");
+        await expect(preview).toHaveTextContent("4 trains");
+        await expect(preview).toHaveTextContent("2 running late");
+        await expect(preview).toHaveTextContent("Worst delay 7 min");
+        map.fire("mousemove", { point: map.project([cadiz.longitude, cadiz.latitude]) });
+        const individual = await canvas.findByRole("tooltip");
+        await expect(individual).toHaveTextContent("00005 11 min late");
+        map.fire("mouseout");
+        await expect(canvas.queryByRole("tooltip")).not.toBeInTheDocument();
+      });
+
+      await step("Open the list, select a train and restore the assistant", async () => {
+        map.fire("click", { point });
+        const panel = await canvas.findByRole("complementary", { name: "4 trains" });
+        const rows = within(panel).getAllByRole("listitem");
+        await expect(rows).toHaveLength(4);
+        await expect(rows[0]).toHaveTextContent(/00002\s*7 min late/);
+        await expect(rows[3]).toHaveTextContent(/00004\s*Unknown/);
+        const train = within(panel).getByRole("button", { name: /00002/ });
+        await userEvent.click(train);
+        await expect(train).toHaveAttribute("aria-pressed", "true");
+        await userEvent.click(within(panel).getByRole("button", { name: "Close train list" }));
+        await expect(canvas.getByRole("complementary", { name: "Assistant" })).toBeVisible();
+      });
     } finally {
       updates.mockRestore();
     }

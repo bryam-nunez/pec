@@ -3,6 +3,26 @@ import type { LayerSpecification } from "maplibre-gl";
 // MapLibre adds point_count only to groups. A single train keeps its own ID.
 export const trainLayers: LayerSpecification[] = [
   {
+    id: "train-selection",
+    type: "circle",
+    source: "trains",
+    filter: ["==", ["get", "selected"], 1],
+    paint: {
+      "circle-color": "#123c52",
+      "circle-radius": [
+        "step",
+        ["coalesce", ["get", "point_count"], 1],
+        10,
+        2,
+        17,
+        10,
+        19,
+        100,
+        22,
+      ],
+    },
+  },
+  {
     id: "train-positions",
     type: "circle",
     source: "trains",

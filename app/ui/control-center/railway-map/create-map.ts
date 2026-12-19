@@ -136,6 +136,8 @@ export function createMap(container: HTMLElement): Map {
           promoteId: "id",
           cluster: true,
           clusterRadius: 36,
+          // A group inherits the selection ring if any member is selected.
+          clusterProperties: { selected: ["max", ["coalesce", ["get", "selected"], 0]] },
           // Keep shared positions counted at the closest camera zoom.
           clusterMaxZoom: maxZoom,
           maxzoom: maxZoom + 1,
