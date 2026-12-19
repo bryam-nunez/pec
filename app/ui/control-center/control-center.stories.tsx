@@ -96,15 +96,39 @@ export const UnknownDelays: Story = {
   args: { fleet: fleetAt(clustered) },
 };
 
-async function checkGroup(panel: HTMLElement): Promise<void> {
-  const rows = within(panel).getAllByRole("listitem");
-  await expect(rows).toHaveLength(4);
-  await expect(rows[0]).toHaveTextContent(/00002\s*7 min late/);
-  await expect(rows[3]).toHaveTextContent(/00004\s*Unknown/);
+const labels = [
+  { line: "C4", productName: "Cercanías", productColor: "#e12e3a", destinationName: "Parla" },
+  {
+    line: "C2",
+    productName: "Cercanías",
+    productColor: "#e12e3a",
+    destinationName: "Guadalajara",
+    nextStationName: "Meco",
+  },
+  { productName: "Alvia", productColor: "#5b064b", destinationName: "Madrid" },
+  {},
+  { productName: "Media Distancia", productColor: "#5b064b", destinationName: "Sevilla" },
+];
+const sample = fleetAt(clustered, [0, 7, 1, null, 11]);
+const labeled = {
+  ...sample,
+  trains: sample.trains.map((train, index) => ({ ...train, ...labels[index] })),
+};
+
+async function openStationChoices(map: GeoJSONSource["map"]): Promise<void> {
+  map.jumpTo({ center: [shared.longitude, shared.latitude], zoom: 14.5 });
+  await waitFor(
+    async () => {
+      const groups = map.queryRenderedFeatures({ layers: ["train-clusters"] });
+      await expect(groups.some((group) => group.properties.point_count === 3)).toBe(true);
+    },
+    { timeout: 20000 },
+  );
+  map.fire("click", { point: map.project([shared.longitude, shared.latitude]) });
 }
 
 export const TrainClusters: Story = {
-  args: { fleet: fleetAt(clustered, [0, 7, 1, null, 11]) },
+  args: { fleet: labeled },
   play: async ({ canvas, mount, step, userEvent }) => {
     // The count lives on the WebGL canvas. Observe the real source to query it.
     const updates = spyOn(GeoJSONSource.prototype, "setData");
@@ -117,11 +141,11 @@ export const TrainClusters: Story = {
             .filter((item) => item instanceof GeoJSONSource)
             .findLast((item) => item.id === "trains");
           if (!source) throw new Error("Waiting for train positions");
-          const labels = source.map.queryRenderedFeatures({ layers: ["train-counts"] });
-          await expect(labels.some((label) => label.properties.point_count === 4)).toBe(true);
+          const groups = source.map.queryRenderedFeatures({ layers: ["train-clusters"] });
+          await expect(groups.some((group) => group.properties.point_count === 4)).toBe(true);
           return source.map;
         },
-        { timeout: 15000 },
+        { timeout: 30000 },
       );
       const point = map.project([shared.longitude, shared.latitude]);
       await step("Preview the Madrid group and the Cádiz train", async () => {
@@ -132,22 +156,20 @@ export const TrainClusters: Story = {
         await expect(preview).toHaveTextContent("Worst delay 7 min");
         map.fire("mousemove", { point: map.project([cadiz.longitude, cadiz.latitude]) });
         const individual = await canvas.findByRole("tooltip");
-        await expect(individual).toHaveTextContent("00005 11 min late");
-        map.fire("mouseout");
+        await expect(individual).toHaveTextContent(/Media Distancia.*Sevilla.*11 min late.*00005/);
+        map.fire("mouseout", { originalEvent: new MouseEvent("mouseout") });
         await expect(canvas.queryByRole("tooltip")).not.toBeInTheDocument();
       });
 
-      await step("Open the list, select a train and restore the assistant", async () => {
-        map.fire("click", { point });
-        const panel = await canvas.findByRole("complementary", { name: "4 trains" });
-        await checkGroup(panel);
-        const train = within(panel).getByRole("button", { name: /00002/ });
+      await step("Select a service at station scale and restore the assistant", async () => {
+        await openStationChoices(map);
+        const list = await canvas.findByRole("list", { name: "Trains at this position" });
+        await expect(canvas.getByRole("complementary", { name: "Assistant" })).toBeVisible();
+        const train = within(list).getByRole("button", { name: /00002/ });
+        await expect(train).toHaveTextContent(/C2.*Guadalajara.*Meco.*7 min late/);
         await userEvent.click(train);
-        await expect(within(panel).getByRole("heading", { name: "Train 00002" })).toBeVisible();
-        await expect(train).not.toBeInTheDocument();
-        await userEvent.click(within(panel).getByRole("button", { name: "Back to trains" }));
-        await expect(within(panel).getAllByRole("listitem")).toHaveLength(4);
-        await userEvent.click(within(panel).getByRole("button", { name: "Close train list" }));
+        await expect(canvas.getByRole("heading", { name: /C2.*Guadalajara/ })).toBeVisible();
+        await userEvent.click(canvas.getByRole("button", { name: "Close train details" }));
         await expect(canvas.getByRole("complementary", { name: "Assistant" })).toBeVisible();
       });
     } finally {

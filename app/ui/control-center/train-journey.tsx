@@ -3,7 +3,7 @@ import { useItinerary } from "./use-journey";
 import type { TrainPosition } from "@/app/interfaces/fleet";
 import type { RailPath } from "@/app/interfaces/rail-path";
 import type { Itinerary } from "@/app/interfaces/itinerary";
-import { formatDelay } from "./railway-map/train-preview";
+import { TrainSummary, trainLabel } from "./train-label";
 
 type State = Itinerary | "loading" | "unavailable";
 
@@ -136,15 +136,10 @@ export function TrainJourney({
   return (
     <div className="min-h-0 overflow-y-auto overscroll-contain px-5 pb-4 text-sm">
       <div className="bg-background py-4 md:sticky md:top-0">
-        <p className="mb-1 text-xs text-muted-foreground">Fleet report</p>
-        <p className="font-semibold">
-          {train.originName || train.originCode || "Origin unknown"} →{" "}
-          {train.destinationName || train.destinationCode || "Destination unknown"}
+        <TrainSummary label={trainLabel(train)} />
+        <p className="mt-1 text-xs text-muted-foreground">
+          From {train.originName || train.originCode || "Unknown origin"}
         </p>
-        <p className="mt-1 text-muted-foreground">
-          Next stop · {train.nextStationName || train.nextStationCode || "Unknown"}
-        </p>
-        <p className="mt-1">Delay · {formatDelay(train.delayMinutes)}</p>
       </div>
       <div>
         <PathStatus path={path} />

@@ -154,7 +154,7 @@ outside the border. The detailed extract excludes the islands, Ceuta and Melilla
 To see trains without a live provider, run `vp run storybook` and open **Control Center → Workspace**. The synthetic reports use coordinates from a 16 December 2026 recording (Renfe/Adif via RadarDeTrenes).
 
 - **Train Positions** shows six individual dots. **Reconnecting** keeps them visible with a warning.
-- [Train Clusters](http://127.0.0.1:6006/?path=/story/control-center-workspace--train-clusters) shows four trains near Madrid and a single dot at Cádiz. Hover over Madrid to see four trains, two running late and a worst delay of seven minutes. The Cádiz dot shows train `00005`, 11 minutes late. Moving away or zooming closes the preview.
+- [Train Clusters](http://127.0.0.1:6006/?path=/story/control-center-workspace--train-clusters) shows four trains near Madrid and a single dot at Cádiz. Hover over Madrid to see four trains, two running late and a worst delay of seven minutes. The Cádiz dot shows the service and destination above train `00005`, 11 minutes late. Moving away or zooming closes the preview.
 - Click or tap the Madrid group. The map centers on it and zooms until one dot separates. The assistant stays open. Hover over the remaining three to see their delay summary. The footer still reads “5 trains”.
 - Click the remaining three. They share coordinates, so automatic zoom stops at 14.5. Check that the station area is still visible and manual zoom still works. Hover or tap to see a list on the map with `00002` first. Move into the list and choose a train. Only that train opens in the side panel. Close with ×, Escape or an empty spot on the map. The assistant returns. Single dots such as `00005` open directly. Check that either selection centers the train. Pan away and wait for a fleet update. The map should stay put until you click the train again.
 - [Unknown Delays](http://127.0.0.1:6006/?path=/story/control-center-workspace--unknown-delays) uses the same positions with all delays missing. Madrid still shows four trains. Both delay metrics read “Unknown”.
@@ -207,6 +207,7 @@ Each complete `fleet` event becomes one validated [FleetSnapshot](../app/interfa
 per line. The recorder converts timestamps to UTC milliseconds and drops extra provider fields.
 
 The [train schema](../app/interfaces/fleet.ts) keeps the service `type`, optional GTFS `tripId`,
+optional `line`, `productName` and `productColor`,
 and the codes and names of the origin, destination and next station when available.
 It trims station names and keeps leading zeros in codes. For example, a commuter report for
 `75517` can include a trip ID while an express report for `03153` can omit it.

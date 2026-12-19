@@ -35,6 +35,7 @@ test("records complete fleet events across chunks and ignores connection and kee
         {
           id: "demo-00801",
           trainCode: "00801",
+          productName: "Example",
           latitude: 40,
           longitude: -3,
           observedAt: "2026-12-16T22:48:08.000Z",

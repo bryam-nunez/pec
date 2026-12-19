@@ -6,7 +6,8 @@ import type { RailPath } from "@/app/interfaces/rail-path";
 import { type ClusterChoices, type TrainSelection } from "../train-selection";
 import { trackFeatures } from "./track-features";
 import { trainPoints } from "./train-points";
-import { formatDelay, summarizeDelays } from "./train-preview";
+import { trainLabel } from "../train-label";
+import { summarizeDelays } from "./train-preview";
 
 type Reports = ReadonlyMap<string, TrainPosition>;
 type Offer = (choices?: ClusterChoices) => void;
@@ -42,14 +43,36 @@ async function memberIds(source: GeoJSONSource, marker: Marker): Promise<string[
   return ids;
 }
 
-async function previewText(
+function trainPreview(train: TrainPosition): HTMLElement {
+  const { badge, style, destination, next, delay, reference } = trainLabel(train);
+  const card = document.createElement("div");
+  const heading = document.createElement("strong");
+  if (badge) {
+    const tag = document.createElement("span");
+    tag.className = "mr-2 rounded px-1.5 py-0.5 text-xs font-bold";
+    Object.assign(tag.style, style);
+    tag.textContent = badge;
+    heading.append(tag, " ");
+  }
+  heading.append(destination);
+  card.append(heading, "\n", [next, delay].filter(Boolean).join(" · "));
+  if (reference) {
+    const detail = document.createElement("div");
+    detail.className = "text-xs text-muted-foreground";
+    detail.textContent = reference;
+    card.append(detail);
+  }
+  return card;
+}
+
+async function previewContent(
   source: GeoJSONSource,
   marker: Marker,
   reports: Reports,
-): Promise<string | undefined> {
+): Promise<HTMLElement | undefined> {
   if (!("count" in marker)) {
     const train = reports.get(marker.id);
-    if (train) return `${train.trainCode}\n${formatDelay(train.delayMinutes)}`;
+    if (train) return trainPreview(train);
     return;
   }
 
@@ -59,7 +82,9 @@ async function previewText(
   const { total, late, worstDelay } = summarizeDelays(delays);
   const runningLate = late === null ? "Running late Unknown" : `${late} running late`;
   const worst = worstDelay === null ? "Unknown" : `${worstDelay} min`;
-  return `${total} trains\n${runningLate}\nWorst delay ${worst}`;
+  const summary = document.createElement("div");
+  summary.textContent = `${total} trains\n${runningLate}\nWorst delay ${worst}`;
+  return summary;
 }
 
 function createPreview(source: GeoJSONSource, offer: Offer): Preview {
@@ -98,11 +123,11 @@ function createPreview(source: GeoJSONSource, offer: Offer): Preview {
       return offer({ ids: new Set(ids), x, y, above: y > map.getContainer().clientHeight / 2 });
     }
     offer();
-    const text = await previewText(source, marker, reports);
+    const content = await previewContent(source, marker, reports);
     // Leaving, moving or replacing the fleet invalidates an outstanding lookup.
     if (active !== marker) return;
-    if (!text) return hide();
-    popup.setLngLat(marker.location).setText(text).addTo(source.map);
+    if (!content) return hide();
+    popup.setLngLat(marker.location).setDOMContent(content).addTo(source.map);
     popup.getElement().setAttribute("role", "tooltip");
   }
 

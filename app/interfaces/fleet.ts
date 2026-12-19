@@ -1,4 +1,4 @@
-import { DateTime, Option, Schema } from "effect";
+import { DateTime, Option, Schema, SchemaTransformation } from "effect";
 
 const Identifier = Schema.NonEmptyString.check(Schema.isTrimmed());
 
@@ -15,9 +15,25 @@ const UtcTimestamp = Schema.String.check(
   ),
 );
 
+// Optional display metadata must never reject a live report.
+const optionalLabel = Schema.optionalKey(Schema.Unknown).pipe(
+  Schema.decodeTo(
+    Schema.optionalKey(Schema.String),
+    SchemaTransformation.transformOptional<string, unknown>({
+      decode: Option.flatMap((value) =>
+        typeof value === "string" && value.trim() ? Option.some(value.trim()) : Option.none(),
+      ),
+      encode: (value) => value,
+    }),
+  ),
+);
+
 export const TrainPosition = Schema.Struct({
   id: Identifier,
   trainCode: Identifier,
+  line: optionalLabel,
+  productName: optionalLabel,
+  productColor: optionalLabel,
   // Earlier recordings omit journey details. Only some services publish a GTFS trip ID.
   type: Schema.optionalKey(Schema.Literals(["commuter", "long_distance"])),
   tripId: Schema.optionalKey(Identifier),

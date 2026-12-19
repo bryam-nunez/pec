@@ -86,3 +86,44 @@ test("the fleet destination and the scheduled boundary remain distinct", () => {
   expect(page).toContain("Later stops are unconfirmed.");
   expect(page).not.toContain("only part of the journey");
 });
+
+test("the heading leads with line and destination and keeps the number secondary", () => {
+  const train = {
+    ...exampleFleet(1).trains[0],
+    line: "C4",
+    productColor: "#e12e3a",
+    productName: "Cercanías",
+    destinationName: "Sevilla",
+    nextStationName: "Padre Pío",
+  };
+  const page = renderToStaticMarkup(<TrainPanel train={train} onSelect={() => undefined} />);
+  expect(page).toMatch(/<h2[^>]*>.*C4.*Sevilla.*<\/h2>/);
+  expect(page).toContain("background-color:#e12e3a");
+  expect(page).toContain("Cercanías");
+  expect(page).toContain("00001");
+  expect(page).toContain("Padre Pío");
+});
+
+test("service names work without line codes and unsafe colors fall back to teal", () => {
+  const train = {
+    ...exampleFleet(1).trains[0],
+    productName: "Alvia",
+    productColor: "url(example)",
+    destinationName: "Madrid",
+    trainCode: "00606",
+  };
+  const page = renderToStaticMarkup(<TrainPanel train={train} onSelect={() => undefined} />);
+  expect(page).toContain("Alvia");
+  expect(page).toContain("Train 00606");
+  expect(page).toContain("background-color:#006e75;color:#fff");
+  expect(page).not.toContain("url(example)");
+});
+
+test("old recordings retain their train number and bright badges use dark text", () => {
+  const [train] = exampleFleet(1).trains;
+  const old = renderToStaticMarkup(<TrainPanel train={train} onSelect={() => undefined} />);
+  expect(old).toContain("Train 00001");
+  const bright = { ...train, line: "R1", productColor: "#de7500" };
+  const page = renderToStaticMarkup(<TrainPanel train={bright} onSelect={() => undefined} />);
+  expect(page).toContain("background-color:#de7500;color:#000");
+});

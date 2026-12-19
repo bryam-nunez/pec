@@ -1,7 +1,7 @@
 import type { JSX } from "react";
 import type { FleetSnapshot } from "@/app/interfaces/fleet";
 import { selectedTrains, type ClusterChoices, type TrainSelection } from "../train-selection";
-import { formatDelay } from "./train-preview";
+import { TrainHeading, trainLabel, TrainSummary } from "../train-label";
 
 type Props = {
   fleet: FleetSnapshot | null;
@@ -21,15 +21,17 @@ export function TrainChoices({ fleet, choices, onSelect, dismiss }: Props): JSX.
       data-train-choices
       aria-label="Trains at this position"
       onMouseLeave={dismiss}
-      className="absolute z-10 max-h-[45%] w-64 max-w-full -translate-x-1/2 divide-y overflow-y-auto overscroll-contain rounded-lg bg-background text-sm tabular-nums shadow-lg ring-1 ring-black/10"
+      className="absolute z-10 max-h-[45%] w-80 max-w-full -translate-x-1/2 divide-y overflow-y-auto overscroll-contain rounded-lg bg-background text-sm tabular-nums shadow-lg ring-1 ring-black/10"
       style={{
-        left: `clamp(min(50%, 8rem), ${choices.x}px, max(50%, 100% - 8rem))`,
+        left: `clamp(min(50%, 10rem), ${choices.x}px, max(50%, 100% - 10rem))`,
         ...(choices.above
           ? { bottom: `calc(100% - ${choices.y}px + 5px)` }
           : { top: choices.y + 5 }),
       }}
     >
-      {trains.map(({ id, trainCode, delayMinutes }) => {
+      {trains.map((train) => {
+        const { id, trainCode } = train;
+        const label = trainLabel(train);
         return (
           <li key={id}>
             <button
@@ -38,15 +40,13 @@ export function TrainChoices({ fleet, choices, onSelect, dismiss }: Props): JSX.
                 dismiss();
                 onSelect(id);
               }}
-              className="flex min-h-12 w-full cursor-pointer items-center justify-between gap-3 border-l-4 border-transparent py-3 pr-5 pl-4 text-left hover:bg-muted focus-visible:-outline-offset-2"
+              className="block min-h-12 w-full cursor-pointer border-l-4 border-transparent py-3 pr-5 pl-4 text-left hover:bg-muted focus-visible:-outline-offset-2"
             >
-              <span className="min-w-0 font-medium wrap-anywhere">
-                {trainCode}
-                {counts.get(trainCode) !== 1 && (
-                  <span className="block text-xs font-normal text-muted-foreground">{id}</span>
-                )}
-              </span>
-              <span className="shrink-0">{formatDelay(delayMinutes)}</span>
+              <TrainHeading label={label} />
+              <TrainSummary label={label} />
+              {counts.get(trainCode) !== 1 && (
+                <span className="block text-xs wrap-anywhere text-muted-foreground">{id}</span>
+              )}
             </button>
           </li>
         );

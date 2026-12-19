@@ -15,7 +15,11 @@ const train: TrainPosition = {
 };
 
 test("keeps the train code, early arrival and observation time while dropping provider extras", () => {
-  const snapshot = decode({ updatedAt, count: 99, trains: [{ ...train, productColor: "red" }] });
+  const snapshot = decode({
+    updatedAt,
+    count: 99,
+    trains: [{ ...train, rollingStock: "Example" }],
+  });
   expect(snapshot).toStrictEqual({ updatedAt, trains: [train] });
 });
 
