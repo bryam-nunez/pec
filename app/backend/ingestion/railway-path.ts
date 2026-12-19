@@ -2,28 +2,10 @@ import { Effect } from "effect";
 import type { TrainPosition } from "../../interfaces/fleet.ts";
 import type { Coordinate, RailPath } from "../../interfaces/rail-path.ts";
 import type { RailwayRoute } from "./railway-data.ts";
+import { distance } from "./railway-graph.ts";
+import { estimateLinks, nearest } from "./railway-links.ts";
 import type { RailwayError } from "./railway-provider.ts";
 import { type LoadTimetable, type RailTrip, railTrip } from "./timetable.ts";
-
-// Local distances only. The timetable study used a 250 m station tolerance.
-function distance(a: Coordinate, b: Coordinate): number {
-  const scale = Math.cos((a[1] * Math.PI) / 180);
-  return 111_195 * Math.hypot((a[0] - b[0]) * scale, a[1] - b[1]);
-}
-
-function nearest(line: readonly Coordinate[], station: Coordinate | undefined): number {
-  if (!station) return -1;
-  let index = -1;
-  let best = 250;
-  for (const [i, point] of line.entries()) {
-    const metres = distance(point, station);
-    if (metres <= best) {
-      best = metres;
-      index = i;
-    }
-  }
-  return index;
-}
 
 function localPath({ table, key, scheduled }: RailTrip): RailPath | undefined {
   const id = table.shapeIds?.[key];
@@ -90,7 +72,12 @@ export function resolvePath(
       const local = localPath(trip);
       if (local) return Effect.succeed(local);
       return fallback(train.id).pipe(
-        Effect.map((route) => (matches(train, trip, route) ? connectedPath(route) : null)),
+        Effect.flatMap((route) => {
+          const path = matches(train, trip, route) ? connectedPath(route) : null;
+          return path
+            ? Effect.promise(() => estimateLinks(path, trip, route))
+            : Effect.succeed(null);
+        }),
       );
     }),
   );

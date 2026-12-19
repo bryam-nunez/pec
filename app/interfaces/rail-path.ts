@@ -12,6 +12,10 @@ export const RailPath = Schema.Struct({
   sections: Schema.Array(Schema.Array(Coordinate).check(Schema.isMinLength(2))).check(
     Schema.isMinLength(1),
   ),
+  // Entry i bridges sections i and i+1. Null keeps the straight estimate.
+  links: Schema.optionalKey(
+    Schema.Array(Schema.NullOr(Schema.Array(Coordinate).check(Schema.isMinLength(2)))),
+  ),
   staleAgeMs: Schema.optionalKey(Schema.Int),
 });
 export type RailPath = typeof RailPath.Type;

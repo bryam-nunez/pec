@@ -30,3 +30,16 @@ test("never extend a missing end or connect coincident endpoints", () => {
   }
   expect(trackFeatures(null).features).toEqual([]);
 });
+
+test("draws the railway bend as a dashed estimate and preserves the next straight fallback", () => {
+  const bend = [first[1], [2.5, 40.5], second[0]] as const;
+  const { features } = trackFeatures({
+    source: "provider",
+    partial: true,
+    sections: [first, second, first],
+    links: [bend, null],
+  });
+  expect(features.filter((f) => f.properties.estimated).map((f) => f.geometry.coordinates)).toEqual(
+    [bend, [second[1], first[0]]],
+  );
+});

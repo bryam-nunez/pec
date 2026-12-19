@@ -77,19 +77,11 @@ def add_shapes(feed, indexes):
         line = [[x, y] for _, x, y in sorted(points)]
         if len({n for n, _, _ in points}) == len(points) and valid_line(line):
             shapes[key] = line
-    coordinates = {
-        row["stop_id"]: [float(row["stop_lon"]), float(row["stop_lat"])]
-        for row in rows(feed, "stops") if row.get("stop_lon") and row.get("stop_lat")
-    }
     by_trip = {"commuter:" + row["trip_id"]: row.get("shape_id") for row in rows(feed, "trips")}
     for index in indexes.values():
         ids = {key: by_trip[key] for key in index["trips"] if by_trip.get(key) in shapes}
         index["shapeIds"] = ids
         index["shapes"] = {key: shapes[key] for key in sorted(set(ids.values()))}
-        index["coordinates"] = {
-            code: point for code, point in coordinates.items()
-            if code in index["stations"] and all(map(math.isfinite, point))
-        }
 
 
 def valid_line(line):
@@ -99,6 +91,10 @@ def valid_line(line):
 def add_feed(feed, kind, indexes):
     services = service_dates(feed, indexes)
     stations = {r["stop_id"]: r["stop_name"] for r in rows(feed, "stops")}
+    coordinates = {
+        row["stop_id"]: [float(row["stop_lon"]), float(row["stop_lat"])]
+        for row in rows(feed, "stops") if row.get("stop_lon") and row.get("stop_lat")
+    }
     trips = rail_trips(feed, kind, services)
 
     calls = defaultdict(list)
@@ -121,6 +117,8 @@ def add_feed(feed, kind, indexes):
             index["trips"][key].append(codes)
             for code in codes:
                 index["stations"][code] = stations[code] or code
+                if code in coordinates and all(map(math.isfinite, coordinates[code])):
+                    index.setdefault("coordinates", {}).setdefault(code, coordinates[code])
 
     if kind == "commuter":
         add_shapes(feed, indexes)

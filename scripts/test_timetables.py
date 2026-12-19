@@ -36,13 +36,14 @@ class TimetablesTest(unittest.TestCase):
                 feed.writestr("shapes.txt",
                               "shape_id,shape_pt_sequence,shape_pt_lon,shape_pt_lat\n"
                               "line,10,-3,41\nline,2,-4,40\n")
-                feed.writestr("stops.txt", 'stop_id,stop_name\n01,"First, East"\n02,Last\n03,Further\n')
+                feed.writestr("stops.txt", 'stop_id,stop_name,stop_lon,stop_lat\n01,"First, East",-4,40\n02,Last,-3,41\n03,Further,,\n')
             build(archive, archive, date(2026, 12, 19), 2, root)
             saturday = json.loads((root / "2026-12-19.json").read_text())
             sunday = json.loads((root / "2026-12-20.json").read_text())
             self.assertEqual(saturday["shapeIds"], {"commuter:special": "line"})
             self.assertEqual(saturday["shapes"]["line"], [[-4, 40], [-3, 41]])
             self.assertEqual(sunday["shapes"], {})
+            self.assertEqual(saturday["coordinates"], {"01": [-4, 40], "02": [-3, 41]})
             self.assertTrue(saturday["railOnly"])
             self.assertEqual(saturday["stations"]["01"], "First, East")
             self.assertEqual(saturday["trips"], {

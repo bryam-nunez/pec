@@ -16,10 +16,10 @@ export function trackFeatures(
 ): GeoJSON.FeatureCollection<GeoJSON.LineString, Properties> {
   const features: Track[] = [];
   let previous: Coordinate | undefined;
-  for (const section of path?.sections ?? []) {
+  for (const [index, section] of (path?.sections ?? []).entries()) {
     const start = section[0];
     if (previous && (previous[0] !== start[0] || previous[1] !== start[1])) {
-      features.push(segment([previous, start], true));
+      features.push(segment(path?.links?.[index - 1] ?? [previous, start], true));
     }
     features.push(segment(section, false));
     previous = section.at(-1);

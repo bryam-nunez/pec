@@ -101,3 +101,15 @@ Rebuild the daily indexes with the command above to include commuter shapes. Old
 3. Full coverage means one section spans the returned line. Separate sections or missing ends mean partial coverage. Without a trusted section the map stays clear. The stop list loads independently.
 
 In the December 19, 2026 capture, Madrid–Barcelona (03153) has one continuous section. Murcia–Valladolid (05817) has five. The map bridges the four internal gaps with dashed straight lines. They indicate estimated connections, not the actual track or a transfer. Missing ends remain blank.
+
+### Estimated railway links
+
+The [link resolver](../app/backend/ingestion/railway-links.ts) looks for a railway curve only between known sections of a verified rail journey. Rebuild the daily indexes to include station coordinates from both GTFS feeds. The server reads `maps/railways.geojson` once on demand. Restart it after replacing or restoring the file. No extra provider requests are needed.
+
+1. Match the scheduled stops to the provider geometry in strict order, within 250 m of each stop. A missing schedule, missing coordinates or conflicting order keeps the straight estimates.
+2. Snap each gap endpoint to the nearest overview vertex within 80 m. Consider ties within 1 m and neighbouring dead ends within 20 m of a snapped dead end. This handles a small split at a station without joining unrelated lines throughout the network.
+3. The [graph search](../app/backend/ingestion/railway-graph.ts) follows shared vertices in either direction without revisiting a vertex. The candidate must pass the gap’s scheduled stops in order within 250 m. Reject paths longer than 2.5 times the straight distance or 50 km, whichever is shorter. Stop at a second match. Exhausting 10,000 visits or exceeding 512 vertices also leaves the gap unresolved.
+
+These are conservative heuristics on a simplified map. A unique candidate remains an estimate. The API keeps it in `links[i]` between `sections[i]` and `sections[i + 1]`. A null entry or missing links keeps the straight dashed line. Missing ends remain blank.
+
+On December 19, 2026 the separately checked Manresa–Lleida service 15627 yielded a 59-point dashed link between Seguers and Calaf, about 9.9 km along the railway versus 5.3 km directly. None of the 18 gaps across eight partial routes in the earlier local study passed all checks. This small sample does not establish network-wide coverage.
