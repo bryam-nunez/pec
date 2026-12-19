@@ -41,6 +41,8 @@ Run `vp dev` and open the local URL it prints. The [control center page](../app/
 
 Run `vp build` to build the app in `.vinext/build/`, then `vp run start --hostname 127.0.0.1` to serve it locally. Vinext listens on all interfaces by default.
 
+To inspect the fleet stream, use the URL printed by the server, for example `curl -N http://127.0.0.1:5173/api/fleet`. Expect `data: null` immediately while waiting for the first snapshot. The connection stays open until you press Ctrl+C. The [route test](../app/api/fleet/route.test.ts) publishes controlled snapshots to exercise updates without a live provider.
+
 Keep application code and its tests under `app/`. See the [architecture guide](architecture.md) for where new code belongs and the [engineering rules](rules.md) for checks currently enforced.
 
 ## Provision the Spain basemap

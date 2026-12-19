@@ -4,7 +4,9 @@ PEC is a deployable [proof of concept](../assignment.md) for monitoring Spain’
 
 **Current checkout.** The [control center](../app/ui/control-center/control-center.tsx) shows an interactive [map](../app/ui/control-center/railway-map.tsx) of mainland Spain with railway lines. The assistant occupies the full height of the right column and follows the map on narrow screens. The [page](../app/page.tsx) reads the [current fleet](../app/backend/pipelines/current-fleet.ts) on each request. Before the first valid snapshot the footer says “Waiting for fleet data…” and leaves the map available. An empty snapshot reports zero trains.
 
-One server process shares the latest validated snapshot in memory. New subscribers receive the current value first. Invalid input leaves it unchanged. A restart clears it. The offline replay command is independent. Live ingestion, streaming updates to open tabs and chat are still pending, so the app currently stays in the waiting state.
+One server process shares the latest validated snapshot in memory. Invalid input leaves it unchanged. A restart clears it. The offline replay command is independent. Live ingestion, browser subscriptions and chat are still pending, so the app currently stays in the waiting state.
+
+The [fleet endpoint](../app/api/fleet/route.ts) serves `GET /api/fleet` as Server-Sent Events. Each connection immediately receives the current value and then each new snapshot as JSON. The first message after connecting or reconnecting is `null` if the server is waiting for data. A snapshot with `trains: []` reports zero trains. Clients receive no earlier history. Disconnecting ends only that client's subscription.
 
 ## Where does a change belong?
 
