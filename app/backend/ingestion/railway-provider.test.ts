@@ -21,7 +21,8 @@ test("the fleet stream can stay open while both callers share a single HTTP look
   const stream = await railwayData.openFleetStream(new AbortController().signal);
   try {
     const train = "c-1052S75517C2";
-    const lookups = [railwayData.chat.stops(train), railwayData.passenger.stops(train)];
+    const service = makeRailwayData(requestRailway);
+    const lookups = [service.chat.stops(train), service.passenger.stops(train)];
     const replies = await Effect.runPromise(Effect.all(lookups, { concurrency: "unbounded" }));
     expect(replies).toEqual(Array(2).fill({ detail: null, stale: false, ageMs: 0 }));
     expect(calls).toEqual([

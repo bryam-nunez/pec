@@ -5,7 +5,7 @@ import { Button } from "@/app/ui/shared/button";
 import { formatDelay } from "./railway-map/train-preview";
 import { TrainJourney } from "./train-journey";
 import { selectGroup, type TrainSelection } from "./train-selection";
-import { journeyKey } from "./use-rail-path";
+import { journeyKey } from "@/app/interfaces/journey";
 
 type PanelProps = {
   path?: RailPath | null;

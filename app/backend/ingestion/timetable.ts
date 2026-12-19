@@ -3,6 +3,7 @@ import { Effect, Predicate, Schema } from "effect";
 import { dedupe } from "effect/Array";
 import type { TrainPosition } from "../../interfaces/fleet.ts";
 import type { Itinerary, ScheduledItinerary } from "../../interfaces/itinerary.ts";
+import { serviceDay } from "../../interfaces/journey.ts";
 import { Coordinate } from "../../interfaces/rail-path.ts";
 import type { RailwayError } from "./railway-provider.ts";
 
@@ -18,7 +19,6 @@ const Timetable = Schema.Struct({
 type Timetable = typeof Timetable.Type;
 export type LoadTimetable = (date: string) => Promise<Timetable | undefined>;
 const decode = Schema.decodeUnknownSync(Schema.fromJsonString(Timetable));
-const madrid = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Madrid" });
 
 // Share one day's parse across lookups. A replacement file gets a new identity.
 export function timetableReader(directory: string): LoadTimetable {
@@ -61,14 +61,46 @@ function journeySegment(
   return codes.slice(start, end + 1);
 }
 
+// A commuter trip ID identifies one scheduled section. Require a second
+// live anchor in travel order and never extend past a known endpoint.
+function supportedSection(
+  train: TrainPosition,
+  records: readonly (readonly string[])[],
+): readonly string[] | undefined {
+  const { nextStationCode: next } = train;
+  if (train.type !== "commuter" || !next) return undefined;
+  const candidates = dedupe(records);
+  const codes = candidates[0];
+  if (candidates.length !== 1 || codes.length < 2 || !occursOnce(codes, next)) return undefined;
+  return anchorsSection(train, codes) ? codes : undefined;
+}
+
+function anchorsSection(train: TrainPosition, codes: readonly string[]): boolean {
+  const { originCode, destinationCode, nextStationCode } = train;
+  const prefix =
+    originCode === codes[0] &&
+    occursOnce(codes, codes[0]) &&
+    nextStationCode !== originCode &&
+    !codes.includes(destinationCode ?? "");
+  const suffix =
+    destinationCode === codes.at(-1) &&
+    occursOnce(codes, codes[codes.length - 1]) &&
+    nextStationCode !== destinationCode &&
+    !codes.includes(originCode ?? "");
+  return prefix || suffix;
+}
+
 function findStops(
   train: TrainPosition,
   table: Timetable,
   candidates: readonly (readonly string[])[],
 ): typeof ScheduledItinerary.Type | undefined {
   const { trainCode, originCode, destinationCode, nextStationCode } = train;
-  if (!originCode || !destinationCode) return undefined;
-  const codes = journeySegment(candidates, originCode, destinationCode, nextStationCode);
+  const full =
+    originCode && destinationCode
+      ? journeySegment(candidates, originCode, destinationCode, nextStationCode)
+      : undefined;
+  const codes = full ?? supportedSection(train, candidates);
   if (!codes || (nextStationCode && !occursOnce(codes, nextStationCode))) return undefined;
   if (!codes.every((code) => Object.hasOwn(table.stations, code))) return undefined;
   const stops = codes.map((stationCode) => ({
@@ -77,7 +109,10 @@ function findStops(
   }));
   return {
     scheduledFor: table.date,
-    detail: { trainCode, originCode, destinationCode, stops },
+    ...(full
+      ? {}
+      : { coverage: codes[0] === originCode ? ("prefix" as const) : ("suffix" as const) }),
+    detail: { trainCode, originCode: codes[0], destinationCode: codes[codes.length - 1], stops },
   };
 }
 
@@ -96,7 +131,7 @@ export function railTrip(
   const identifier = train.type === "commuter" ? train.tripId : train.trainCode;
   if (!train.type || !identifier) return Effect.undefined;
   const key = train.type + ":" + identifier;
-  const date = madrid.format(Date.parse(train.observedAt));
+  const date = serviceDay(train);
   return Effect.tryPromise(() => load(date)).pipe(
     Effect.orElseSucceed(() => undefined), // An unreadable index cannot establish rail service.
     Effect.map((table) => {
@@ -107,6 +142,21 @@ export function railTrip(
   );
 }
 
+// Recheck cached evidence against the current report, including the next stop.
+function compatible(train: TrainPosition, result: Itinerary): Itinerary {
+  const { detail } = result;
+  if (!detail || "scheduledFor" in result) return result;
+  const codes = detail.stops.map((stop) => stop.stationCode);
+  const agrees =
+    detail.trainCode === train.trainCode &&
+    detail.originCode === train.originCode &&
+    detail.destinationCode === train.destinationCode &&
+    codes[0] === train.originCode &&
+    codes.at(-1) === train.destinationCode &&
+    (!train.nextStationCode || codes.includes(train.nextStationCode));
+  return agrees ? result : { ...result, detail: null };
+}
+
 export function resolveItinerary(
   train: TrainPosition,
   load: LoadTimetable,
@@ -115,5 +165,6 @@ export function resolveItinerary(
   return railTrip(train, load).pipe(
     Effect.map((trip) => (trip ? trip.scheduled : unverified)),
     Effect.filterOrElse(Predicate.isNotUndefined, () => fallback(train.id)),
+    Effect.map((result) => compatible(train, result)),
   );
 }

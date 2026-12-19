@@ -2,6 +2,8 @@
 
 **Two local timetables are a useful starting point. They cannot supply a reliable track line for every train.** In one fleet event, 302 of 345 reports matched a single scheduled trip from the reported origin to the reported destination. A stop list and a drawable path need separate checks.
 
+This study records the original sample. The [current policy](railway-data.md) keeps every live journey and reports partial schedules and track coverage separately.
+
 ## What a passenger would see
 
 Take train `75517` from Guadalajara to El Escorial. The live destination was El Escorial, but the provider returned only 19 stops ending at Madrid-Chamartín. Its route request returned 404.

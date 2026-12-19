@@ -11,6 +11,7 @@ const fleet = Schema.decodeSync(Schema.fromJsonString(FleetSnapshot))(
 );
 const resolved = new Set<string>();
 let matched = 0;
+let complete = 0;
 let saved = 0;
 let gaps = 0;
 for (const train of fleet.trains) {
@@ -25,6 +26,7 @@ for (const train of fleet.trains) {
     continue;
   }
   matched++;
+  if (!path.partial) complete++;
   for (let i = 0; i < path.sections.length - 1; i++) {
     gaps++;
     if (path.links?.[i]) resolved.add(train.id + "/" + i);
@@ -32,6 +34,14 @@ for (const train of fleet.trains) {
   }
 }
 console.log(fleet.trains.length, "reports,", saved, "responses,", matched, "matched routes");
+console.log(
+  complete,
+  "continuous,",
+  matched - complete,
+  "partial,",
+  fleet.trains.length - matched,
+  "without matched geometry",
+);
 console.log(resolved.size + "/" + gaps, "internal gaps follow mapped track");
 if (fleet.trains.length !== 108 || saved !== 86 || matched !== 83 || gaps !== 135)
   throw new Error(

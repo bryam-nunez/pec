@@ -14,22 +14,54 @@ const parse = fleetParser(({ trains }) => {
 });
 parse("event: fleet\ndata: " + input.trim().replaceAll("\n", "\ndata: ") + "\n\n");
 
+let complete = 0;
+let partial = 0;
+let supported = 0;
+let additional = 0;
+let additionalLinks = 0;
 let gaps = 0;
 let estimates = 0;
 for (const train of commuters) {
   const trip = await Effect.runPromise(railTrip(train, loadTimetable));
   const path = trip && (await localPath(trip));
   if (!path) continue;
+  if (path.partial) partial++;
+  else complete++;
   const count = path.sections.length - 1;
   const resolved = path.links?.filter(Boolean).length ?? 0;
+  // Keep the earlier full-itinerary sample comparable while counting every report above.
+  if (trip.scheduled?.coverage) {
+    supported++;
+    additional += count;
+    additionalLinks += resolved;
+    continue;
+  }
   gaps += count;
   estimates += resolved;
   if (resolved < count) console.log(train.id, count - resolved, "unresolved");
 }
 
+console.log(
+  commuters.length,
+  "commuter reports:",
+  complete,
+  "continuous,",
+  partial,
+  "partial,",
+  commuters.length - complete - partial,
+  "without local geometry",
+);
+console.log(
+  supported,
+  "partial itineraries added",
+  additionalLinks,
+  "estimates across",
+  additional,
+  "additional gaps",
+);
 if (commuters.length !== 231 || gaps !== 1213) {
   throw new Error(`Sample changed. Found ${commuters.length} commuter reports and ${gaps} gaps.`);
 }
 const coverage = (100 * estimates) / gaps;
 console.log(`${estimates}/${gaps} internal gaps have railway estimates (${coverage.toFixed(2)}%).`);
-if (estimates < 1209) process.exitCode = 1;
+if (estimates < 1209 || complete + partial < 197 || supported < 8) process.exitCode = 1;

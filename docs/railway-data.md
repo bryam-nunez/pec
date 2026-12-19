@@ -1,26 +1,27 @@
 # Shared railway requests
 
-Use the [server service](../app/backend/ingestion/railway-data.ts) for route and stop lookups. A passenger opening a train and a chat tool investigating it can share a request. Callers supply the provider ID from the fleet, including its prefix. A display number can refer to several reports.
+**SSE defines the journey. Other sources enrich it.** Keep the live train, endpoints, next stop, position and delay even if every lookup fails. Use the [shared server service](../app/backend/ingestion/railway-data.ts) with a validated train from the current fleet.
 
 ```ts
 import { railwayData } from "@/app/backend/ingestion/railway-data";
 
-const route = railwayData.passenger.route("ld-03153");
-// Pass a validated TrainPosition from the current fleet.
-const itinerary = railwayData.chat.itinerary(train);
+const mapJourney = railwayData.passenger.journey(train, "path");
+const stopJourney = railwayData.chat.journey(train, "stops");
 ```
 
-Both methods return Effects. Run them in the consuming server operation. Use the existing singleton so every caller in this process shares the same limits. The server chooses the caller type. An AI tool should never choose its own priority.
+These Effects return `{ live, path }` or `{ live, itinerary }`. The optional evidence can be null. An itinerary with `detail: null` has no usable stops. The server chooses the caller priority. Both callers share the queue and cache.
 
 ## Resolve scheduled stops locally
 
-Use `itinerary(train)` for passenger and chat journeys. The server reads a daily Renfe index using the observation date in Europe/Madrid. The first request loads it into memory. Subsequent requests reuse that parse until the file changes or the date switches.
+The server reads a daily Renfe index using the observation date in Europe/Madrid. The first request loads it into memory. Subsequent requests reuse that parse until the file changes or the date switches.
 
 - Commuter trains require an exact GTFS `tripId`. Other services use the displayed train code including leading zeros against GTFS `trip_short_name`.
 - The index admits GTFS rail routes (type 2) and excludes trips sharing a vehicle block with a non-rail service on the same day. This conservative rule can exclude a rail-only portion of a mixed block. The resolver never joins legs.
 - Within one service day and train key, count identical lists of station codes as one itinerary. Order and repeated visits matter. This establishes the stop list only. It does not choose a departure time or a track.
 - Prefer a single distinct itinerary matching both endpoints exactly. Otherwise trim only when there is one candidate, each endpoint occurs once in travel order and the reported next stop occurs exactly once inside the retained section. Trimming requires a next stop. For exact matches the next stop is checked when available.
 - For example, 18014 starts at Irun in the schedule. The report starts at San Sebastián, so the first three stops can be skipped. For 15914 the next stop is Cerbère, beyond the reported destination of Portbou. The resolver declines to trim.
+- If the full journey cannot be established, one distinct commuter schedule with the exact trip ID can support a prefix or suffix. Match the first stop to the live origin or the last to the live destination. Require a distinct, unique next stop in travel order and the opposite endpoint outside the section. Mark the scheduled itinerary with `coverage` and its path as partial, even for one continuous line. For 27644 the timetable ends at Madrid-Chamartín. Guadalajara remains the live destination. Never extrapolate the missing end.
+- Check provider stops against the current train number, reported endpoints, first and last stops and next station on every use, including cache hits. Discard conflicting detail. Provider geometry must agree with the entire selected schedule when available, otherwise both live endpoints, and include the reported next station when present.
 - A match returns `scheduledFor` and ordered station names and codes. The panel labels these as scheduled. Live delays and next stops still come from the fleet. Scheduled stops alone cannot confirm actual arrivals or the track used.
 - Only a known rail service with uncertain stops can use the provider cache and queue. Unknown services, missing identifiers and missing, outdated or unreadable indexes return `unverified-rail` with no stops. The provider alone cannot verify the mode of every leg. The fleet report remains visible. This rule applies to itinerary details, not to which markers the fleet displays.
 - The resolver uses the observation day and does not infer previous-day overnight services. Rebuild indexes generated before rail filtering was introduced. They lack the required `railOnly` marker.
@@ -141,7 +142,7 @@ On December 19, 2026 all 20 scheduled Zaragoza-Miraflores to Casetas trips used 
 
 ### Reproduce the commuter coverage check
 
-The original [study](passenger-journeys.md) includes 231 commuter reports. Of these, 31 resolved to complete local paths and 158 to partial paths. The 1,213 internal gaps include repeated journeys and exclude missing ends and the separate Zaragoza example.
+The original [study](passenger-journeys.md) includes 231 commuter reports. Of these, 31 have continuous local paths, 166 have partial paths and 34 have no local geometry. Eight partial schedules add 37 internal gaps, all with estimated links. Count these separately from the original sample for comparison. The 1,213 internal gaps include repeated journeys and exclude missing ends and the separate Zaragoza example.
 
 The graph supplies **1,209 of 1,213 estimates (99.67%)**. Ranking recovered five R11 gaps and left all 1,204 previous links unchanged. Four C3 gaps remain unresolved. The separate narrow-gauge fallback currently applies only to provider routes. This measures gap coverage. It cannot establish which track a train actually used.
 
@@ -157,7 +158,7 @@ The check lists unresolved reports and fails if the report count or gap count ch
 
 Run `vp node scripts/check-long-distance.ts` offline with the December 19 timetable and all four railway layers. The [check](../scripts/check-long-distance.ts) reads the Git-ignored `recordings/ld-study-20261219/` snapshot, its saved route responses and the original list of resolved gap IDs. These files are local to the study checkout. The check makes no provider requests.
 
-At 20:45:48 UTC the provider classified 108 trains as long-distance. One had no verified rail trip. Of 107 lookups, 21 returned HTTP 404. Three of the 86 saved responses conflicted with the scheduled route. The remaining 83 journeys had 135 internal gaps. This denominator includes unresolved gaps and excludes unavailable journeys and missing ends.
+At 20:45:48 UTC the provider classified 108 trains as long-distance. One had no verified rail trip. Of 107 lookups, 21 returned HTTP 404. Three of the 86 saved responses conflicted with the scheduled route. Across all 108 live reports, 21 paths were continuous, 62 partial and 25 unavailable. The 83 matched paths had 135 internal gaps. This denominator includes unresolved gaps and excludes unavailable journeys and missing ends.
 
 | Long-distance check                             | Gaps following mapped rail |
 | ----------------------------------------------- | -------------------------: |

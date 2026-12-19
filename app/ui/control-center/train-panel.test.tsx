@@ -63,3 +63,28 @@ test("no stop list is shown without a verified rail service", () => {
   expect(page).toContain("No verified train-only itinerary available");
   expect(page).not.toContain("<ol");
 });
+
+test("the fleet destination and the scheduled boundary remain distinct", () => {
+  const train = {
+    ...exampleFleet(1).trains[0],
+    trainCode: "27644",
+    originCode: "12006",
+    destinationCode: "70200",
+    destinationName: "Guadalajara",
+  };
+  const detail = {
+    trainCode: train.trainCode,
+    originCode: "12006",
+    destinationCode: "17000",
+    stops: [{ stationCode: "12006" }, { stationCode: "17000", stationName: "Chamartín" }],
+  };
+  const page = renderToStaticMarkup(
+    <JourneyStops
+      train={train}
+      state={{ scheduledFor: "2026-12-19", coverage: "prefix", detail }}
+    />,
+  );
+  expect(page).toContain("Scheduled stops end at Chamartín");
+  expect(page).toContain("Later stops are unconfirmed.");
+  expect(page).not.toContain("only part of the journey");
+});

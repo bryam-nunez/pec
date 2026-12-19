@@ -1,6 +1,7 @@
 import { Effect, Schema } from "effect";
 import type { TrainPosition } from "../../interfaces/fleet.ts";
 import { type Itinerary, Station, Stops } from "../../interfaces/itinerary.ts";
+import type { Journey as LiveJourney, JourneyView } from "../../interfaces/journey.ts";
 import type { RailPath } from "../../interfaces/rail-path.ts";
 import { resolvePath } from "./railway-path.ts";
 import { type Journey, makeJourneyCache, policies } from "./railway-cache.ts";
@@ -39,6 +40,7 @@ const Route = Schema.Struct({
 export type RailwayRoute = Journey<typeof Route.Type>;
 
 type Lookups = {
+  journey: (train: TrainPosition, view: JourneyView) => Effect.Effect<LiveJourney>;
   path: (train: TrainPosition) => Effect.Effect<RailPath | null, RailwayError>;
   itinerary: (train: TrainPosition) => Effect.Effect<Itinerary, RailwayError>;
   route: (id: string) => Effect.Effect<Journey<typeof Route.Type>, RailwayError>;
@@ -54,6 +56,23 @@ function invalid(): RailwayError {
   return new RailwayError({ reason: "invalid" });
 }
 
+function enrich(
+  live: TrainPosition,
+  view: JourneyView,
+  lookups: Lookups,
+): Effect.Effect<LiveJourney> {
+  if (view === "path") {
+    return lookups.path(live).pipe(
+      Effect.orElseSucceed(() => null), // A route failure removes only the overlay.
+      Effect.map((path) => ({ live, path })),
+    );
+  }
+  return lookups.itinerary(live).pipe(
+    Effect.orElseSucceed(() => null), // The live report survives a failed lookup.
+    Effect.map((itinerary) => ({ live, itinerary })),
+  );
+}
+
 export function makeRailwayData(lookup: Lookup, load: LoadTimetable = loadTimetable): RailwayData {
   const queue = new RailwayQueue(lookup);
   const route = makeJourneyCache<typeof Route.Type>(policies.route, () => true);
@@ -64,6 +83,7 @@ export function makeRailwayData(lookup: Lookup, load: LoadTimetable = loadTimeta
 
   function forCaller(caller: "passenger" | "chat"): Lookups {
     const lookups: Lookups = {
+      journey: (live, view) => enrich(live, view, lookups),
       path: (train) => resolvePath(train, load, lookups.route),
       itinerary: (train) => resolveItinerary(train, load, lookups.stops),
       route: (id) =>
@@ -91,4 +111,9 @@ export function makeRailwayData(lookup: Lookup, load: LoadTimetable = loadTimeta
 }
 
 // Server consumers share this instance. A new queue per caller would multiply the budget.
-export const railwayData = { ...makeRailwayData(requestRailway), openFleetStream };
+const service = makeRailwayData(requestRailway);
+export const railwayData = {
+  passenger: { journey: service.passenger.journey },
+  chat: { journey: service.chat.journey },
+  openFleetStream,
+};

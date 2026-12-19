@@ -36,14 +36,20 @@ function clip(line: readonly Coordinate[], anchors: Anchor[]): Promise<RailPath>
   return bridge({ source: "timetable", sections, partial }, anchors, gaps);
 }
 
-export function localPath({ table, key, scheduled }: RailTrip): Promise<RailPath> | undefined {
+function scheduledLine(table: RailTrip["table"], key: string): readonly Coordinate[] | undefined {
   const id = table.shapeIds?.[key];
-  const line = id && table.shapes?.[id];
+  return id ? table.shapes?.[id] : undefined;
+}
+
+export function localPath({ table, key, scheduled }: RailTrip): Promise<RailPath> | undefined {
+  const line = scheduledLine(table, key);
   const stops = scheduled?.detail?.stops;
   const coordinates = table.coordinates;
   if (!line || !stops || !coordinates) return undefined;
   const stations = stops.map((stop) => coordinates[stop.stationCode]);
-  return orientedPath(line, stations);
+  const path = orientedPath(line, stations);
+  if (!scheduled.coverage) return path;
+  return path && path.then((segment) => ({ ...segment, partial: true }));
 }
 
 function orientedPath(

@@ -31,6 +31,7 @@ export const ProviderItinerary = Schema.Struct({
 export const ScheduledItinerary = Schema.Struct({
   ...Stops.fields,
   scheduledFor: Schema.NonEmptyString,
+  coverage: Schema.optionalKey(Schema.Literals(["prefix", "suffix"])),
 });
 
 const UnverifiedRail = Schema.Struct({

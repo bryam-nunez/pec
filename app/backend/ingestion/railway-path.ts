@@ -9,11 +9,12 @@ import { type LoadTimetable, type RailTrip, railTrip } from "./timetable.ts";
 
 function matches(train: TrainPosition, trip: RailTrip, route: RailwayRoute): boolean {
   const codes = route.stops.map((stop) => stop.stationCode);
-  if (codes.length < 2 || codes[0] !== train.originCode || codes.at(-1) !== train.destinationCode)
-    return false;
+  if (codes.length < 2) return false;
   if (train.nextStationCode && !codes.includes(train.nextStationCode)) return false;
+  // A local section already passed the SSE anchor checks. A provider must
+  // match that entire section to supply its missing geometry.
   const expected = trip.scheduled?.detail?.stops;
-  if (!expected) return true;
+  if (!expected) return codes[0] === train.originCode && codes.at(-1) === train.destinationCode;
   return (
     expected.length === codes.length && expected.every((stop, i) => stop.stationCode === codes[i])
   );
@@ -52,9 +53,9 @@ export function resolvePath(
       return fallback(train.id).pipe(
         Effect.flatMap((route) => {
           const path = matches(train, trip, route) ? connectedPath(route) : null;
-          return path
-            ? Effect.promise(() => estimateLinks(path, trip, route))
-            : Effect.succeed(null);
+          if (!path) return Effect.succeed(null);
+          const supported = trip.scheduled?.coverage ? { ...path, partial: true } : path;
+          return Effect.promise(() => estimateLinks(supported, trip, route));
         }),
       );
     }),

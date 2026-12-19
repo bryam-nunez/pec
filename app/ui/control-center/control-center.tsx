@@ -3,7 +3,7 @@ import type { FleetSnapshot } from "@/app/interfaces/fleet";
 import { RailwayMap } from "./railway-map/railway-map";
 import { TrainPanel } from "./train-panel";
 import { selectedTrains, selectGroup, type TrainSelection } from "./train-selection";
-import { useRailPath } from "./use-rail-path";
+import { useRailPath } from "./use-journey";
 
 function fleetLabel(count: number | null): string {
   if (count === null) return "Waiting for fleet data…";
