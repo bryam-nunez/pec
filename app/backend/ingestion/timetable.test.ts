@@ -1,0 +1,140 @@
+import { Effect } from "effect";
+import { expect, test, vi } from "vite-plus/test";
+import type { TrainPosition } from "../../interfaces/fleet";
+import { makeRailwayData } from "./railway-data";
+import type { Lookup } from "./railway-provider";
+import type { LoadTimetable } from "./timetable";
+
+const commuter: TrainPosition = {
+  id: "c-local",
+  type: "commuter",
+  trainCode: "00101",
+  tripId: "local",
+  originCode: "01",
+  destinationCode: "03",
+  nextStationCode: "02",
+  observedAt: "2026-12-18T23:30:00Z",
+  latitude: 40,
+  longitude: -3,
+  delayMinutes: 2,
+  fixSource: "gps",
+};
+
+const timetable = {
+  railOnly: true as const,
+  date: "2026-12-19",
+  stations: { "01": "First", "02": "Middle", "03": "Last" },
+  trips: {
+    "commuter:local": [["01", "02", "03"]],
+    "long_distance:00101": [
+      ["01", "02", "03"],
+      ["03", "02", "01"],
+    ],
+    "long_distance:00102": [
+      ["01", "02", "03"],
+      ["01", "03"],
+    ],
+  },
+};
+
+test("a verified Madrid timetable match skips the provider for both service types", async () => {
+  const request = vi.fn<Lookup>(() => Effect.succeed({ detail: null }));
+  const load = vi.fn<LoadTimetable>(async () => timetable);
+  const { passenger, chat } = makeRailwayData(request, load);
+  const express = {
+    ...commuter,
+    id: "ld-00101",
+    type: "long_distance",
+    tripId: undefined,
+  } as const;
+  const local = await Effect.runPromise(passenger.itinerary(commuter));
+  expect(await Effect.runPromise(chat.itinerary(express))).toEqual(local);
+  expect(local).toMatchObject({
+    scheduledFor: "2026-12-19",
+    detail: {
+      stops: [{ stationName: "First" }, { stationName: "Middle" }, { stationName: "Last" }],
+    },
+  });
+  expect(load).toHaveBeenCalledWith("2026-12-19");
+  expect(request).not.toHaveBeenCalled();
+});
+
+test.each([
+  { destinationCode: "02", nextStationCode: undefined },
+  { nextStationCode: "04" },
+  { type: "long_distance", trainCode: "00102" },
+] as const)("uncertain match falls through to the cached provider for %j", async (change) => {
+  const request = vi.fn<Lookup>(() => Effect.succeed({ detail: null }));
+  const { passenger } = makeRailwayData(request, async () => timetable);
+  const result = await Effect.runPromise(passenger.itinerary({ ...commuter, ...change }));
+  expect(result.detail).toBeNull();
+  expect(request).toHaveBeenCalledWith("stops", "c-local");
+});
+
+test("an unresolved rail trip uses the same provider cache for passenger and chat", async () => {
+  const detail = {
+    trainCode: "00101",
+    originCode: "01",
+    destinationCode: "03",
+    stops: [{ stationCode: "01" }, { stationCode: "03" }],
+  };
+  const request = vi.fn<Lookup>(() => Effect.succeed({ detail }));
+  const { passenger, chat } = makeRailwayData(request, async () => timetable);
+  const uncertain = { ...commuter, originCode: "missing" };
+  expect((await Effect.runPromise(passenger.itinerary(uncertain))).detail).toEqual(detail);
+  expect((await Effect.runPromise(chat.itinerary(uncertain))).detail).toEqual(detail);
+  expect(request).toHaveBeenCalledTimes(1);
+});
+
+test("trim a unique rail segment and recheck when the next stop moves beyond it", async () => {
+  const request = vi.fn<Lookup>(() => Effect.succeed({ detail: null }));
+  const { passenger } = makeRailwayData(request, async () => timetable);
+  const segment = { ...commuter, destinationCode: "02" };
+  const local = await Effect.runPromise(passenger.itinerary(segment));
+  expect(local.detail?.stops.map((stop) => stop.stationCode)).toEqual(["01", "02"]);
+  expect(request).not.toHaveBeenCalled();
+  const next = await Effect.runPromise(passenger.itinerary({ ...segment, nextStationCode: "03" }));
+  expect(next.detail).toBeNull();
+  expect(request).toHaveBeenCalledTimes(1);
+});
+
+test.each([
+  [["01", "01", "02", "03"]],
+  [["01", "02", "02", "03"]],
+  [["02", "01", "03"]],
+  [
+    ["01", "02", "03"],
+    ["01", "02", "04"],
+  ],
+])("ambiguous or reversed segment %j uses the rail fallback", async (...candidates) => {
+  const request = vi.fn<Lookup>(() => Effect.succeed({ detail: null }));
+  const { passenger } = makeRailwayData(request, async () => ({
+    ...timetable,
+    trips: { "commuter:local": candidates },
+  }));
+  await Effect.runPromise(passenger.itinerary({ ...commuter, destinationCode: "02" }));
+  expect(request).toHaveBeenCalledTimes(1);
+});
+
+test("neither missing rail evidence nor an excluded service can reach the provider", async () => {
+  const request = vi.fn<Lookup>(() => Effect.succeed({ detail: null }));
+  const { passenger, chat } = makeRailwayData(request, async () => timetable);
+  const unreadable = makeRailwayData(request, () => Promise.reject(new Error("Missing file")));
+  const blocked = { detail: null, reason: "unverified-rail" };
+  expect(await Effect.runPromise(passenger.itinerary({ ...commuter, tripId: "bus" }))).toEqual(
+    blocked,
+  );
+  expect(
+    await Effect.runPromise(chat.itinerary({ ...commuter, observedAt: "2026-12-19T23:30:00Z" })),
+  ).toEqual(blocked);
+  expect(await Effect.runPromise(unreadable.passenger.itinerary(commuter))).toEqual(blocked);
+  expect(request).not.toHaveBeenCalled();
+});
+
+test("trim a leading section without changing the order of the remaining stops", async () => {
+  const request = vi.fn<Lookup>(() => Effect.succeed({ detail: null }));
+  const { passenger } = makeRailwayData(request, async () => timetable);
+  const result = await Effect.runPromise(passenger.itinerary({ ...commuter, originCode: "02" }));
+  expect(result.detail?.stops.map((stop) => stop.stationCode)).toEqual(["02", "03"]);
+  expect(request).not.toHaveBeenCalled();
+});

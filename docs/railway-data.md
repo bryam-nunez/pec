@@ -6,12 +6,47 @@ Use the [server service](../app/backend/ingestion/railway-data.ts) for route and
 import { railwayData } from "@/app/backend/ingestion/railway-data";
 
 const route = railwayData.passenger.route("ld-03153");
-const itinerary = railwayData.chat.stops("c-1052S75517C2");
+// Pass a validated TrainPosition from the current fleet.
+const itinerary = railwayData.chat.itinerary(train);
 ```
 
 Both methods return Effects. Run them in the consuming server operation. Use the existing singleton so every caller in this process shares the same limits. The server chooses the caller type. An AI tool should never choose its own priority.
 
-## How old is an answer?
+## Resolve scheduled stops locally
+
+Use `itinerary(train)` for passenger and chat journeys. The server reads a daily Renfe index using the observation date in Europe/Madrid. The first request loads it into memory. Subsequent requests reuse that parse until the file changes or the date switches.
+
+- Commuter trains require an exact GTFS `tripId`. Other services use the displayed train code including leading zeros against GTFS `trip_short_name`.
+- The index admits GTFS rail routes (type 2) and excludes trips sharing a vehicle block with a non-rail service on the same day. This conservative rule can exclude a rail-only portion of a mixed block. The resolver never joins legs.
+- Prefer a single trip matching both endpoints exactly. Otherwise trim only when there is one candidate, each endpoint occurs once in travel order and the reported next stop occurs exactly once inside the retained section. Trimming requires a next stop. For exact matches the next stop is checked when available.
+- For example, 18014 starts at Irun in the schedule. The report starts at San Sebastián, so the first three stops can be skipped. For 15914 the next stop is Cerbère, beyond the reported destination of Portbou. The resolver declines to trim.
+- A match returns `scheduledFor` and ordered station names and codes. The panel labels these as scheduled. Live delays and next stops still come from the fleet. Timetable data cannot confirm actual arrivals or track geometry.
+- Only a known rail service with uncertain stops can use the provider cache and queue. Unknown services, missing identifiers and missing, outdated or unreadable indexes return `unverified-rail` with no stops. The provider alone cannot verify the mode of every leg. The fleet report remains visible. This rule applies to itinerary details, not to which markers the fleet displays.
+- The resolver uses the observation day and does not infer previous-day overnight services. Rebuild indexes generated before rail filtering was introduced. They lack the required `railOnly` marker.
+
+### Prepare a local timetable
+
+Download the Renfe [commuter](https://data.renfe.com/es/dataset/horarios-cercanias) and [other services](https://data.renfe.com/dataset/horarios-de-alta-velocidad-larga-distancia-y-media-distancia) GTFS ZIPs. Data by Renfe under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The importer filters service dates and exceptions and orders stops numerically. It skips trips with incomplete or ambiguous stop records.
+
+Run from the repository root with Python 3.11+ and system time zone data. The server itself only reads the resulting files.
+
+```sh
+python3 scripts/timetables.py /path/to/commuter.zip /path/to/other.zip
+python3 -B scripts/test_timetables.py
+```
+
+By default the importer prepares seven days starting today in Madrid. Refresh manually with new archives before coverage expires or when schedules change. Each file in the Git-ignored `timetables/` directory is replaced atomically. Use the same directory in deployment. Old files remain until removed.
+
+To reproduce the [study](passenger-journeys.md) on the original checkout, use the saved inputs.
+
+```sh
+study=recordings/journey-study-20261219
+python3 scripts/timetables.py "$study/renfe.zip" "$study/ld.zip" --start 2026-12-19 --days 1
+```
+
+The 345-report check resolved 296 exact rail trips and 23 trimmed sections locally. Another 17 went to a simulated provider. Six bus trips and three mixed journeys were withheld. That gives 319 local answers out of 336 eligible reports (94.9%) for this snapshot. Each report was requested once with a cold provider cache.
+
+## How old is a provider answer?
 
 Passenger and chat share two in-memory [caches](../app/backend/ingestion/railway-cache.ts). Each result includes `ageMs` since the last successful fetch and `stale`. When stale, show the age and explain that the refresh failed. The age describes our copy, not when the provider observed the train.
 

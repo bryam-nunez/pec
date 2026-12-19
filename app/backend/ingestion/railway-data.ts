@@ -1,8 +1,10 @@
 import { Effect, Schema } from "effect";
-import { Station, Stops } from "../../interfaces/itinerary.ts";
+import type { TrainPosition } from "../../interfaces/fleet.ts";
+import { type Itinerary, Station, Stops } from "../../interfaces/itinerary.ts";
 import { type Journey, makeJourneyCache, policies } from "./railway-cache.ts";
 import { type Lookup, openFleetStream, RailwayError, requestRailway } from "./railway-provider.ts";
 import { RailwayQueue } from "./railway-queue.ts";
+import { type LoadTimetable, loadTimetable, resolveItinerary } from "./timetable.ts";
 
 const Route = Schema.Struct({
   trainId: Schema.NonEmptyString,
@@ -26,6 +28,7 @@ const Route = Schema.Struct({
 );
 
 type Lookups = {
+  itinerary: (train: TrainPosition) => Effect.Effect<Itinerary, RailwayError>;
   route: (id: string) => Effect.Effect<Journey<typeof Route.Type>, RailwayError>;
   stops: (id: string) => Effect.Effect<Journey<typeof Stops.Type>, RailwayError>;
 };
@@ -39,7 +42,7 @@ function invalid(): RailwayError {
   return new RailwayError({ reason: "invalid" });
 }
 
-export function makeRailwayData(lookup: Lookup): RailwayData {
+export function makeRailwayData(lookup: Lookup, load: LoadTimetable = loadTimetable): RailwayData {
   const queue = new RailwayQueue(lookup);
   const route = makeJourneyCache<typeof Route.Type>(policies.route, () => true);
   const stops = makeJourneyCache<typeof Stops.Type>(
@@ -48,7 +51,8 @@ export function makeRailwayData(lookup: Lookup): RailwayData {
   );
 
   function forCaller(caller: "passenger" | "chat"): Lookups {
-    return {
+    const lookups: Lookups = {
+      itinerary: (train) => resolveItinerary(train, load, lookups.stops),
       route: (id) =>
         route(
           id,
@@ -67,6 +71,7 @@ export function makeRailwayData(lookup: Lookup): RailwayData {
           ),
         ),
     };
+    return lookups;
   }
 
   return { passenger: forCaller("passenger"), chat: forCaller("chat") };

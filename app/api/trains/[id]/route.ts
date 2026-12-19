@@ -14,7 +14,7 @@ export async function GET(
   const train = snapshot?.trains.find((item) => item.id === id);
   if (!train) return new Response(null, { status: 404, headers });
 
-  const result = await Effect.runPromise(Effect.result(railwayData.passenger.stops(id)), {
+  const result = await Effect.runPromise(Effect.result(railwayData.passenger.itinerary(train)), {
     signal: request.signal,
   });
   if (result._tag === "Failure") {

@@ -39,3 +39,27 @@ test("warns when the reported stops end before the destination even if the heade
   expect(page).toContain("only part of the journey");
   expect(page).toContain("91 seconds old");
 });
+
+test("labels local stops as scheduled and includes their service date", () => {
+  const train = exampleFleet(1).trains[0];
+  const detail = {
+    trainCode: train.trainCode,
+    originCode: "01",
+    destinationCode: "03",
+    stops: [{ stationCode: "01" }, { stationCode: "03" }],
+  };
+  const page = renderToStaticMarkup(
+    <JourneyStops train={train} state={{ scheduledFor: "2026-12-19", detail }} />,
+  );
+  expect(page).toContain("Scheduled stops · Renfe · 2026-12-19");
+  expect(page).not.toContain("Refresh failed");
+});
+
+test("no stop list is shown without a verified rail service", () => {
+  const train = exampleFleet(1).trains[0];
+  const page = renderToStaticMarkup(
+    <JourneyStops train={train} state={{ detail: null, reason: "unverified-rail" }} />,
+  );
+  expect(page).toContain("No verified train-only itinerary available");
+  expect(page).not.toContain("<ol");
+});

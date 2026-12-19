@@ -22,10 +22,21 @@ export const Stops = Schema.Struct({
   ),
 });
 
-export const Itinerary = Schema.Struct({
+export const ProviderItinerary = Schema.Struct({
   ...Stops.fields,
   ageMs: Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)),
   stale: Schema.Boolean,
 });
 
+export const ScheduledItinerary = Schema.Struct({
+  ...Stops.fields,
+  scheduledFor: Schema.NonEmptyString,
+});
+
+const UnverifiedRail = Schema.Struct({
+  detail: Schema.Null,
+  reason: Schema.Literal("unverified-rail"),
+});
+
+export const Itinerary = Schema.Union([ProviderItinerary, ScheduledItinerary, UnverifiedRail]);
 export type Itinerary = typeof Itinerary.Type;

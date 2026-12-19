@@ -22,17 +22,21 @@ test("only current trains reach passenger lookups and mismatched responses stay 
   Effect.runSync(currentFleet.publish({ updatedAt, trains: [train] }));
   const detail = { trainCode: "75517", originCode: "70200", destinationCode: "10203", stops: [] };
   const reply = { detail, stale: true, ageMs: 70_000 };
-  const stops = vi.spyOn(railwayData.passenger, "stops").mockReturnValue(Effect.succeed(reply));
+  const itinerary = vi
+    .spyOn(railwayData.passenger, "itinerary")
+    .mockReturnValue(Effect.succeed(reply));
   try {
     expect((await load("absent")).status).toBe(404);
-    expect(stops).not.toHaveBeenCalled();
+    expect(itinerary).not.toHaveBeenCalled();
     const response = await load(train.id);
-    expect(stops).toHaveBeenCalledWith(train.id);
+    expect(itinerary).toHaveBeenCalledWith(train);
     expect(response.headers.get("cache-control")).toBe("no-store");
     expect(await response.json()).toEqual(reply);
-    stops.mockReturnValue(Effect.succeed({ ...reply, detail: { ...detail, trainCode: "12345" } }));
+    itinerary.mockReturnValue(
+      Effect.succeed({ ...reply, detail: { ...detail, trainCode: "12345" } }),
+    );
     expect((await load(train.id)).status).toBe(502);
   } finally {
-    stops.mockRestore();
+    itinerary.mockRestore();
   }
 });

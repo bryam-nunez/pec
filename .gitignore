@@ -28,3 +28,6 @@ next-env.d.ts
 
 # Local fleet recordings
 /recordings/
+
+# Generated Renfe timetable indexes
+/timetables/

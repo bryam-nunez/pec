@@ -46,6 +46,24 @@ function matchesJourney(train: TrainPosition, detail: Detail): boolean {
   );
 }
 
+function StopSource({ itinerary }: { itinerary: Itinerary }): JSX.Element | null {
+  if ("scheduledFor" in itinerary) {
+    return (
+      <p className="mb-3 text-muted-foreground">
+        Scheduled stops · Renfe · {itinerary.scheduledFor}
+      </p>
+    );
+  }
+  if ("stale" in itinerary && itinerary.stale) {
+    return (
+      <p className="mb-3 text-amber-800" role="status">
+        Refresh failed · Stops were {Math.floor(itinerary.ageMs / 1000)} seconds old when loaded.
+      </p>
+    );
+  }
+  return null;
+}
+
 export function JourneyStops({
   train,
   state,
@@ -54,20 +72,24 @@ export function JourneyStops({
   state: State;
 }): JSX.Element {
   if (state === "loading") return <p role="status">Loading stops…</p>;
-  if (state === "unavailable" || !state.detail?.stops.length) {
+  if (state === "unavailable") return <p role="status">Stops unavailable</p>;
+  if ("reason" in state) {
+    return <p role="status">No verified train-only itinerary available.</p>;
+  }
+  if (!state.detail?.stops.length) {
     return <p role="status">Stops unavailable</p>;
   }
+  const scheduled = "scheduledFor" in state;
   return (
     <>
-      {state.stale && (
-        <p className="mb-3 text-amber-800" role="status">
-          Refresh failed · Stops were {Math.floor(state.ageMs / 1000)} seconds old when loaded.
-        </p>
-      )}
+      <StopSource itinerary={state} />
       {!matchesJourney(train, state.detail) && (
         <p className="mb-3 text-amber-800">These stops may cover only part of the journey.</p>
       )}
-      <ol aria-label="Reported stops" className="ml-1 border-l border-muted-foreground/40">
+      <ol
+        aria-label={scheduled ? "Scheduled stops" : "Reported stops"}
+        className="ml-1 border-l border-muted-foreground/40"
+      >
         {state.detail.stops.map((stop, index) => (
           <li key={stop.stationCode + "-" + index} className="relative py-2 pl-4">
             <span

@@ -40,6 +40,19 @@ function TrainRows({ trains, selection, onSelect }: PanelProps): JSX.Element {
   );
 }
 
+// Replace the request and its displayed result when the reported journey advances.
+function journeyKey(train: TrainPosition): string {
+  return JSON.stringify([
+    train.id,
+    train.type,
+    train.trainCode,
+    train.tripId,
+    train.originCode,
+    train.destinationCode,
+    train.nextStationCode,
+  ]);
+}
+
 function useDismiss(onSelect: PanelProps["onSelect"]): void {
   useEffect(() => {
     function dismiss(event: KeyboardEvent): void {
@@ -85,7 +98,7 @@ export function TrainPanel(props: PanelProps): JSX.Element {
         </Button>
       </div>
       {active ? (
-        <TrainJourney key={active.id} train={active} />
+        <TrainJourney key={journeyKey(active)} train={active} />
       ) : (
         <>
           <div className="flex justify-between border-b bg-muted/50 px-5 py-2 text-xs text-muted-foreground">
