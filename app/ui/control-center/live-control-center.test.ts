@@ -1,4 +1,5 @@
 import { expect, test, vi } from "vite-plus/test";
+import { exampleFleet } from "./example-fleet";
 import { subscribeToFleet } from "./live-control-center";
 
 function mockSource() {
@@ -37,4 +38,27 @@ test("keeps the subscription through errors and closes it on cleanup", ({ onTest
   expect(source.close).not.toHaveBeenCalled();
   cleanup();
   expect(source.close).toHaveBeenCalledOnce();
+});
+
+test("delivers changed positions even when the fleet count stays the same", ({
+  onTestFinished,
+}) => {
+  const { source } = mockSource();
+  const receive = vi.fn<Parameters<typeof subscribeToFleet>[0]>();
+  const cleanup = subscribeToFleet(receive, vi.fn<(message: string) => void>());
+  onTestFinished(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+  });
+
+  const first = exampleFleet(1);
+  const moved = {
+    ...first,
+    trains: first.trains.map((train) => ({ ...train, longitude: -4.59103 })),
+  };
+  source.onmessage({ data: JSON.stringify(first) });
+  source.onmessage({ data: JSON.stringify(moved) });
+
+  expect(receive).toHaveBeenNthCalledWith(1, first);
+  expect(receive).toHaveBeenNthCalledWith(2, moved);
 });

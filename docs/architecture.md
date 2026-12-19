@@ -8,7 +8,9 @@ One server process shares the latest validated snapshot in memory. Invalid input
 
 The [fleet endpoint](../app/api/fleet/route.ts) serves `GET /api/fleet` as Server-Sent Events. Each connection immediately receives the current value and then each new snapshot as JSON. The first message after connecting or reconnecting is `null` if the server is waiting for data. A snapshot with `trains: []` reports zero trains. Clients receive no earlier history. Disconnecting ends only that client's subscription.
 
-The [live control center](../app/ui/control-center/live-control-center.tsx) starts with the server-rendered count and opens one EventSource per mounted workspace. It validates messages against the shared fleet schema and keeps only the count for the footer. While the browser retries, the last count stays visible with “Reconnecting…”. A stopped connection shows “Disconnected”. Invalid messages preserve the count with a warning. Only a valid message clears the warning, including `null` after a restart. Leaving the workspace closes the connection.
+The [live control center](../app/ui/control-center/live-control-center.tsx) starts with the complete snapshot from the server and opens one EventSource per mounted workspace. Each valid message replaces the snapshot in React state. The footer derives the count from `fleet.trains.length` on each render. If a train moves while the count stays at 102, the workspace still gets the new position. The map currently shows the rail network only.
+
+While the browser retries, the last fleet stays available and the footer shows “Reconnecting…”. A stopped connection shows “Disconnected”. Invalid messages preserve the fleet with a warning. Only a valid message clears the warning. A `null` message clears the fleet and restores the waiting state. Leaving the workspace closes the connection.
 
 ## Where does a change belong?
 

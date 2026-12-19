@@ -1,3 +1,4 @@
+import type { FleetSnapshot } from "@/app/interfaces/fleet";
 import { RailwayMap } from "./railway-map";
 
 function fleetLabel(count: number | null) {
@@ -6,12 +7,13 @@ function fleetLabel(count: number | null) {
 }
 
 export function ControlCenter({
-  trainCount,
+  fleet,
   warning,
 }: {
-  trainCount: number | null;
+  fleet: FleetSnapshot | null;
   warning?: string;
 }) {
+  const label = fleetLabel(fleet?.trains.length ?? null);
   return (
     <div className="grid min-h-dvh grid-rows-[auto_minmax(18rem,1fr)_auto_auto] bg-background text-foreground md:grid-cols-[minmax(0,1fr)_clamp(18rem,28vw,26rem)] md:grid-rows-[auto_1fr_auto]">
       <header className="flex items-center gap-3 border-b px-4 py-4 sm:px-6">
@@ -34,7 +36,7 @@ export function ControlCenter({
             }
             aria-hidden="true"
           />
-          {warning ? `${fleetLabel(trainCount)} · ${warning}` : fleetLabel(trainCount)}
+          {warning ? `${label} · ${warning}` : label}
         </span>
       </footer>
     </div>

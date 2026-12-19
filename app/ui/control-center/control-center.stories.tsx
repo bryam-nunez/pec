@@ -1,11 +1,12 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect } from "storybook/test";
 import { ControlCenter } from "./control-center";
+import { exampleFleet } from "./example-fleet";
 
 const meta = {
   title: "Control Center/Workspace",
   component: ControlCenter,
-  args: { trainCount: null },
+  args: { fleet: null },
 } satisfies Meta<typeof ControlCenter>;
 
 export default meta;
@@ -44,7 +45,7 @@ export const Phone: Story = {
 };
 
 export const EmptyFleet: Story = {
-  args: { trainCount: 0 },
+  args: { fleet: exampleFleet(0) },
   play: async ({ canvas }) => {
     await expect(canvas.getByRole("contentinfo")).toHaveTextContent("0 trains");
     await expect(canvas.getByRole("main", { name: "Railway map" })).toBeVisible();
@@ -52,7 +53,7 @@ export const EmptyFleet: Story = {
 };
 
 export const Reconnecting: Story = {
-  args: { trainCount: 102, warning: "Reconnecting…" },
+  args: { fleet: exampleFleet(102), warning: "Reconnecting…" },
   play: async ({ canvas }) => {
     await expect(canvas.getByRole("contentinfo")).toHaveTextContent("102 trains · Reconnecting…");
   },

@@ -6,5 +6,5 @@ export const dynamic = "force-dynamic";
 
 export default function Home() {
   const snapshot = Effect.runSync(currentFleet.current);
-  return <LiveControlCenter initialCount={snapshot?.trains.length ?? null} />;
+  return <LiveControlCenter initialFleet={snapshot} />;
 }

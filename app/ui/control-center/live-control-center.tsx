@@ -26,18 +26,18 @@ export function subscribeToFleet(
   return () => source.close();
 }
 
-export function LiveControlCenter({ initialCount }: { initialCount: number | null }) {
-  const [trainCount, setTrainCount] = useState(initialCount);
+export function LiveControlCenter({ initialFleet }: { initialFleet: FleetSnapshot | null }) {
+  const [fleet, setFleet] = useState(initialFleet);
   const [warning, setWarning] = useState<string>();
 
   useEffect(
     () =>
       subscribeToFleet((snapshot) => {
-        setTrainCount(snapshot?.trains.length ?? null);
+        setFleet(snapshot);
         setWarning(undefined);
       }, setWarning),
     [],
   );
 
-  return <ControlCenter trainCount={trainCount} warning={warning} />;
+  return <ControlCenter fleet={fleet} warning={warning} />;
 }
