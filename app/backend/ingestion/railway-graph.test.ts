@@ -38,3 +38,12 @@ test("two parallel tracks equally close to both endpoints remain ambiguous", () 
   const connect = railwayGraph([upper, parallel]);
   expect(connect([1, 41.0002], [1.02, 41.0002], [])).toBeUndefined();
 });
+
+test("matches multiple scheduled stops inside one graph edge only in travel order", () => {
+  const connect = railwayGraph([[start, end]]);
+  const first: Coordinate = [1.006, 41];
+  const last: Coordinate = [1.014, 41];
+  expect(connect(start, end, [first, last])).toEqual([start, end]);
+  expect(connect(start, end, [last, first])).toBeUndefined();
+  expect(connect(start, end, [[1.01, 41.01]])).toBeUndefined();
+});

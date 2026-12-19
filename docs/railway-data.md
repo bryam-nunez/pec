@@ -96,9 +96,9 @@ The [provider adapter](../app/backend/ingestion/railway-provider.ts) also opens 
 
 Rebuild the daily indexes with the command above to include commuter shapes. Older indexes still resolve stops. The [path resolver](../app/backend/ingestion/railway-path.ts) applies the same rail-only eligibility check as the itinerary before either lookup.
 
-1. Match each scheduled stop to its nearest shape vertex within 250 m. Require strictly ordered vertices in either direction, clip to the journey and reject jumps over 1 km. These thresholds are conservative filters. The result describes a scheduled route, not a GPS trace.
-2. If that fails, request geometry through the shared cache and queue. Check endpoints, the reported next stop when present and the entire scheduled stop sequence when available. Draw only the supplied rail sections, each from its start index up to but excluding its end index.
-3. Full coverage means one section spans the returned line. Separate sections or missing ends mean partial coverage. Without a trusted section the map stays clear. The stop list loads independently.
+1. [Project each scheduled stop](../app/backend/ingestion/railway-alignment.ts) onto the nearest point along a shape segment within 250 m. Positions must advance strictly in travel order, including when several stations share one segment. Try both orientations and clip at the projected endpoints. The [timetable path](../app/backend/ingestion/timetable-path.ts) splits at original edges longer than 1 km before drawing solid sections. Clipping a long jump never makes it reliable.
+2. Use a partial scheduled route locally when at least one usable section remains. If the stops cannot be aligned or no usable section remains, request geometry through the shared cache and queue. Check endpoints, the reported next stop when present and the entire scheduled stop sequence when available. Draw only the supplied rail sections, each from its start index up to but excluding its end index.
+3. Full coverage means one section spans the journey. Separate sections or missing ends mean partial coverage. Without a trusted section the map stays clear. The stop list loads independently.
 
 In the December 19, 2026 capture, Madrid–Barcelona (03153) has one continuous section. Murcia–Valladolid (05817) has five. The map bridges the four internal gaps with dashed straight lines. They indicate estimated connections, not the actual track or a transfer. Missing ends remain blank.
 
@@ -106,10 +106,16 @@ In the December 19, 2026 capture, Madrid–Barcelona (03153) has one continuous 
 
 The [link resolver](../app/backend/ingestion/railway-links.ts) looks for a railway curve only between known sections of a verified rail journey. Rebuild the daily indexes to include station coordinates from both GTFS feeds. The server reads `maps/railways.geojson` once on demand. Restart it after replacing or restoring the file. No extra provider requests are needed.
 
-1. Match the scheduled stops to the provider geometry in strict order, within 250 m of each stop. A missing schedule, missing coordinates or conflicting order keeps the straight estimates.
-2. Snap each gap endpoint to the nearest overview vertex within 80 m. Consider ties within 1 m and neighbouring dead ends within 20 m of a snapped dead end. This handles a small split at a station without joining unrelated lines throughout the network.
+1. Match scheduled stops to timetable or provider line segments in strict order within 250 m. Consecutive sparse edges form one gap. Each scheduled stop inside the gap constrains the reconstruction. A missing schedule, missing coordinates or conflicting order keeps the straight estimates.
+2. Snap each gap endpoint to the nearest overview vertex within 80 m. The graph groups vertices into latitude bands of 0.001° to limit each lookup to nearby tracks. Consider ties within 1 m and neighbouring dead ends within 20 m of a snapped dead end. This handles a small split at a station without joining unrelated lines throughout the network.
 3. The [graph search](../app/backend/ingestion/railway-graph.ts) follows shared vertices in either direction without revisiting a vertex. The candidate must pass the gap’s scheduled stops in order within 250 m. Reject paths longer than 2.5 times the straight distance or 50 km, whichever is shorter. Stop at a second match. Exhausting 10,000 visits or exceeding 512 vertices also leaves the gap unresolved.
 
 These are conservative heuristics on a simplified map. A unique candidate remains an estimate. The API keeps it in `links[i]` between `sections[i]` and `sections[i + 1]`. A null entry or missing links keeps the straight dashed line. Missing ends remain blank.
 
 On December 19, 2026 the separately checked Manresa–Lleida service 15627 yielded a 59-point dashed link between Seguers and Calaf, about 9.9 km along the railway versus 5.3 km directly. None of the 18 gaps across eight partial routes in the earlier local study passed all checks. This small sample does not establish network-wide coverage.
+
+### Zaragoza–Casetas example
+
+On December 19, 2026 all 20 scheduled Zaragoza-Miraflores to Casetas trips used shape `70_C1_INV`. Utebo was about 495 m from the nearest vertex and 8 m from the line. Two consecutive jumps exceeded 1 km. Both usable sections now remain solid. The graph could not establish a unique railway connection, so one straight dashed line bridges the gap. The panel reports partial coverage and lists all six stops.
+
+Across 231 commuter reports in the December 19 study, 31 resolved to complete local paths and 158 to partial local paths. The previous vertex check accepted 30 complete paths. Of the 158 partial paths, 85 had at least one graph estimate. These counts measure local resolution. A provider might have returned a more complete route for some of the remaining gaps.

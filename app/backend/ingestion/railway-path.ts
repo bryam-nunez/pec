@@ -2,32 +2,10 @@ import { Effect } from "effect";
 import type { TrainPosition } from "../../interfaces/fleet.ts";
 import type { Coordinate, RailPath } from "../../interfaces/rail-path.ts";
 import type { RailwayRoute } from "./railway-data.ts";
-import { distance } from "./railway-graph.ts";
-import { estimateLinks, nearest } from "./railway-links.ts";
+import { localPath } from "./timetable-path.ts";
+import { estimateLinks } from "./railway-links.ts";
 import type { RailwayError } from "./railway-provider.ts";
 import { type LoadTimetable, type RailTrip, railTrip } from "./timetable.ts";
-
-function localPath({ table, key, scheduled }: RailTrip): RailPath | undefined {
-  const id = table.shapeIds?.[key];
-  const line = id && table.shapes?.[id];
-  const stops = scheduled?.detail?.stops;
-  if (!line || !stops || stops.length < 2) return undefined;
-  const order = stops.map((stop) => nearest(line, table.coordinates?.[stop.stationCode]));
-  return clipShape(line, order);
-}
-
-function clipShape(line: readonly Coordinate[], order: number[]): RailPath | undefined {
-  const first = order[0];
-  const last = order[order.length - 1];
-  const direction = Math.sign(last - first);
-  if (order.some((at, i) => at < 0 || (i > 0 && (at - order[i - 1]) * direction <= 0)))
-    return undefined;
-  const section = line.slice(Math.min(first, last), Math.max(first, last) + 1);
-  // Reject sparse lines instead of drawing a long straight shortcut.
-  if (section.some((point, i) => i > 0 && distance(section[i - 1], point) > 1000)) return undefined;
-  if (direction < 0) section.reverse();
-  return { source: "timetable", sections: [section], partial: false };
-}
 
 function matches(train: TrainPosition, trip: RailTrip, route: RailwayRoute): boolean {
   const codes = route.stops.map((stop) => stop.stationCode);
@@ -70,7 +48,7 @@ export function resolvePath(
     Effect.flatMap((trip) => {
       if (!trip) return Effect.succeed(null);
       const local = localPath(trip);
-      if (local) return Effect.succeed(local);
+      if (local) return Effect.promise(() => local);
       return fallback(train.id).pipe(
         Effect.flatMap((route) => {
           const path = matches(train, trip, route) ? connectedPath(route) : null;

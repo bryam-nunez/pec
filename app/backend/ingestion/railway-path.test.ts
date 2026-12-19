@@ -110,3 +110,81 @@ test("a reversed local shape clips to the stations and an excluded train makes n
   expect(await Effect.runPromise(passenger.path({ ...train, tripId: "bus" }))).toBeNull();
   expect(lookup).not.toHaveBeenCalled();
 });
+
+test("keeps the two dense runs around consecutive sparse edges and clips the ends", async () => {
+  const lookup = vi.fn<Lookup>(() => Effect.succeed(null));
+  const { passenger } = makeRailwayData(lookup, async () => ({
+    ...table,
+    shapeIds: { "commuter:local": "line" },
+    shapes: {
+      line: [
+        [1.044, 41],
+        [1.04, 41],
+        [1.02, 41],
+        [1, 41],
+        [0.996, 41],
+      ],
+    },
+    coordinates: { A: [0.998, 41], B: [1.03, 41.0001], C: [1.042, 41] },
+  }));
+  const path = await Effect.runPromise(passenger.path(train));
+  expect(path).toMatchObject({
+    source: "timetable",
+    partial: true,
+    sections: [
+      [
+        [0.998, 41],
+        [1, 41],
+      ],
+      [
+        [1.04, 41],
+        [1.042, 41],
+      ],
+    ],
+  });
+  expect(lookup).not.toHaveBeenCalled();
+});
+
+test("keeps a sparse leading edge blank even when clipping leaves less than a kilometre", async () => {
+  const lookup = vi.fn<Lookup>(() => Effect.succeed(null));
+  const { passenger } = makeRailwayData(lookup, async () => ({
+    ...table,
+    shapeIds: { "commuter:local": "line" },
+    shapes: {
+      line: [
+        [1, 41],
+        [1.02, 41],
+        [1.025, 41],
+      ],
+    },
+    coordinates: { A: [1.019, 41], B: [1.02, 41], C: [1.025, 41] },
+  }));
+  expect(await Effect.runPromise(passenger.path(train))).toEqual({
+    source: "timetable",
+    partial: true,
+    sections: [
+      [
+        [1.02, 41],
+        [1.025, 41],
+      ],
+    ],
+  });
+  expect(lookup).not.toHaveBeenCalled();
+});
+
+test("uses the provider when the timetable contains no usable edge", async () => {
+  const lookup = vi.fn<Lookup>(() => Effect.succeed({ ...route, railSections: [[0, 5]] }));
+  const { passenger } = makeRailwayData(lookup, async () => ({
+    ...table,
+    shapeIds: { "commuter:local": "line" },
+    shapes: {
+      line: [
+        [1, 41],
+        [1.04, 41],
+      ],
+    },
+    coordinates: { A: [1, 41], B: [1.02, 41], C: [1.04, 41] },
+  }));
+  expect((await Effect.runPromise(passenger.path(train)))?.source).toBe("provider");
+  expect(lookup).toHaveBeenCalledTimes(1);
+});
