@@ -70,7 +70,12 @@ export class Overview {
   }
 }
 
-function readTracks(data: ArrayBuffer, location: Omit<Tile, "extent">, overview: Overview): void {
+function readTracks(
+  data: ArrayBuffer,
+  location: Omit<Tile, "extent">,
+  overview: Overview,
+  track: "rail" | "narrow_gauge",
+): void {
   const layers = new VectorTile(new Pbf(new Uint8Array(data))).layers;
   if (!Object.hasOwn(layers, "roads")) return;
   const { roads } = layers;
@@ -81,7 +86,7 @@ function readTracks(data: ArrayBuffer, location: Omit<Tile, "extent">, overview:
     if (
       feature.type !== 2 ||
       kind !== "rail" ||
-      kind_detail !== (location.zoom === 14 ? "narrow_gauge" : "rail") ||
+      kind_detail !== track ||
       Object.hasOwn(feature.properties, "service")
     )
       continue;
@@ -94,7 +99,7 @@ function readTracks(data: ArrayBuffer, location: Omit<Tile, "extent">, overview:
   }
 }
 
-async function generate(archive: string, output: string, zoom: 11 | 13 | 14): Promise<void> {
+async function generate(archive: string, output: string, zoom: 11 | 13 | 14): Promise<Point[][]> {
   const file = new File([await openAsBlob(archive)], archive);
   const source = new PMTiles(new FileSource(file));
   const overview = new Overview();
@@ -105,22 +110,57 @@ async function generate(archive: string, output: string, zoom: 11 | 13 | 14): Pr
   for (let x = west; x < east; x++) {
     for (let y = north; y < south; y++) {
       const tile = await source.getZxy(zoom, x, y);
-      if (tile) readTracks(tile.data, { x, y, zoom }, overview);
+      if (tile)
+        readTracks(tile.data, { x, y, zoom }, overview, zoom === 14 ? "narrow_gauge" : "rail");
     }
   }
-  const coordinates = overview.lines;
-  if (!coordinates.length) throw new Error(`No zoom ${zoom} railway lines found in ${archive}`);
+  await saveLines(overview.lines, output, zoom);
+  return overview.lines;
+}
+
+async function saveLines(coordinates: Point[][], output: string, zoom: number): Promise<void> {
+  if (!coordinates.length) throw new Error(`No zoom ${zoom} railway lines found`);
   const json = JSON.stringify({ type: "MultiLineString", coordinates });
   await writeFile(output + ".tmp", json);
   await rename(output + ".tmp", output);
   console.log(`Wrote ${coordinates.length} railway lines to ${output} (${json.length} bytes)`);
 }
 
+// Zoom 13 already clips each track to its tile. Read its child tiles and
+// one neighbouring tile on every side to retain connections at boundaries.
+export function fineTiles(lines: Point[][]): number[] {
+  const tiles = new Set<number>();
+  for (const [lon, lat] of lines.flat()) {
+    const x = Math.floor(((180 + lon) / 360) * 8192) * 2;
+    const y = Math.floor((1 - Math.asinh(Math.tan((lat * Math.PI) / 180)) / Math.PI) * 4096) * 2;
+    for (let i = x - 1; i <= x + 2; i++)
+      for (let j = y - 1; j <= y + 2; j++) tiles.add(i * 16384 + j);
+  }
+  return [...tiles].sort((a, b) => a - b);
+}
+
+async function generateFine(archive: string, lines: Point[][], output: string): Promise<void> {
+  const file = new File([await openAsBlob(archive)], archive);
+  const source = new PMTiles(new FileSource(file));
+  const fine = new Overview();
+  for (const key of fineTiles(lines)) {
+    const x = Math.floor(key / 16384);
+    const y = key % 16384;
+    const tile = await source.getZxy(14, x, y);
+    if (tile) readTracks(tile.data, { x, y, zoom: 14 }, fine, "rail");
+  }
+  await saveLines(fine.lines, output, 14);
+}
+
 if (import.meta.main) {
   const archive = process.argv[2] ?? "maps/spain.pmtiles";
   await generate(archive, process.argv[3] ?? "maps/railways.geojson", 11);
   const detail = process.argv[4] ?? (process.argv[3] ? undefined : "maps/railways-detail.geojson");
-  if (detail) await generate(archive, detail, 13);
+  const fine = process.argv[6] ?? (process.argv[3] ? undefined : "maps/railways-fine.geojson");
+  if (detail) {
+    const lines = await generate(archive, detail, 13);
+    if (fine) await generateFine(archive, lines, fine);
+  }
   const narrow = process.argv[5] ?? (process.argv[3] ? undefined : "maps/railways-narrow.geojson");
   if (narrow) await generate(archive, narrow, 14);
 }

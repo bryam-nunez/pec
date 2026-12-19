@@ -115,7 +115,7 @@ test.each(["ambiguous", "exhausted"] as const)(
       return { connect: (): typeof reason => reason, nearTrack: (): boolean => true };
     });
     expect(result).toBe(path);
-    expect(layers).toEqual(reason === "exhausted" ? ["overview"] : ["overview", "detail"]);
+    expect(layers).toEqual(reason === "exhausted" ? ["overview"] : ["overview", "detail", "fine"]);
   },
 );
 
@@ -249,4 +249,52 @@ test("the complete provider stop sequence must occur together on a rail trip", a
   expect((await match(["X", "A", "B", "C", "Y"])).links).toEqual([[start, stop, end]]);
   expect(await match(["A", "B", "X", "C"])).toBe(path);
   expect(await match(["A", "C", "B"])).toBe(path);
+});
+
+test("another long-distance train can confirm only a complete identical route for map estimates", async () => {
+  const key = "long_distance:08575";
+  const match = async (other: string[], service = key): Promise<RailPath> => {
+    const trips = { [service]: [["D", "E"]], "long_distance:17505": [other] };
+    const reported = { key: service, scheduled: undefined, table: { ...trip.table, trips } };
+    return estimateLinks(path, reported, route, load);
+  };
+  expect((await match(["A", "B", "C"])).links).toEqual([[start, stop, end]]);
+  expect(await match(["A", "B", "C", "D"])).toBe(path);
+  expect(await match(["A", "C", "B"])).toBe(path);
+  expect(await match(["A", "B", "C"], "commuter:1")).toBe(path);
+});
+
+test("use the approach before a short retraced provider tail without moving the supplied track", async () => {
+  const approach = [[0.996, 41], [1.001, 41], [1.0005, 41], start] as const;
+  const departure = [end, [1.019, 41], [1.024, 41]] as const;
+  const retraced = { ...path, sections: [approach, departure] };
+  const gap = [{ from: 3, to: 5 }];
+  const straight = async (): Promise<RailwayGraph> => railwayGraph([[start, end]]);
+  const result = await bridge(retraced, [], gap, straight);
+  expect(result.links).toEqual([[start, end]]);
+  expect(result.sections).toBe(retraced.sections);
+  for (const previous of [
+    [[1.002, 41], [1.001, 41], start],
+    [[0.996, 41], [1.001, 41.0003], start],
+    [[0.996, 41], [1.006, 41], start],
+  ] as const) {
+    const unsupported = { ...path, sections: [previous, departure] };
+    expect(await bridge(unsupported, [], gap, straight)).toBe(unsupported);
+  }
+  const scheduled = { ...retraced, source: "timetable" } as const;
+  expect(await bridge(scheduled, [], gap, straight)).toBe(scheduled);
+});
+
+test("finer mainline tiles can distinguish near ties after the detail search", async () => {
+  const ambiguous = { connect: (): "ambiguous" => "ambiguous", nearTrack: (): boolean => true };
+  const result = await estimateLinks(path, trip, route, async (layer) =>
+    layer === "fine" ? load() : ambiguous,
+  );
+  expect(result.links).toEqual([[start, stop, end]]);
+  const exhausted = { ...ambiguous, connect: (): "exhausted" => "exhausted" };
+  expect(
+    await estimateLinks(path, trip, route, async (layer) =>
+      layer === "overview" ? ambiguous : layer === "detail" ? exhausted : load(),
+    ),
+  ).toBe(path);
 });

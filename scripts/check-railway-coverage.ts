@@ -32,4 +32,4 @@ if (commuters.length !== 231 || gaps !== 1213) {
 }
 const coverage = (100 * estimates) / gaps;
 console.log(`${estimates}/${gaps} internal gaps have railway estimates (${coverage.toFixed(2)}%).`);
-if (coverage < 99) process.exitCode = 1;
+if (estimates < 1209) process.exitCode = 1;

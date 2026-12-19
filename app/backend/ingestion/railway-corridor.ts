@@ -33,19 +33,32 @@ function sameCorridor(a: Trace, b: Trace): boolean {
   return within(a, b, scale) && within(b, a, scale);
 }
 
+// A small score difference may just reflect rounding in the map geometry.
+// The score is measured in metres including the stop and join penalties.
+const nearTieMetres = 5;
+
 export function corridor(
   lines: Coordinate[][],
   penalty: (line: Coordinate[]) => number,
 ): Coordinate[] | undefined {
-  const checked: Trace[] = [];
-  for (const line of lines) {
-    const candidate = trace(line);
-    if (!candidate.length || checked.some((other) => !sameCorridor(other, candidate)))
+  const ranked = lines
+    .map(trace)
+    .map((candidate) => ({
+      candidate,
+      cost: candidate.length + penalty(candidate.line),
+    }))
+    .sort((a, b) => a.cost - b.cost);
+  const best = ranked.at(0);
+  if (!best || !Number.isFinite(best.cost)) return undefined;
+
+  // Only close contenders can make the winner uncertain. Check every pair
+  // in that group so a middle track cannot hide a fork on either side.
+  const contenders: Trace[] = [];
+  for (const { candidate, cost } of ranked) {
+    if (cost - best.cost > nearTieMetres) break;
+    if (!candidate.length || contenders.some((other) => !sameCorridor(other, candidate)))
       return undefined;
-    checked.push(candidate);
+    contenders.push(candidate);
   }
-  return checked
-    .map(({ line, length }) => ({ line, cost: length + penalty(line) }))
-    .sort((a, b) => a.cost - b.cost)
-    .at(0)?.line;
+  return best.candidate.line;
 }

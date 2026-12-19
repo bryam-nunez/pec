@@ -34,9 +34,19 @@ test("a small split at the end of a line can reach the only onward track", () =>
 });
 
 test("two parallel tracks equally close to both endpoints remain ambiguous", () => {
+  const parallel: Coordinate[] = [
+    [1, 41.0004],
+    [1.02, 41.0004],
+  ];
+  const { connect } = railwayGraph([[start, end], parallel]);
+  expect(connect([1, 41.0002], [1.02, 41.0002], [])).toBe("ambiguous");
+});
+
+test("projecting onto the nearer bend gives a shorter connection than the outer bend", () => {
   const parallel = upper.map(([x, y]): Coordinate => [x, y + 0.0004]);
   const { connect } = railwayGraph([upper, parallel]);
-  expect(connect([1, 41.0002], [1.02, 41.0002], [])).toBe("ambiguous");
+  const result = connect([1, 41.0002], [1.02, 41.0002], []);
+  expect(result).toContainEqual(north);
 });
 
 test("matches multiple scheduled stops inside one graph edge only in travel order", () => {
@@ -108,7 +118,7 @@ test("parallel paths within 15 m count as one estimate even with different verte
   ).toBeUndefined();
 });
 
-test("rejects a brief separation over 15 m and checks every pair, not just the first path", () => {
+test("check every pair of near ties for a brief separation over 15 m", () => {
   const middle: Coordinate[] = [start, [1.01, 41], end];
   const above: Coordinate[] = [start, [1.01, 41.00009], end];
   const below: Coordinate[] = [start, [1.01, 40.99991], end];
@@ -185,7 +195,12 @@ test("a disconnected tunnel at a station can hide the connected track within 80 
   expect(connect(start, end, [[1.03, 41]])).toBeUndefined();
   expect(connect(start, [1.02, 40.9997], [end])).toBeUndefined();
   const other: Coordinate[] = [start, [1.01, 40.9995], [1.02, 40.9995]];
-  expect(railwayGraph([...lines, other], "detail").connect(start, end, [end])).toBe("ambiguous");
+  expect(railwayGraph([...lines, other], "detail").connect(start, end, [end])).toEqual([
+    ...other,
+    end,
+  ]);
+  const mirror: Coordinate[] = [start, [1.01, 40.9994], [1.02, 40.9994]];
+  expect(railwayGraph([...lines, mirror], "detail").connect(start, end, [end])).toBe("ambiguous");
 });
 
 test("rank equivalent tracks by fit to the stop instead of distance alone", () => {
@@ -198,4 +213,27 @@ test("rank equivalent tracks by fit to the stop instead of distance alone", () =
   ]) {
     expect(railwayGraph(lines).connect(start, end, [platform])).toEqual(serving);
   }
+});
+
+test.each(["overview", "detail"] as const)(
+  "rank a clear winner across separated tracks on the %s map",
+  (layer) => {
+    const platform: Coordinate = [1.01, 41.0008];
+    const serving = [start, platform, end];
+    const bypass = [start, end];
+    for (const lines of [
+      [serving, bypass],
+      [bypass, serving],
+    ]) {
+      const { connect } = railwayGraph(lines, layer);
+      expect(connect(start, end, [platform])).toEqual(serving);
+      // Without a stop, the bypass only saves about nine metres.
+      expect(connect(start, end, [])).toEqual(bypass);
+    }
+  },
+);
+
+test("a near tie on separate tracks survives a much weaker third alternative", () => {
+  const close: Coordinate[] = [start, [1.01, 41.0004], end];
+  expect(railwayGraph([upper, [start, end], close]).connect(start, end, [])).toBe("ambiguous");
 });

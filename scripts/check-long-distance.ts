@@ -42,4 +42,4 @@ const original = Schema.decodeSync(Schema.fromJsonString(Schema.Array(Schema.Str
 );
 if (new Set(original).size !== 70 || original.some((id) => !resolved.has(id)))
   throw new Error("A previously resolved long-distance gap is missing.");
-if (resolved.size < 87) process.exitCode = 1;
+if (resolved.size < 117) process.exitCode = 1;

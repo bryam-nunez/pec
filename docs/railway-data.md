@@ -107,14 +107,15 @@ In the December 19, 2026 capture, Madrid–Barcelona (03153) has one continuous 
 
 The [link resolver](../app/backend/ingestion/railway-links.ts) looks for a railway curve only between known sections of a verified rail journey. Rebuild the daily indexes to include station coordinates from both GTFS feeds. The server loads each [local railway layer](development.md#railway-layers) once on demand. Restart it after replacing or restoring a file. No extra provider requests are needed.
 
-1. Match scheduled stops to timetable or provider line segments in strict order within 250 m. Consecutive sparse edges form one gap. Each scheduled stop inside the gap constrains the reconstruction. If the timetable alone cannot determine a unique journey, the complete provider stop sequence must appear consecutively in a single verified rail trip. This check is only for map links. It never authorizes a new itinerary. If a scheduled pin is missing or off the route, try the same stop’s provider coordinates within 250 m. Check the resulting stop order again. Missing evidence or a conflicting order keeps the straight estimates.
+1. Match scheduled stops to timetable or provider line segments in strict order within 250 m. Consecutive sparse edges form one gap. Each scheduled stop inside the gap constrains the reconstruction. If the timetable alone cannot determine a unique journey, the complete provider stop sequence must appear consecutively in a single verified rail trip. For a known long-distance rail service without a resolved schedule, another long-distance trip on the same day may corroborate the entire stop sequence, including both endpoints and repeated stops. A partial match on another service never qualifies. This check is only for map links. It never authorizes a new itinerary. If a scheduled pin is missing or off the route, try the same stop’s provider coordinates within 250 m. Check the resulting stop order again. Missing evidence or a conflicting order keeps the straight estimates.
 2. [Project each endpoint](../app/backend/ingestion/railway-anchors.ts) onto a track segment within 80 m. The index covers every latitude band the segment crosses. Consider near ties within 1 m or 25% of the nearest distance, whichever is greater. Nearby dead ends can also qualify when both the projection and the split are within 20 m of a track end. Split edges only for this search. Crossing tracks remain separate unless the original graph connects them.
 3. The [graph search](../app/backend/ingestion/railway-graph.ts) follows shared vertices in either direction without revisiting a vertex. Each candidate must pass the gap’s scheduled stops in order within 250 m and stay within 2.5 times the straight distance, including endpoint offsets. There is no fixed distance ceiling. If the search needs more than 10,000 visits, 512 vertices per path or 32 matching paths, keep the straight fallback.
 4. [Check direction](../app/backend/ingestion/railway-direction.ts) at entry, each bend and exit. Ignore the short offset between a gap endpoint and its projected track. Reject turns of 150° or more unless a scheduled stop in the gap is within 250 m of the turn. At a join, a nearby stop on the adjoining known segment also qualifies.
-5. [Compare every pair of eligible paths](../app/backend/ingestion/railway-corridor.ts) at equal fractions of distance travelled. Check the bends of both paths. Between consecutive checks both positions move linearly, so the maximum separation occurs at a checked point in the local planar approximation. If any pair exceeds 15 m, keep the straight fallback. Rank agreeing candidates by the sum of track length, endpoint offsets, distances to scheduled stops and a penalty for sharp joins. Each join adds 15 m times one minus the cosine of its turn angle. The lowest total wins. The result remains a dashed estimate.
-6. If the overview is missing or finds no eligible path, repeat the search on the zoom 13 layer. For provider routes, also retry an ambiguous overview on that more detailed layer. An exhausted overview search still stops immediately. First consider parallel tracks within 15 m of each endpoint along with the near ties. If there is still no path, try the nearest points on other tracks within the original 80 m limit. Reject unsupported U-turns as soon as they appear so dead ends cannot consume the entire search budget. A conflicting or unfinished detailed search stays unresolved.
+5. [Rank eligible paths](../app/backend/ingestion/railway-corridor.ts) on both commuter and long-distance journeys. Add track length, endpoint offsets, distances to scheduled stops and a penalty for sharp joins. Each join adds 15 m times one minus the cosine of its turn angle. A lead over 5 m wins even if the tracks separate widely. The 5 m margin is a heuristic for small differences in map geometry. Compare only paths within 5 m of the best score, checking every pair at equal fractions of distance travelled at every bend. If these contenders stay within 15 m, use the lowest score. Otherwise the search is ambiguous. All reconstructed links remain dashed.
+6. If the overview is missing or finds no eligible path, repeat the search on the zoom 13 layer. For provider routes, also retry an ambiguous overview on that more detailed layer. An exhausted overview search still stops immediately. First consider parallel tracks within 15 m of each endpoint along with the near ties. If there is still no path, try the nearest points on other tracks within the original 80 m limit. Reject unsupported U-turns as soon as they appear so dead ends cannot consume the entire search budget. An ambiguous provider result at zoom 13 gets one more comparison on zoom 14 mainline tracks. Unfinished searches stay unresolved.
 7. For provider gaps with a missing mainline endpoint and no overview match, try the northern narrow-gauge graph at zoom 14. Both endpoints and the entire connecting path must match that graph. A crossing cannot connect the two networks.
 8. A timetable shape can drift away from mapped track near a tunnel. If the gap contains a scheduled stop and an endpoint is off the map, walk back to a mapped point within 32 vertices and 2 km per side. Keep at least one original edge on each side. Recheck all stops in the expanded gap. Replace the displaced points with a dashed estimate only on success. Provider sections never move.
+9. When a provider gap has no eligible track, recheck its approach for a short reversal along the same segment. Inspect up to ten points per side. The tail must turn at least 150°, stay within 250 m of travelled length, and be at most 5% longer than a straight line. The join must project inside the preceding segment within 15 m. Retry with the earlier direction while keeping the original endpoints and every scheduled stop.
 
 The API keeps the estimate in `links[i]` between `sections[i]` and `sections[i + 1]`. A null entry or missing links keeps the straight dashed line. Missing ends remain blank.
 
@@ -122,7 +123,7 @@ For a provider route with verified stop codes, a terminal that fails the 250 m c
 
 ### December 19 route checks
 
-Madrid–Cádiz (02164) has two gaps. The overview offered four competing paths near Lebrija. Detailed track gives one eligible path spanning 38.1 km. The other estimate spans 12.5 km.
+Madrid–Cádiz (02164) has two gaps. The best of four overview candidates near Lebrija leads by 6.7 m of score. It spans 38.1 km. The other estimate spans 12.5 km.
 
 Madrid–Salamanca (04909) runs via Segovia and Medina del Campo AV. The Chamartín platform endpoint lies 361 m from the timetable pin. With both station checks applied, the two estimates follow 17.4 and 21.4 km of mapped railway. Both journeys remain partial because the provider leaves gaps.
 
@@ -142,7 +143,7 @@ On December 19, 2026 all 20 scheduled Zaragoza-Miraflores to Casetas trips used 
 
 The original [study](passenger-journeys.md) includes 231 commuter reports. Of these, 31 resolved to complete local paths and 158 to partial paths. The 1,213 internal gaps include repeated journeys and exclude missing ends and the separate Zaragoza example.
 
-The graph supplies **1,204 of 1,213 estimates (99.26%)**. All 1,162 previous estimates still resolve. Of the 42 gains, 22 are near Nuevos Ministerios and nine near Laguna in Madrid. Five R11 gaps still have competing tracks and four C3 gaps use narrow-gauge rail excluded from the map extraction. This measures gap coverage. It cannot establish which track a train actually used.
+The graph supplies **1,209 of 1,213 estimates (99.67%)**. Ranking recovered five R11 gaps and left all 1,204 previous links unchanged. Four C3 gaps remain unresolved. The separate narrow-gauge fallback currently applies only to provider routes. This measures gap coverage. It cannot establish which track a train actually used.
 
 With the original Git-ignored fleet sample, December 19 timetable and both railway layers installed, run the [offline check](../scripts/check-railway-coverage.ts) from the project root.
 
@@ -150,17 +151,22 @@ With the original Git-ignored fleet sample, December 19 timetable and both railw
 vp node scripts/check-railway-coverage.ts
 ```
 
-The check lists unresolved reports and fails if the report count or gap count changes or coverage falls below 99%. It makes no provider requests.
+The check lists unresolved reports and fails if the report count or gap count changes or fewer than 1,209 gaps resolve. It makes no provider requests.
 
 ### Reproduce the long-distance coverage check
 
-Run `vp node scripts/check-long-distance.ts` offline with the December 19 timetable and all three railway layers. The [check](../scripts/check-long-distance.ts) reads the Git-ignored `recordings/ld-study-20261219/` snapshot, its saved route responses and the original list of resolved gap IDs. These files are local to the study checkout. The check makes no provider requests.
+Run `vp node scripts/check-long-distance.ts` offline with the December 19 timetable and all four railway layers. The [check](../scripts/check-long-distance.ts) reads the Git-ignored `recordings/ld-study-20261219/` snapshot, its saved route responses and the original list of resolved gap IDs. These files are local to the study checkout. The check makes no provider requests.
 
 At 20:45:48 UTC the provider classified 108 trains as long-distance. One had no verified rail trip. Of 107 lookups, 21 returned HTTP 404. Three of the 86 saved responses conflicted with the scheduled route. The remaining 83 journeys had 135 internal gaps. This denominator includes unresolved gaps and excludes unavailable journeys and missing ends.
 
-| Measurement                                 |          Before |           After |
-| ------------------------------------------- | --------------: | --------------: |
-| Internal gaps following mapped rail         | 70/135 (51.85%) | 87/135 (64.44%) |
-| Journeys without an unresolved internal gap |           52/83 |           54/83 |
+| Long-distance check                             | Gaps following mapped rail |
+| ----------------------------------------------- | -------------------------: |
+| Before ranking distinct paths                   |            87/135 (64.44%) |
+| Rank before checking near ties                  |           102/135 (75.56%) |
+| Confirm complete stop sequences across services |           108/135 (80.00%) |
+| Recognize retraced provider segments            |           114/135 (84.44%) |
+| Resolve near ties on finer mainline tiles       |           117/135 (86.67%) |
 
-Nine trains gained estimates, including all four gaps on 71876. The check requires all 70 original gap IDs and at least 87 total. The 48 other gaps retain the straight fallback. Examples include competing tracks around Valencia and unverified stop sequences. This measures the availability of estimates on one sample. It cannot verify the track actually used.
+The last three steps left all 102 previously estimated links unchanged. Journeys without an unresolved internal gap rose from 62 to 70 of 83. For example, 08575 and 17505 share the same 28 reported and scheduled stops in order. This corroborates six estimated links for 08575 without assigning it the departure times or identity of 17505.
+
+The check requires all 70 original study gap IDs and at least 117 estimates. Eighteen gaps remain, including disconnected tracks and two boundaries with coincident endpoints on 71813 and 71832. A zero-length boundary earns no estimate. This measures the availability of estimates on one sample. It cannot verify the track actually used.

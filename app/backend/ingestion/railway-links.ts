@@ -4,6 +4,7 @@ import { Coordinate, type RailPath } from "../../interfaces/rail-path.ts";
 import type { RailwayRoute } from "./railway-data.ts";
 import { align, distance, type Anchor } from "./railway-alignment.ts";
 import { type Connection, type RailwayGraph, railwayGraph } from "./railway-graph.ts";
+import { retracedHeading } from "./railway-direction.ts";
 import type { RailTrip } from "./timetable.ts";
 
 const decode = Schema.decodeUnknownSync(
@@ -18,6 +19,7 @@ const files = {
   overview: "maps/railways.geojson",
   detail: "maps/railways-detail.geojson",
   narrow: "maps/railways-narrow.geojson",
+  fine: "maps/railways-fine.geojson",
 };
 type MapLayer = keyof typeof files;
 const graphs: Partial<Record<MapLayer, Promise<RailwayGraph | undefined>>> = {};
@@ -65,8 +67,19 @@ function verifiedStops(trip: RailTrip, route: RailwayRoute): boolean {
       scheduled.every((stop, i) => stop.stationCode === codes[i])
     );
   if (!Object.hasOwn(trip.table.trips, trip.key)) return false;
-  return trip.table.trips[trip.key].some((record) =>
+  const sameTrain = trip.table.trips[trip.key].some((record) =>
     record.some((code, i) => code === codes[0] && codes.every((id, j) => record[i + j] === id)),
+  );
+  if (sameTrain) return true;
+  // A different service can corroborate the geometry only. Do not copy its
+  // schedule or accept a shorter segment of another train's journey.
+  if (!trip.key.startsWith("long_distance:")) return false;
+  return Object.entries(trip.table.trips).some(
+    ([key, records]) =>
+      key.startsWith("long_distance:") &&
+      records.some(
+        (record) => record.length === codes.length && codes.every((code, i) => record[i] === code),
+      ),
   );
 }
 
@@ -110,17 +123,16 @@ function connect(
   graph: RailwayGraph,
   { from, to, before, after }: Gap,
   anchors: Anchor[],
+  retryHeading = false,
 ): Connection {
   const via = anchors.filter(({ at }) => at >= from && at <= to).map((a) => a.point);
   // A platform can project just outside a gap, on the last or first known segment.
   const entryStop = anchors.findLast(({ at }) => at >= from - 1 && at < from)?.point;
   const exitStop = anchors.find(({ at }) => at > to && at <= to + 1)?.point;
-  return graph.connect(before[before.length - 1], after[0], via, {
-    before,
-    after,
-    entryStop,
-    exitStop,
-  });
+  const original = { before, after, entryStop, exitStop };
+  const neighbours = retryHeading ? retracedHeading(original) : original;
+  if (!neighbours) return undefined;
+  return graph.connect(before[before.length - 1], after[0], via, neighbours);
 }
 
 // Timetable shapes can drift away from tunnels. Walk back over unmapped points
@@ -154,15 +166,34 @@ function detailedLink(
   gap: Gap,
   anchors: Anchor[],
   source: RailPath["source"],
-): Estimate | undefined {
+): Estimate | "ambiguous" | "exhausted" | undefined {
   const direct = connect(detail, gap, anchors);
   if (Array.isArray(direct)) return { gap, link: direct };
-  if (direct !== undefined || source !== "timetable") return undefined;
+  if (direct !== undefined) return direct;
+  if (source === "provider") {
+    const retry = connect(detail, gap, anchors, true);
+    return Array.isArray(retry) ? { gap, link: retry } : undefined;
+  }
   if (!anchors.some(({ at }) => at >= gap.from && at <= gap.to)) return undefined;
   const expanded = extend(gap, detail);
   if (!expanded) return undefined;
   const link = connect(detail, expanded, anchors);
   return Array.isArray(link) ? { gap: expanded, link } : undefined;
+}
+
+async function narrowLink(
+  gap: Gap,
+  graph: RailwayGraph,
+  anchors: Anchor[],
+  load: typeof loadGraph,
+): Promise<Estimate | undefined> {
+  // Use one gauge for the whole gap. A disputed mainline is never a reason to switch.
+
+  if (graph.nearTrack(gap.before[gap.before.length - 1]) && graph.nearTrack(gap.after[0]))
+    return undefined;
+  const narrow = await load("narrow");
+  const result = narrow && detailedLink(narrow, gap, anchors, "provider");
+  return typeof result === "string" ? undefined : result;
 }
 
 export async function bridge(
@@ -176,13 +207,20 @@ export async function bridge(
   let sections = path.sections;
   const links: (Coordinate[] | null)[] = [];
   let detail: RailwayGraph | undefined;
-  async function narrowLink(gap: Gap, graph: RailwayGraph): Promise<Estimate | undefined> {
-    // Use one gauge for the whole gap. A disputed mainline is never a reason to switch.
-    if (path.source !== "provider") return undefined;
-    if (graph.nearTrack(gap.before[gap.before.length - 1]) && graph.nearTrack(gap.after[0]))
-      return undefined;
-    const narrow = await load("narrow");
-    return narrow && detailedLink(narrow, gap, anchors, path.source);
+  async function resolveDetail(
+    graph: RailwayGraph,
+    gap: Gap,
+    overviewResult: Connection,
+  ): Promise<Estimate | undefined> {
+    const result = detailedLink(graph, gap, anchors, path.source);
+    if (result === "ambiguous" && path.source === "provider") {
+      const fine = await load("fine");
+      const link = fine && connect(fine, gap, anchors);
+      return Array.isArray(link) ? { gap, link } : undefined;
+    }
+    if (typeof result === "string") return undefined;
+    if (result || overviewResult === "ambiguous") return result;
+    return path.source === "provider" ? narrowLink(gap, graph, anchors, load) : undefined;
   }
 
   async function resolve(gap: Gap): Promise<Estimate | undefined> {
@@ -191,10 +229,7 @@ export async function bridge(
     if (link === "exhausted" || (link === "ambiguous" && path.source !== "provider"))
       return undefined;
     detail ??= await load("detail");
-    if (!detail) return undefined;
-    const result = detailedLink(detail, gap, anchors, path.source);
-    if (result || link === "ambiguous") return result;
-    return narrowLink(gap, detail);
+    return detail && resolveDetail(detail, gap, link);
   }
   for (const [i, span] of gaps.entries()) {
     const gap = { ...span, before: sections[i], after: sections[i + 1] };

@@ -71,7 +71,7 @@ sh scripts/basemap.sh verify
 PMTiles version and SHA-256 checksums. The [mainland snapshot](../scripts/mainland.geojson)
 freezes the Geofabrik extraction boundaries. Normal downloads use these inputs even if newer
 ones exist. Protomaps publishes a BLAKE3 hash of the whole planet for provenance. We fetch
-only selected byte ranges and verify the archive and all three railway layers with SHA-256 before installing them.
+only selected byte ranges and verify the archive and all four railway layers with SHA-256 before installing them.
 
 `verify` works offline with just jq and sha256sum. [Older builds expire](https://docs.protomaps.com/basemaps/downloads).
 Keep all three files outside the checkout for recovery. To check a backup before restoring, run
@@ -108,7 +108,7 @@ The archive contains geographic context and mapped railway features. Live train 
 
 ## Railway layers
 
-The download step builds all three railway layers. If you already have `maps/spain.pmtiles`,
+The download step builds all four railway layers. If you already have `maps/spain.pmtiles`,
 regenerate the layers offline from the repository root with Node 24 and the project dependencies.
 Restart the server after replacing a layer so it reloads the graphs.
 
@@ -121,7 +121,7 @@ sh scripts/basemap.sh verify
 `roads` lines with `kind=rail` and `kind_detail=rail`, excluding
 features tagged with `service` such as sidings. It clips tile buffers, aligns crossings within
 half a display pixel at each source zoom and removes duplicate segments. The 20261216 snapshot produces
-three GeoJSON MultiLineStrings.
+four GeoJSON MultiLineStrings.
 
 | File                           | Zoom |    Size | Use                                                                |
 | ------------------------------ | ---: | ------: | ------------------------------------------------------------------ |
@@ -129,9 +129,11 @@ three GeoJSON MultiLineStrings.
 | `maps/railways-detail.geojson` |   13 | 2.81 MB | Server fallback for missing paths, including bridges and junctions |
 | `maps/railways-narrow.geojson` |   14 | 0.55 MB | Separate northern narrow-gauge graph for provider gaps             |
 
-The third layer keeps `kind_detail=narrow_gauge` without service tracks in northern Spain (roughly 9° W to 2° W and 42.4° N to 44° N). It is used only by the server.
+The fine mainline layer (`maps/railways-fine.geojson`, 3.60 MB) uses zoom 14 around every zoom 13 track vertex with one surrounding tile of buffer. The server loads it only for ambiguous provider gaps. Regenerating this layer adds 28,200 local tile reads for this snapshot.
 
-All three use display geometry. It can merge nearby lines and cannot confirm the exact track a train uses.
+The narrow-gauge layer keeps `kind_detail=narrow_gauge` without service tracks in northern Spain (roughly 9° W to 2° W and 42.4° N to 44° N). It is used only by the server.
+
+All four use display geometry. It can merge nearby lines and cannot confirm the exact track a train uses.
 
 MapLibre draws the overview below zoom 11 and switches to the archive's own tracks at 11.
 Both layers use the same filter criteria and colour. Zoom into Madrid Atocha to see individual

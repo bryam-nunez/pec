@@ -1,5 +1,5 @@
 import { expect, test } from "vite-plus/test";
-import { Overview } from "./railways.ts";
+import { fineTiles, Overview } from "./railways.ts";
 
 const tile = { x: 1000, y: 780, extent: 4096, zoom: 11 };
 
@@ -81,4 +81,16 @@ test("tracks exclusively in the buffer and zero-length fragments are discarded",
     tile,
   );
   expect(overview.lines).toHaveLength(0);
+});
+
+test("zoom 14 covers each parent and its buffer once", () => {
+  const tiles = fineTiles([
+    [
+      [0, 0],
+      [0, 0],
+    ],
+  ]);
+  expect(tiles).toHaveLength(16);
+  expect(tiles[0]).toBe(8191 * 16384 + 8191);
+  expect(tiles.at(-1)).toBe(8194 * 16384 + 8194);
 });

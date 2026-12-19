@@ -17,7 +17,7 @@ import {
 } from "./railway-direction.ts";
 
 export type Layer = "overview" | "detail";
-// Only a completed search with no path (undefined) can try another layer.
+// An ambiguous result has distinct near ties. An exhausted search cannot rank safely.
 export type Connection = Coordinate[] | "ambiguous" | "exhausted" | undefined;
 type Connect = (
   from: Coordinate,
@@ -62,9 +62,9 @@ export function railwayGraph(
     nearTrack: (point): boolean => nearTrack(bands, point),
     connect: (from, to, via, neighbours): Connection => {
       const gap = { from, to, via, neighbours };
-      const match = uniqueCorridor(bands, layer, gap);
+      const match = rankedConnection(bands, layer, gap);
       if (match !== undefined || layer === "overview") return match;
-      return uniqueCorridor(bands, "nearby", gap);
+      return rankedConnection(bands, "nearby", gap);
     },
   };
 }
@@ -80,7 +80,7 @@ function eligible(line: Coordinate[], { via, neighbours }: Gap): boolean {
   return line.length > 1 && !!align(line, via) && followsDirection(line, via, neighbours);
 }
 
-// Rank only after every candidate has passed the same stop and corridor checks.
+// Each eligible path has already passed the ordered-stop and direction checks.
 function penalty(line: Coordinate[], gap: Gap): number {
   const anchors = align(line, gap.via);
   if (!anchors) return Infinity;
@@ -96,8 +96,8 @@ function penalty(line: Coordinate[], gap: Gap): number {
   );
 }
 
-// Count simple paths within a detour budget. Incomplete searches cannot prove uniqueness.
-function uniqueCorridor(bands: Bands, mode: Projection, gap: Gap): Connection {
+// Count simple paths within a detour budget. Incomplete searches may miss a better candidate.
+function rankedConnection(bands: Bands, mode: Projection, gap: Gap): Connection {
   const { from, to } = gap;
   const { starts, ends, adjacent } = attach(bands, from, to, mode);
   if (!starts.size || !ends.size) return undefined;

@@ -25,6 +25,7 @@ verify_maps() {
   check .sha256.railways "$1/railways.geojson"
   check .sha256.railwaysDetail "$1/railways-detail.geojson"
   check .sha256.railwaysNarrow "$1/railways-narrow.geojson"
+  check .sha256.railwaysFine "$1/railways-fine.geojson"
   echo "All map files match $lock"
 }
 
@@ -85,7 +86,7 @@ extract "$work/detail.pmtiles" --region="$boundary" --minzoom="$((split + 1))"
 archive="$work/spain.pmtiles"
 pmtiles merge "$work/overview.pmtiles" "$work/detail.pmtiles" "$archive"
 pmtiles verify "$archive"
-vp node scripts/railways.ts "$archive" "$work/railways.geojson" "$work/railways-detail.geojson" "$work/railways-narrow.geojson"
+vp node scripts/railways.ts "$archive" "$work/railways.geojson" "$work/railways-detail.geojson" "$work/railways-narrow.geojson" "$work/railways-fine.geojson"
 
 if [ "$mode" = update ]; then
   boundary_hash=$(digest "$boundary")
@@ -93,9 +94,10 @@ if [ "$mode" = update ]; then
   rail_hash=$(digest "$work/railways.geojson")
   detail_hash=$(digest "$work/railways-detail.geojson")
   narrow_hash=$(digest "$work/railways-narrow.geojson")
+  fine_hash=$(digest "$work/railways-fine.geojson")
   jq --slurpfile source "$work/source.json" --arg boundary "$boundary_hash" \
-    --arg basemap "$archive_hash" --arg railways "$rail_hash" --arg detail "$detail_hash" --arg narrow "$narrow_hash" \
-    '.protomaps = $source[0] | .sha256 = {boundary: $boundary, basemap: $basemap, railways: $railways, railwaysDetail: $detail, railwaysNarrow: $narrow}' \
+    --arg basemap "$archive_hash" --arg railways "$rail_hash" --arg detail "$detail_hash" --arg narrow "$narrow_hash" --arg fine "$fine_hash" \
+    '.protomaps = $source[0] | .sha256 = {boundary: $boundary, basemap: $basemap, railways: $railways, railwaysDetail: $detail, railwaysNarrow: $narrow, railwaysFine: $fine}' \
     "$lock" > "$work/lock.json"
   mv "$boundary" scripts/mainland.geojson
   mv "$work/lock.json" "$lock"
@@ -106,3 +108,4 @@ mv "$archive" maps/spain.pmtiles
 mv "$work/railways.geojson" maps/railways.geojson
 mv "$work/railways-detail.geojson" maps/railways-detail.geojson
 mv "$work/railways-narrow.geojson" maps/railways-narrow.geojson
+mv "$work/railways-fine.geojson" maps/railways-fine.geojson
