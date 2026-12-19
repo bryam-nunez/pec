@@ -8,6 +8,7 @@ import {
   NavigationControl,
 } from "maplibre-gl";
 import { Protocol } from "pmtiles";
+import { trainLayers } from "./train-layers";
 import { trainPoints } from "./train-points";
 
 // Register once when the browser loads this module, across React remounts.
@@ -112,8 +113,10 @@ function clamp(value: number, origin: number, [low, high]: [number, number], tra
 
 export function createMap(container: HTMLElement) {
   const archive = new URL("/maps/spain.pmtiles", window.location.origin);
+  const maxZoom = 22;
   const map = new Map({
     container,
+    maxZoom,
     maxPitch: 0,
     dragRotate: false,
     touchPitch: false,
@@ -121,7 +124,16 @@ export function createMap(container: HTMLElement) {
     style: {
       version: 8,
       sources: {
-        trains: { type: "geojson", data: trainPoints(null), promoteId: "id" },
+        trains: {
+          type: "geojson",
+          data: trainPoints(null),
+          promoteId: "id",
+          cluster: true,
+          clusterRadius: 36,
+          // Keep shared positions counted at the closest camera zoom.
+          clusterMaxZoom: maxZoom,
+          maxzoom: maxZoom + 1,
+        },
         railways: { type: "geojson", data: "/maps/railways.geojson", maxzoom: 10 },
         spain: {
           type: "vector",
@@ -130,20 +142,7 @@ export function createMap(container: HTMLElement) {
             '<a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>',
         },
       },
-      layers: [
-        ...basemapLayers(),
-        {
-          id: "train-positions",
-          type: "circle",
-          source: "trains",
-          paint: {
-            "circle-color": "#006e75",
-            "circle-radius": ["interpolate", ["linear"], ["zoom"], 4, 4, 10, 6],
-            "circle-stroke-color": "#ffffff",
-            "circle-stroke-width": 1.5,
-          },
-        },
-      ],
+      layers: [...basemapLayers(), ...trainLayers],
     },
   });
   map.touchZoomRotate.disableRotation();

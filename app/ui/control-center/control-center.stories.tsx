@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect } from "storybook/test";
+import { GeoJSONSource } from "maplibre-gl";
+import { expect, spyOn, waitFor } from "storybook/test";
 import { ControlCenter } from "./control-center";
 import { exampleFleet } from "./example-fleet";
 
@@ -52,26 +53,61 @@ export const EmptyFleet: Story = {
   },
 };
 
-// Synthetic reports at six positions from the 16 December recording.
+// Synthetic reports at positions from the 16 December recording.
+const cadiz = { latitude: 36.499893, longitude: -6.2706466 };
 const positions = [
   { latitude: 40.64007, longitude: -4.5857377 },
-  { latitude: 36.499893, longitude: -6.2706466 },
+  cadiz,
   { latitude: 43.257153, longitude: -8.451004 },
   { latitude: 41.109867, longitude: 1.2508173 },
   { latitude: 38.902294, longitude: -6.970805 },
   { latitude: 41.97972, longitude: 2.8161173 },
 ];
-const sample = exampleFleet(positions.length);
-const fleet = {
-  ...sample,
-  trains: sample.trains.map((train, index) => ({ ...train, ...positions[index] })),
-};
+
+function fleetAt(points: typeof positions) {
+  const sample = exampleFleet(points.length);
+  return {
+    ...sample,
+    trains: sample.trains.map((train, index) => ({ ...train, ...points[index] })),
+  };
+}
+
+const fleet = fleetAt(positions);
 
 export const TrainPositions: Story = {
   args: { fleet },
   play: async ({ canvas }) => {
     await expect(canvas.getByRole("contentinfo")).toHaveTextContent("6 trains");
     await expect(canvas.getByRole("main", { name: "Railway map" })).toBeVisible();
+  },
+};
+
+// Zoom into Madrid to split four reports into a group of three and one train.
+const shared = { latitude: 40.40654, longitude: -3.6895106 };
+const nearby = { latitude: 40.47113, longitude: -3.6828332 };
+
+export const TrainClusters: Story = {
+  args: { fleet: fleetAt([shared, shared, shared, nearby, cadiz]) },
+  play: async ({ canvas, mount }) => {
+    // The count lives on the WebGL canvas. Observe the real source to query it.
+    const updates = spyOn(GeoJSONSource.prototype, "setData");
+    try {
+      await mount();
+      await expect(canvas.getByRole("contentinfo")).toHaveTextContent("5 trains");
+      await waitFor(
+        async () => {
+          const source = updates.mock.contexts
+            .filter((item) => item instanceof GeoJSONSource)
+            .findLast((item) => item.id === "trains");
+          if (!source) throw new Error("Waiting for train positions");
+          const labels = source.map.queryRenderedFeatures({ layers: ["train-counts"] });
+          await expect(labels.some((label) => label.properties.point_count === 4)).toBe(true);
+        },
+        { timeout: 15000 },
+      );
+    } finally {
+      updates.mockRestore();
+    }
   },
 };
 

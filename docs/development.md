@@ -129,7 +129,11 @@ geography stays visible at the edges. This is a navigation aid and can include s
 outside the border. The detailed extract excludes the islands, Ceuta and Melilla. City labels use local fonts. The map displays
 [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright).
 
-To see train positions without a live provider, run `vp run storybook` and open **Control Center → Workspace → Train Positions**. The six synthetic reports use coordinates from a 16 December 2026 recording (Renfe/Adif via RadarDeTrenes). Zoom in to inspect the teal circles with white outlines. **Reconnecting** shows the same positions with a warning. **Empty Fleet** and **Preview** clear the circles. These examples do not start a feed or replay in the app.
+To see trains without a live provider, run `vp run storybook` and open **Control Center → Workspace**. The synthetic reports use coordinates from a 16 December 2026 recording (Renfe/Adif via RadarDeTrenes).
+
+- **Train Positions** shows six individual dots. **Reconnecting** keeps them visible with a warning.
+- [Train Clusters](http://127.0.0.1:6006/?path=/story/control-center-workspace--train-clusters) shows four trains near Madrid and a single dot at Cádiz. Zoom in on Madrid until one dot separates from the group. The remaining three share coordinates, so their count stays visible through maximum zoom. The footer still reads “5 trains”.
+- **Empty Fleet** and **Preview** clear the dots and counts. The footer distinguishes an empty fleet from waiting for data.
 
 Drag the map and zoom in. In the browser Network tab, filter for `spain.pmtiles`.
 Expect HTTP 206 responses with byte ranges. If the map is unavailable, check WebGL support
