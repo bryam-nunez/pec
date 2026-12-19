@@ -182,6 +182,13 @@ for the requested duration. It ignores connection messages and keepalives.
 Each complete `fleet` event becomes one validated [FleetSnapshot](../app/interfaces/fleet.ts)
 per line. The recorder converts timestamps to UTC milliseconds and drops extra provider fields.
 
+The [train schema](../app/interfaces/fleet.ts) keeps the service `type`, optional GTFS `tripId`,
+and the codes and names of the origin, destination and next station when available.
+It trims station names and keeps leading zeros in codes. For example, a commuter report for
+`75517` can include a trip ID while an express report for `03153` can omit it.
+Earlier recordings still replay with those fields absent. Never substitute the display
+number for a missing trip ID.
+
 Completed files land in `recordings/fleet-<minutes>m-<start-time-in-ms>.ndjson`.
 The directory is Git-ignored. An interrupted stream or invalid snapshot leaves
 a `.partial` file. The command exits without reconnecting. Start a fresh capture

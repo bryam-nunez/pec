@@ -26,6 +26,8 @@ Clicking a group saves its [member IDs](../app/ui/control-center/train-selection
 
 Select a row or click a single dot to follow one train. A ring marks its dot or the group containing it. If the train moves out of the group, the ring follows it. The list keeps the original members as they move and drops trains that leave the fleet. Click a group again to see its current members. Closing the list or losing the last member restores the assistant.
 
+The [passenger journey study](passenger-journeys.md) checks which selected trains can be linked to scheduled stops and a route on the map. Route highlighting remains a proposal.
+
 ## Where does a change belong?
 
 Follow the data on the server and the screen in the browser. Add each file or directory when its first use arrives.

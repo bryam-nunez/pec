@@ -18,6 +18,15 @@ const UtcTimestamp = Schema.String.check(
 export const TrainPosition = Schema.Struct({
   id: Identifier,
   trainCode: Identifier,
+  // Earlier recordings omit journey details. Only some services publish a GTFS trip ID.
+  type: Schema.optionalKey(Schema.Literals(["commuter", "long_distance"])),
+  tripId: Schema.optionalKey(Identifier),
+  originCode: Schema.optionalKey(Identifier),
+  originName: Schema.optionalKey(Schema.Trim),
+  destinationCode: Schema.optionalKey(Identifier),
+  destinationName: Schema.optionalKey(Schema.Trim),
+  nextStationCode: Schema.optionalKey(Identifier),
+  nextStationName: Schema.optionalKey(Schema.Trim),
   latitude: Schema.Finite.check(Schema.isBetween({ minimum: -90, maximum: 90 })),
   longitude: Schema.Finite.check(Schema.isBetween({ minimum: -180, maximum: 180 })),
   observedAt: UtcTimestamp,

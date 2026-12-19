@@ -44,6 +44,9 @@ test("rejects a publication time without a timezone", () => {
 test.each([
   { id: " " },
   { trainCode: 801 },
+  { type: "unknown" },
+  { tripId: " " },
+  { destinationCode: 123 },
   { latitude: -91 },
   { longitude: 181 },
   { latitude: Number.NaN },

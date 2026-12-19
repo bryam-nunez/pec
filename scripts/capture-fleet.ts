@@ -2,9 +2,8 @@ import { appendFileSync, mkdirSync, renameSync, writeFileSync } from "node:fs";
 import { parseArgs } from "node:util";
 import { DateTime, Schema } from "effect";
 import { Sse } from "effect/encoding";
+import { railwayData } from "../app/backend/ingestion/railway-data.ts";
 import { FleetSnapshot, TrainPosition } from "../app/interfaces/fleet.ts";
-
-const endpoint = "https://radardetrenes.com/api/v1/fleet/stream?type=all";
 
 const decodeSnapshot = Schema.decodeUnknownSync(FleetSnapshot);
 
@@ -49,14 +48,7 @@ export function fleetParser(save: (snapshot: FleetSnapshot) => void): (chunk: st
 
 async function capture(minutes: number): Promise<void> {
   const signal = AbortSignal.timeout(minutes * 60_000);
-  const response = await fetch(endpoint, { signal, headers: { Accept: "text/event-stream" } });
-  if (
-    !response.ok ||
-    !response.body ||
-    !response.headers.get("content-type")?.startsWith("text/event-stream")
-  ) {
-    throw new Error(`Expected an SSE stream, received HTTP ${response.status}`);
-  }
+  const stream = await railwayData.openFleetStream(signal);
   mkdirSync("recordings", { recursive: true });
   const path = `recordings/fleet-${minutes}m-${Date.now()}.ndjson`;
   const partial = path + ".partial";
@@ -68,7 +60,7 @@ async function capture(minutes: number): Promise<void> {
     console.log(snapshot.updatedAt, snapshot.trains.length, "trains");
   });
   try {
-    for await (const chunk of response.body.pipeThrough(new TextDecoderStream())) {
+    for await (const chunk of stream) {
       feed(chunk);
     }
     throw new Error("SSE stream closed before the capture deadline");
