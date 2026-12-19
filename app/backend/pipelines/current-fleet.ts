@@ -1,15 +1,27 @@
 import { Effect, Schema, SubscriptionRef } from "effect";
 import { FleetSnapshot } from "../../interfaces/fleet";
 
-const decode = Schema.decodeUnknownEffect(FleetSnapshot);
+const decodeFleetSnapshot = Schema.decodeUnknownEffect(FleetSnapshot);
 
 export function makeCurrentFleet() {
   const state = Effect.runSync(SubscriptionRef.make<FleetSnapshot | null>(null));
+
+  function updateFleet(snapshot: FleetSnapshot): Effect.Effect<void> {
+    return SubscriptionRef.set(state, snapshot);
+  }
+
+  function publish(input: unknown): Effect.Effect<void, Schema.SchemaError> {
+    const publication = Effect.succeed(input).pipe(
+      Effect.flatMap(decodeFleetSnapshot), // Run the decoder and pass its result forward on success.
+      Effect.flatMap(updateFleet), // Run the update only if decoding succeeded and return its result.
+    );
+    return publication;
+  }
+
   return {
     current: SubscriptionRef.get(state),
     changes: SubscriptionRef.changes(state),
-    publish: (input: unknown) =>
-      decode(input).pipe(Effect.flatMap((snapshot) => SubscriptionRef.set(state, snapshot))),
+    publish,
   };
 }
 

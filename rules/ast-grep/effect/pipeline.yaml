@@ -1,0 +1,33 @@
+id: typed-effect-pipeline
+language: TypeScript
+severity: error
+files: ["app/backend/pipelines/**"]
+ignores: ["**/*.test.*", "**/*.spec.*"]
+message: Declare a typed function, start with Effect.succeed(input).pipe(...), and return the named const.
+note: See docs/rules.md#effect-pipelines for an example.
+rule:
+  any:
+    - pattern: Effect.succeed($VALUE).pipe($$$STEPS)
+    - all:
+        - any:
+            - pattern: pipe($$$STEPS)
+            - pattern: $SOURCE.pipe($$$STEPS)
+        - has:
+            kind: arguments
+            has:
+              pattern: Effect.$OP($$$ARGS)
+  not:
+    inside:
+      stopBy: { kind: function_declaration }
+      any:
+        - pattern: |
+            function $FN($INPUT: $TYPE): $OUTPUT {
+              const $PROGRAM = Effect.succeed($INPUT).pipe($$$OPS);
+              return $PROGRAM;
+            }
+        # Wrapping an existing Effect in succeed would create a nested Effect.
+        - pattern: |
+            function $FN($INPUT: Effect.Effect<$$$TYPES>): $OUTPUT {
+              const $PROGRAM = $INPUT.pipe($$$OPS);
+              return $PROGRAM;
+            }

@@ -18,6 +18,26 @@ In [the lint configuration](../rules/oxlint.ts), `effecttsgo` enables the plugin
 
 For example, `Effect.log("ready")` describes work. Discarding it does nothing and triggers `effecttsgo/floating-effect`. Inside `Effect.gen`, use `yield* Effect.log("ready")` to include that work in the program.
 
+### Effect pipelines
+
+Read a pipeline from its input down to the Effect it returns. In [the fleet publisher](../app/backend/pipelines/current-fleet.ts), `Effect.succeed` introduces the raw input. The first step validates it. If that fails, the second step never runs and the last valid fleet stays available.
+
+```ts
+function publish(input: unknown): Effect.Effect<void, Schema.SchemaError> {
+  const publication = Effect.succeed(input).pipe(
+    Effect.flatMap(decodeFleetSnapshot), // Run the decoder and pass its result forward on success.
+    Effect.flatMap(updateFleet), // Run the update only if decoding succeeded and return its result.
+  );
+  return publication;
+}
+```
+
+The [ast-grep rule](../rules/ast-grep/effect/pipeline.yaml) checks the function shape in `app/backend/pipelines/`. The repeated `$INPUT` must be the same parameter, and `$PROGRAM` must be the constant returned. `$$$OPS` stands for the steps. When the input is already typed as `Effect.Effect<…>`, call `input.pipe(...)` directly to avoid nesting Effects.
+
+The rule recognizes `Effect.succeed(...).pipe(...)` and direct `Effect.*(...)` steps in `.pipe(...)` or `pipe(...)`. Tests, standalone Stream and Schema pipelines, and aliases of `Effect` are outside this check. See the [rule examples](../tests/rules/effect.yaml).
+
+Use one named transformation per line with a short inline explanation. Explain how `map` transforms a value, `flatMap` chains another Effect, or `tap` preserves the input when its Effect succeeds. Reviewers check those explanations. Blank lines are optional.
+
 ### Reading a lint rule
 
 ```ts

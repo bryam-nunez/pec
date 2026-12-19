@@ -1,0 +1,32 @@
+id: typed-effect-pipeline
+valid:
+  - |
+    function publish(input: unknown): Effect.Effect<void, Schema.SchemaError> {
+      const publication = Effect.succeed(input).pipe(
+        Effect.flatMap(decodeFleetSnapshot), // Pass the decoded value forward on success.
+        Effect.flatMap(updateFleet), // Run the update and return its result.
+      );
+      return publication;
+    }
+  - |
+    export function normalize(fleet: Fleet): Effect.Effect<Fleet> {
+      const normalized = Effect.succeed(fleet).pipe(Effect.map(normalizePositions));
+
+      return normalized;
+    }
+  - "const events = currentFleet.changes.pipe(Stream.map(encodeEvent), Stream.encodeText);"
+  - "const message = FleetSnapshot.pipe(Schema.NullOr, Schema.fromJsonString);"
+  - |
+    function transform(source: Effect.Effect<Fleet>): Effect.Effect<Fleet> {
+      const normalized = source.pipe(Effect.map(normalizePositions));
+      return normalized;
+    }
+invalid:
+  - "const publish = (input: unknown) => decode(input).pipe(Effect.flatMap(updateFleet));"
+  - "function run(input): Output { const job = Effect.succeed(input).pipe(Effect.map(step)); return job; }"
+  - "function run(input: Input) { const job = Effect.succeed(input).pipe(Effect.map(step)); return job; }"
+  - "function run(input: Input): Output { const job = Effect.succeed(other).pipe(Effect.map(step)); return job; }"
+  - "function run(input: Input): Output { const job = pipe(input, Effect.succeed, Effect.map(step)); return job; }"
+  - "function run(input: Input): Output { return Effect.succeed(input).pipe(Effect.map(step)); }"
+  - "function run(input: Input): Output { let job = Effect.succeed(input).pipe(Effect.map(step)); return job; }"
+  - "function run(input: Input): Output { const job = Effect.succeed(input).pipe(Effect.tap(log)); return other; }"

@@ -6,6 +6,8 @@ See the [development guide](docs/development.md) for setup and verification. Use
 
 # Effect TS
 
+Follow the [Effect pipeline convention](docs/rules.md#effect-pipelines) for backend pipelines. Use named steps and add a short inline comment explaining how each operator handles the value or failure.
+
 ## Learning more about Effect
 
 This repository uses the Effect TypeScript library.
