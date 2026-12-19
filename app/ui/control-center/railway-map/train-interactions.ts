@@ -1,6 +1,8 @@
 import { type GeoJSONSource, type Point, Popup } from "maplibre-gl";
 import type { FleetSnapshot, TrainPosition } from "@/app/interfaces/fleet";
+import type { RailPath } from "@/app/interfaces/rail-path";
 import { selectGroup, type TrainSelection } from "../train-selection";
+import { trackFeatures } from "./track-features";
 import { trainPoints } from "./train-points";
 import { formatDelay, summarizeDelays } from "./train-preview";
 
@@ -117,6 +119,7 @@ function createPicker(
 }
 
 export type TrainLayer = {
+  highlight: (path?: RailPath | null) => void;
   update: (fleet: FleetSnapshot | null, selection: TrainSelection) => void;
 };
 
@@ -163,5 +166,8 @@ export function createTrainLayer(source: GeoJSONSource, onSelect: Select): Train
     source.setData(trainPoints(fleet, selection));
   }
 
-  return { update };
+  function highlight(path?: RailPath | null): void {
+    map.getSource<GeoJSONSource>("journey")?.setData(trackFeatures(path));
+  }
+  return { update, highlight };
 }

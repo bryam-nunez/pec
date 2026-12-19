@@ -1,11 +1,14 @@
 import { type JSX, useEffect } from "react";
 import type { TrainPosition } from "@/app/interfaces/fleet";
+import type { RailPath } from "@/app/interfaces/rail-path";
 import { Button } from "@/app/ui/shared/button";
 import { formatDelay } from "./railway-map/train-preview";
 import { TrainJourney } from "./train-journey";
 import { selectGroup, type TrainSelection } from "./train-selection";
+import { journeyKey } from "./use-rail-path";
 
 type PanelProps = {
+  path?: RailPath | null;
   trains: TrainPosition[];
   selection: TrainSelection;
   onSelect: (selection: TrainSelection) => void;
@@ -38,19 +41,6 @@ function TrainRows({ trains, selection, onSelect }: PanelProps): JSX.Element {
       })}
     </ul>
   );
-}
-
-// Replace the request and its displayed result when the reported journey advances.
-function journeyKey(train: TrainPosition): string {
-  return JSON.stringify([
-    train.id,
-    train.type,
-    train.trainCode,
-    train.tripId,
-    train.originCode,
-    train.destinationCode,
-    train.nextStationCode,
-  ]);
 }
 
 function useDismiss(onSelect: PanelProps["onSelect"]): void {
@@ -98,7 +88,7 @@ export function TrainPanel(props: PanelProps): JSX.Element {
         </Button>
       </div>
       {active ? (
-        <TrainJourney key={journeyKey(active)} train={active} />
+        <TrainJourney key={journeyKey(active)} train={active} path={props.path} />
       ) : (
         <>
           <div className="flex justify-between border-b bg-muted/50 px-5 py-2 text-xs text-muted-foreground">

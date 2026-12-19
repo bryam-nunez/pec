@@ -20,7 +20,7 @@ Use `itinerary(train)` for passenger and chat journeys. The server reads a daily
 - The index admits GTFS rail routes (type 2) and excludes trips sharing a vehicle block with a non-rail service on the same day. This conservative rule can exclude a rail-only portion of a mixed block. The resolver never joins legs.
 - Prefer a single trip matching both endpoints exactly. Otherwise trim only when there is one candidate, each endpoint occurs once in travel order and the reported next stop occurs exactly once inside the retained section. Trimming requires a next stop. For exact matches the next stop is checked when available.
 - For example, 18014 starts at Irun in the schedule. The report starts at San Sebastián, so the first three stops can be skipped. For 15914 the next stop is Cerbère, beyond the reported destination of Portbou. The resolver declines to trim.
-- A match returns `scheduledFor` and ordered station names and codes. The panel labels these as scheduled. Live delays and next stops still come from the fleet. Timetable data cannot confirm actual arrivals or track geometry.
+- A match returns `scheduledFor` and ordered station names and codes. The panel labels these as scheduled. Live delays and next stops still come from the fleet. Scheduled stops alone cannot confirm actual arrivals or the track used.
 - Only a known rail service with uncertain stops can use the provider cache and queue. Unknown services, missing identifiers and missing, outdated or unreadable indexes return `unverified-rail` with no stops. The provider alone cannot verify the mode of every leg. The fleet report remains visible. This rule applies to itinerary details, not to which markers the fleet displays.
 - The resolver uses the observation day and does not infer previous-day overnight services. Rebuild indexes generated before rail filtering was introduced. They lack the required `railOnly` marker.
 
@@ -84,10 +84,20 @@ An insertion-ordered map allows lookup, removal and priority changes by key. The
 
 These are conservative project defaults for `/route` and `/stops`. [RadarDeTrenes quotas](https://radardetrenes.com/docs) apply per IP and can differ by endpoint. Separate server processes behind one IP do not share this memory. Check endpoint quotas before adding other methods.
 
-The [provider adapter](../app/backend/ingestion/railway-provider.ts) also opens the recorder's long-lived fleet stream independently. An open stream never occupies the lookup queue. The recorder runs in its own process. The passenger panel loads stops through the server. Live server ingestion, route highlighting and AI tools remain separate work.
+The [provider adapter](../app/backend/ingestion/railway-provider.ts) also opens the recorder's long-lived fleet stream independently. An open stream never occupies the lookup queue. The recorder runs in its own process. The passenger panel loads stops through the server. Live server ingestion and AI tools remain separate work.
 
 ## What can callers trust?
 
 - Errors distinguish a busy queue, a timeout, network failure, invalid data and a provider HTTP status. A missing route or a null stop detail cannot establish that a train was cancelled.
 - A route response must match the requested ID. Each `railSections` pair describes a separate range of points, including the first index and excluding the last. Leave gaps visible. Check endpoints and stop order against the selected journey before drawing it.
 - The [queue tests](../app/backend/ingestion/railway-data.test.ts) use a simulated clock. The [provider tests](../app/backend/ingestion/railway-provider.test.ts) replace HTTP responses locally. Run both with `vp test --run app/backend/ingestion`.
+
+## Selected train path
+
+Rebuild the daily indexes with the command above to include commuter shapes. Older indexes still resolve stops. The [path resolver](../app/backend/ingestion/railway-path.ts) applies the same rail-only eligibility check as the itinerary before either lookup.
+
+1. Match each scheduled stop to its nearest shape vertex within 250 m. Require strictly ordered vertices in either direction, clip to the journey and reject jumps over 1 km. These thresholds are conservative filters. The result describes a scheduled route, not a GPS trace.
+2. If that fails, request geometry through the shared cache and queue. Check endpoints, the reported next stop when present and the entire scheduled stop sequence when available. Draw only the supplied rail sections, each from its start index up to but excluding its end index.
+3. Full coverage means one section spans the returned line. Separate sections or missing ends mean partial coverage. Without a trusted section the map stays clear. The stop list loads independently.
+
+In the December 19, 2026 capture, Madrid–Barcelona (03153) has one continuous section. Murcia–Valladolid (05817) has five. The map bridges the four internal gaps with dashed straight lines. They indicate estimated connections, not the actual track or a transfer. Missing ends remain blank.

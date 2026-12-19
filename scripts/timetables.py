@@ -3,6 +3,7 @@ import argparse
 import csv
 import io
 import json
+import math
 from collections import defaultdict
 from datetime import date, datetime, timedelta
 from pathlib import Path
@@ -62,6 +63,39 @@ def rail_trips(feed, kind, services):
     }
 
 
+def add_shapes(feed, indexes):
+    """Keep one ordered line per commuter shape, shared by its rail trips."""
+    if "shapes.txt" not in feed.namelist():
+        return
+    vertices = defaultdict(list)
+    for row in rows(feed, "shapes"):
+        vertices[row["shape_id"]].append((
+            int(row["shape_pt_sequence"]), float(row["shape_pt_lon"]), float(row["shape_pt_lat"])
+        ))
+    shapes = {}
+    for key, points in vertices.items():
+        line = [[x, y] for _, x, y in sorted(points)]
+        if len({n for n, _, _ in points}) == len(points) and valid_line(line):
+            shapes[key] = line
+    coordinates = {
+        row["stop_id"]: [float(row["stop_lon"]), float(row["stop_lat"])]
+        for row in rows(feed, "stops") if row.get("stop_lon") and row.get("stop_lat")
+    }
+    by_trip = {"commuter:" + row["trip_id"]: row.get("shape_id") for row in rows(feed, "trips")}
+    for index in indexes.values():
+        ids = {key: by_trip[key] for key in index["trips"] if by_trip.get(key) in shapes}
+        index["shapeIds"] = ids
+        index["shapes"] = {key: shapes[key] for key in sorted(set(ids.values()))}
+        index["coordinates"] = {
+            code: point for code, point in coordinates.items()
+            if code in index["stations"] and all(map(math.isfinite, point))
+        }
+
+
+def valid_line(line):
+    return len(line) >= 2 and all(-180 <= x <= 180 and -90 <= y <= 90 for x, y in line)
+
+
 def add_feed(feed, kind, indexes):
     services = service_dates(feed, indexes)
     stations = {r["stop_id"]: r["stop_name"] for r in rows(feed, "stops")}
@@ -88,6 +122,8 @@ def add_feed(feed, kind, indexes):
             for code in codes:
                 index["stations"][code] = stations[code] or code
 
+    if kind == "commuter":
+        add_shapes(feed, indexes)
     print(kind, skipped, "trips skipped for missing or ambiguous stops")
 
 

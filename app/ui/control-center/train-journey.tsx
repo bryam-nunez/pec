@@ -1,6 +1,7 @@
 import { Schema } from "effect";
 import { type JSX, useEffect, useState } from "react";
 import type { TrainPosition } from "@/app/interfaces/fleet";
+import type { RailPath } from "@/app/interfaces/rail-path";
 import { Itinerary } from "@/app/interfaces/itinerary";
 import { formatDelay } from "./railway-map/train-preview";
 
@@ -104,7 +105,35 @@ export function JourneyStops({
   );
 }
 
-export function TrainJourney({ train }: { train: TrainPosition }): JSX.Element {
+function PathStatus({ path }: { path?: RailPath | null }): JSX.Element {
+  if (path === undefined) return <p role="status">Loading route…</p>;
+  if (!path)
+    return (
+      <p role="status" className="text-muted-foreground">
+        Route unavailable
+      </p>
+    );
+  return (
+    <div role="status" className="border-l-4 border-[#cc460a] pl-2">
+      <p className="font-medium">{path.partial ? "Partial route" : "Full route"}</p>
+      <p className="text-xs text-muted-foreground">
+        {path.partial ? "Track data is incomplete." : "Continuous line on the map."}
+        {path.sections.length > 1 && " Dashed lines show estimated connections."}
+        {path.source === "timetable" && " Scheduled path · Renfe"}
+        {path.staleAgeMs !== undefined &&
+          " Last known route · " + Math.floor(path.staleAgeMs / 60000) + " min old at load."}
+      </p>
+    </div>
+  );
+}
+
+export function TrainJourney({
+  train,
+  path,
+}: {
+  train: TrainPosition;
+  path?: RailPath | null;
+}): JSX.Element {
   const state = useItinerary(train.id);
   return (
     <div className="min-h-0 overflow-y-auto overscroll-contain px-5 py-4 text-sm">
@@ -116,6 +145,9 @@ export function TrainJourney({ train }: { train: TrainPosition }): JSX.Element {
         Next stop · {train.nextStationName || train.nextStationCode || "Unknown"}
       </p>
       <p className="mt-1">Delay · {formatDelay(train.delayMinutes)}</p>
+      <div className="mt-4">
+        <PathStatus path={path} />
+      </div>
       <h3 className="mt-5 mb-2 border-t pt-4 font-semibold">Stops</h3>
       <JourneyStops train={train} state={state} />
     </div>

@@ -23,20 +23,26 @@ class TimetablesTest(unittest.TestCase):
                               "regular,20261219,2\nextra,20261219,1\n")
                 feed.writestr("routes.txt", "route_id,route_type\nrail,2\nbus,3\n")
                 feed.writestr("trips.txt",
-                              "service_id,trip_id,trip_short_name,route_id,block_id\n"
-                              "regular,normal,001,rail,through\nextra,special,002  ,rail,\n"
-                              "extra,incomplete,003,rail,\nextra,mixed,004,rail,through\n"
-                              "extra,coach,005,bus,through\nextra,busonly,006,bus,\n")
+                              "service_id,trip_id,trip_short_name,route_id,block_id,shape_id\n"
+                              "regular,normal,001,rail,through,\nextra,special,002  ,rail,,line\n"
+                              "extra,incomplete,003,rail,,\nextra,mixed,004,rail,through,\n"
+                              "extra,coach,005,bus,through,\nextra,busonly,006,bus,,line\n")
                 feed.writestr("stop_times.txt",
                               "trip_id,stop_id,stop_sequence\n"
                               "normal,01,1\nnormal,02,2\n"
                               "special,02,10\nspecial,01,2\nincomplete,02,1\n"
                               "mixed,01,1\nmixed,02,2\ncoach,02,1\ncoach,03,2\n"
                               "busonly,01,1\nbusonly,02,2\n")
+                feed.writestr("shapes.txt",
+                              "shape_id,shape_pt_sequence,shape_pt_lon,shape_pt_lat\n"
+                              "line,10,-3,41\nline,2,-4,40\n")
                 feed.writestr("stops.txt", 'stop_id,stop_name\n01,"First, East"\n02,Last\n03,Further\n')
             build(archive, archive, date(2026, 12, 19), 2, root)
             saturday = json.loads((root / "2026-12-19.json").read_text())
             sunday = json.loads((root / "2026-12-20.json").read_text())
+            self.assertEqual(saturday["shapeIds"], {"commuter:special": "line"})
+            self.assertEqual(saturday["shapes"]["line"], [[-4, 40], [-3, 41]])
+            self.assertEqual(sunday["shapes"], {})
             self.assertTrue(saturday["railOnly"])
             self.assertEqual(saturday["stations"]["01"], "First, East")
             self.assertEqual(saturday["trips"], {

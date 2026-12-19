@@ -4,6 +4,8 @@ import { RailwayMap } from "./railway-map/railway-map";
 import { TrainPanel } from "./train-panel";
 import { selectedTrains, selectGroup, type TrainSelection } from "./train-selection";
 
+import { useRailPath } from "./use-rail-path";
+
 function fleetLabel(count: number | null): string {
   if (count === null) return "Waiting for fleet data…";
   return count === 1 ? "1 train" : `${count} trains`;
@@ -19,6 +21,7 @@ export function ControlCenter({
   const label = fleetLabel(fleet?.trains.length ?? null);
   const [selection, setSelection] = useState<TrainSelection>(() => selectGroup([]));
   const trains = selectedTrains(fleet, selection.ids);
+  const path = useRailPath(trains.find((train) => train.id === selection.activeId));
   // Forget departed IDs so a later report cannot reopen a closed selection.
   if (trains.length !== selection.ids.size) {
     const ids = new Set(trains.map((train) => train.id));
@@ -34,9 +37,9 @@ export function ControlCenter({
           Preview
         </span>
       </header>
-      <RailwayMap fleet={fleet} selection={selection} onSelect={setSelection} />
+      <RailwayMap path={path} fleet={fleet} selection={selection} onSelect={setSelection} />
       {trains.length ? (
-        <TrainPanel trains={trains} selection={selection} onSelect={setSelection} />
+        <TrainPanel path={path} trains={trains} selection={selection} onSelect={setSelection} />
       ) : (
         <Assistant />
       )}

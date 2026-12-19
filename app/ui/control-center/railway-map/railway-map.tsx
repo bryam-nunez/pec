@@ -4,10 +4,12 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import type { GeoJSONSource } from "maplibre-gl";
 import { type JSX, type RefObject, useEffect, useRef, useState } from "react";
 import type { FleetSnapshot } from "@/app/interfaces/fleet";
+import type { RailPath } from "@/app/interfaces/rail-path";
 import type { TrainSelection } from "../train-selection";
 import type { TrainLayer } from "./train-interactions";
 
 type MapProps = {
+  path?: RailPath | null;
   fleet: FleetSnapshot | null;
   selection: TrainSelection;
   onSelect: (selection: TrainSelection) => void;
@@ -19,11 +21,10 @@ type RailwayMapState = {
   missingOverview: boolean;
 };
 
-function useRailwayMap({ fleet, selection, onSelect }: MapProps): RailwayMapState {
+function useRailwayMap({ fleet, selection, onSelect, path }: MapProps): RailwayMapState {
   const container = useRef<HTMLDivElement>(null);
   const [trainLayer, setTrainLayer] = useState<TrainLayer>();
   const [status, setStatus] = useState<RailwayMapState["status"]>("loading");
-
   const [missingOverview, setMissingOverview] = useState(false);
 
   useEffect(() => {
@@ -66,6 +67,7 @@ function useRailwayMap({ fleet, selection, onSelect }: MapProps): RailwayMapStat
 
   // The map and the first fleet message can arrive in either order.
   useEffect(() => trainLayer?.update(fleet, selection), [trainLayer, fleet, selection]);
+  useEffect(() => trainLayer?.highlight(path), [trainLayer, path]);
 
   return { container, status, missingOverview };
 }

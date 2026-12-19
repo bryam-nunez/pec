@@ -2,10 +2,14 @@ import { readFile, stat } from "node:fs/promises";
 import { Effect, Predicate, Schema } from "effect";
 import type { TrainPosition } from "../../interfaces/fleet.ts";
 import type { Itinerary, ScheduledItinerary } from "../../interfaces/itinerary.ts";
+import { Coordinate } from "../../interfaces/rail-path.ts";
 import type { RailwayError } from "./railway-provider.ts";
 
 const Timetable = Schema.Struct({
   railOnly: Schema.Literal(true),
+  shapes: Schema.optionalKey(Schema.Record(Schema.String, Schema.Array(Coordinate))),
+  coordinates: Schema.optionalKey(Schema.Record(Schema.String, Coordinate)),
+  shapeIds: Schema.optionalKey(Schema.Record(Schema.String, Schema.String)),
   date: Schema.NonEmptyString,
   stations: Schema.Record(Schema.String, Schema.NonEmptyString),
   trips: Schema.Record(Schema.String, Schema.Array(Schema.Array(Schema.NonEmptyString))),
@@ -76,22 +80,37 @@ function findStops(
 
 const unverified = { detail: null, reason: "unverified-rail" } as const;
 
-export function resolveItinerary(
+export type RailTrip = {
+  key: string;
+  table: Timetable;
+  scheduled: typeof ScheduledItinerary.Type | undefined;
+};
+
+export function railTrip(
   train: TrainPosition,
   load: LoadTimetable,
-  fallback: (id: string) => Effect.Effect<Itinerary, RailwayError>,
-): Effect.Effect<Itinerary, RailwayError> {
+): Effect.Effect<RailTrip | undefined> {
   const identifier = train.type === "commuter" ? train.tripId : train.trainCode;
-  if (!train.type || !identifier) return Effect.succeed(unverified);
+  if (!train.type || !identifier) return Effect.undefined;
   const key = train.type + ":" + identifier;
   const date = madrid.format(Date.parse(train.observedAt));
   return Effect.tryPromise(() => load(date)).pipe(
     Effect.orElseSucceed(() => undefined), // An unreadable index cannot establish rail service.
     Effect.map((table) => {
       const candidates = table?.trips[key];
-      if (!table?.railOnly || table.date !== date || !candidates?.length) return unverified;
-      return findStops(train, table, candidates);
+      if (!table?.railOnly || table.date !== date || !candidates?.length) return undefined;
+      return { key, table, scheduled: findStops(train, table, candidates) };
     }),
+  );
+}
+
+export function resolveItinerary(
+  train: TrainPosition,
+  load: LoadTimetable,
+  fallback: (id: string) => Effect.Effect<Itinerary, RailwayError>,
+): Effect.Effect<Itinerary, RailwayError> {
+  return railTrip(train, load).pipe(
+    Effect.map((trip) => (trip ? trip.scheduled : unverified)),
     Effect.filterOrElse(Predicate.isNotUndefined, () => fallback(train.id)),
   );
 }

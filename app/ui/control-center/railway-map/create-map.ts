@@ -47,7 +47,33 @@ function basemapLayers(): LayerSpecification[] {
   });
   // Keep the tracks above roads and below place labels.
   const labels = visible.findIndex((layer) => layer.type === "symbol");
-  visible.splice(labels, 0, ...railwayLayers());
+  visible.splice(
+    labels,
+    0,
+    ...railwayLayers(),
+    {
+      id: "estimated-track",
+      type: "line",
+      source: "journey",
+      filter: ["==", ["get", "estimated"], true],
+      paint: {
+        "line-color": "#cc460a",
+        "line-width": ["interpolate", ["linear"], ["zoom"], 5, 2, 16, 4],
+        "line-dasharray": [2, 2],
+      },
+    },
+    {
+      id: "selected-track",
+      filter: ["==", ["get", "estimated"], false],
+      type: "line",
+      source: "journey",
+      layout: { "line-join": "round", "line-cap": "butt" },
+      paint: {
+        "line-color": "#cc460a",
+        "line-width": ["interpolate", ["linear"], ["zoom"], 5, 3, 10, 5, 16, 8],
+      },
+    },
+  );
   return visible;
 }
 
@@ -130,6 +156,11 @@ export function createMap(container: HTMLElement): Map {
     style: {
       version: 8,
       sources: {
+        journey: {
+          type: "geojson",
+          data: { type: "FeatureCollection", features: [] },
+          tolerance: 0,
+        },
         trains: {
           type: "geojson",
           data: trainPoints(null),
