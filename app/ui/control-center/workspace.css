@@ -193,15 +193,49 @@
   font-size: 12px;
   border: 1px solid #aacdc7;
 }
+/* Only the credits and scale need a backdrop. */
+.workspace .maplibregl-ctrl-bottom-right {
+  width: fit-content;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 15px;
+  padding-inline: 5px;
+  background: rgb(255 255 255 / 72%);
+  font-size: 11px;
+  line-height: 1;
+}
+.workspace .maplibregl-ctrl-bottom-right .maplibregl-ctrl {
+  margin: 0;
+  padding: 0;
+  background: transparent;
+}
+.workspace .maplibregl-ctrl-bottom-right .maplibregl-ctrl-scale {
+  flex: none;
+  /* Put the distance beside the bar without changing its measured width. */
+  margin-left: 40px;
+  height: 7px;
+  border-width: 0 1px 2px;
+  line-height: 6px;
+  text-indent: -40px;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+@container (max-width:359px) {
+  .workspace .maplibregl-ctrl-bottom-right {
+    padding-inline: 4px;
+    font-size: 10px;
+  }
+}
 @container (max-width:659px) {
   .card-area.expanded {
-    height: calc(100% - 100px);
+    height: calc(100% - 120px);
   }
 }
 @container (max-width:659px) {
   .workspace .legend {
     right: 50px;
-    bottom: 10px;
+    bottom: 30px;
   }
 }
 .workspace .tools:focus-within .menu {

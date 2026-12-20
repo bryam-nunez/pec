@@ -145,7 +145,7 @@ the file and reload. OpenRailwayMap was used only as a development reference.
 Run `vp dev` or `vp run storybook` with the map files in place. The development servers serve
 `/maps/spain.pmtiles` and `/maps/railways.geojson` directly. [RailwayMap](../app/ui/control-center/railway-map/railway-map.tsx)
 loads [MapLibre and the PMTiles protocol](../app/ui/control-center/railway-map/create-map.ts) in the browser.
-The opening view fits mainland Spain. The bottom-left ⓘ starts collapsed. Open it to see the MapLibre and OpenStreetMap credits, then close it again. After selecting a train, use Home in the bottom-right to restore the opening view. Check that the selected ring and route disappear, the card closes and the fleet and assistant stay visible. Zooming out stops there, even after resizing.
+The opening view fits mainland Spain. A small translucent label in the bottom-right corner keeps the MapLibre and OpenStreetMap credits visible. Zoom in and check that the metric scale on the right adjusts from kilometres to metres. On narrow screens the legend and Home button sit above the strip. After selecting a train, use Home in the bottom-right to restore the opening view. Check that the selected ring and route disappear, the card closes and the fleet and assistant stay visible. Zooming out stops there, even after resizing.
 Zoom in to pan. A simplified outline limits the camera centre while neighbouring
 geography stays visible at the edges. This is a navigation aid and can include small areas
 outside the border. The detailed extract excludes the islands, Ceuta and Melilla. City labels use local fonts. The map displays

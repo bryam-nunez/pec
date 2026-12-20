@@ -80,7 +80,7 @@ function useRailwayMap(
 
 function HomeButton({ reset }: { reset: () => void }): JSX.Element {
   return (
-    <div className="maplibregl-ctrl maplibregl-ctrl-group absolute right-[10px] bottom-[10px]">
+    <div className="maplibregl-ctrl maplibregl-ctrl-group absolute right-[10px] bottom-[30px]">
       <button
         type="button"
         aria-label="Reset map to Spain overview"
@@ -122,7 +122,7 @@ export function RailwayMap(props: MapProps): JSX.Element {
       {/* Measure the available card space even before a train is selected. */}
       <div
         ref={cardArea}
-        className="card-area pointer-events-none absolute inset-x-2 bottom-12 z-1 flex h-[48%] flex-col justify-end @min-[660px]:inset-x-auto @min-[660px]:top-4 @min-[660px]:left-4 @min-[660px]:h-auto @min-[660px]:w-[320px] @min-[660px]:justify-start"
+        className="card-area pointer-events-none absolute inset-x-2 bottom-[68px] z-1 flex h-[48%] flex-col justify-end @min-[660px]:inset-x-auto @min-[660px]:top-4 @min-[660px]:left-4 @min-[660px]:h-auto @min-[660px]:w-[320px] @min-[660px]:justify-start"
       >
         {props.children && <Sheet area={cardArea}>{props.children}</Sheet>}
       </div>

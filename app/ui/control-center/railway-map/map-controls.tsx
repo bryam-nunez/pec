@@ -87,7 +87,7 @@ function useMapFilters(
 
 export function Legend(): JSX.Element {
   return (
-    <details className="legend absolute right-[10px] bottom-[49px] z-2 rounded bg-white text-xs text-black shadow">
+    <details className="legend absolute right-[10px] bottom-[69px] z-2 rounded bg-white text-xs text-black shadow">
       <summary
         className="grid size-[29px] cursor-pointer place-items-center"
         aria-label="Delay legend"

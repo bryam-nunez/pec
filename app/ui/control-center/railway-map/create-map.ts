@@ -9,6 +9,7 @@ import {
   LngLatBounds,
   Map,
   NavigationControl,
+  ScaleControl,
 } from "maplibre-gl";
 import { Protocol } from "pmtiles";
 import { trainLayers } from "./train-layers";
@@ -198,13 +199,15 @@ export function createMap(container: HTMLElement): Map {
 
 function addControls(map: Map): void {
   delayRings(map);
-  map.addControl(new AttributionControl(), "bottom-left");
-  // MapLibre starts its compact credits expanded. Use the native toggle once.
-  void map.once("load", () => {
-    map
-      .getContainer()
-      .querySelector<HTMLElement>(".maplibregl-ctrl-attrib[open] > summary")
-      ?.click();
-  });
+  // MapLibre prepends bottom controls, placing the credits before the scale.
+  map.addControl(new ScaleControl({ maxWidth: 72 }), "bottom-right");
+  map.addControl(
+    new AttributionControl({
+      compact: false,
+      customAttribution:
+        '<a href="https://maplibre.org/" target="_blank" rel="noopener">MapLibre</a>',
+    }),
+    "bottom-right",
+  );
   map.addControl(new NavigationControl({ showCompass: false }));
 }
