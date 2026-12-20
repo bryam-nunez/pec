@@ -18,7 +18,14 @@ type Job = Request & {
 };
 
 // Local limits, deliberately below the provider ceiling. One active lookup at a time.
-const spacing = { punctuality: 1000, alerts: 20000, global: 100, route: 200, stops: 200 };
+const spacing = {
+  trenalia: 3000,
+  punctuality: 1000,
+  alerts: 20000,
+  global: 100,
+  route: 200,
+  stops: 200,
+};
 const capacity = { passenger: 64, chat: 56 };
 const passengerTurns = 3;
 
@@ -26,7 +33,14 @@ class RailwayQueue {
   readonly now = Clock.currentTimeMillis;
   // Insertion order gives FIFO within a priority. The key also covers the active request.
   private readonly jobs = new Map<string, Job>();
-  private readonly nextStart = { punctuality: 0, alerts: 0, global: 0, route: 0, stops: 0 };
+  private readonly nextStart = {
+    trenalia: 0,
+    punctuality: 0,
+    alerts: 0,
+    global: 0,
+    route: 0,
+    stops: 0,
+  };
   private running = false;
   private turns = 0;
 
@@ -37,7 +51,8 @@ class RailwayQueue {
   }
 
   lookup(caller: Caller, endpoint: Endpoint, id: string): Effect.Effect<unknown, RailwayError> {
-    if (!/^[\w-]+$/.test(id)) return Effect.fail(new RailwayError({ reason: "invalid" }));
+    if (endpoint === "trenalia" ? id.length > 512 : !/^[\w-]+$/.test(id))
+      return Effect.fail(new RailwayError({ reason: "invalid" }));
     const request = { endpoint, id, key: `${endpoint}/${id}` };
     return Effect.acquireUseRelease(
       this.join(caller, request),
@@ -142,7 +157,10 @@ class RailwayQueue {
         : undefined;
       if (error) yield* Metric.update(operations.errors, 1);
       if (error?.retryAfterMs) {
-        this.nextStart.global = (yield* Clock.currentTimeMillis) + error.retryAfterMs;
+        const retryAt = (yield* Clock.currentTimeMillis) + error.retryAfterMs;
+        if (job.endpoint === "trenalia")
+          this.nextStart.trenalia = Math.max(this.nextStart.trenalia, retryAt);
+        else this.nextStart.global = retryAt;
         if (!job.retried) {
           job.retried = true;
           job.queuedAt = yield* Clock.currentTimeMillis;

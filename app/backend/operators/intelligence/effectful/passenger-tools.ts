@@ -1,10 +1,17 @@
+import { delayReport } from "../pure/train-delays";
 import { Schema } from "effect";
 import { Tool } from "effect/ai";
 import { quickView, configureMap, inspectMap } from "@/app/interfaces/chat-map";
 import { alertReport } from "../pure/delay-alerts";
 import { references } from "../pure/guide";
 
+const delays = Tool.make("get_train_delays", {
+  description:
+    "Read the latest network-wide fleet snapshot for current delays. Returns the reported late count and up to ten most delayed trains. No map filters or historical data.",
+  success: delayReport,
+});
 export const passengerTools = [
+  delays,
   Tool.make("set_map_view", {
     description:
       "Only when explicitly asked to change the map. Replace filters. Use 1_5 for one to five minutes late, 6_15 for six to fifteen, 16_30 for sixteen to thirty, over_30 above thirty, unknown for missing delays, on_time for on time or early, late for all positive delays, all to clear filters or reset to also restore layers. Applies on successful reply.",

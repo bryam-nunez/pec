@@ -10,14 +10,17 @@ import { readJourney } from "../pipelines/read-journey";
 import { currentFleet } from "./fleet";
 import { recording } from "./settings";
 import { railwayData } from "./railway";
-import type { ChatInput } from "@/app/interfaces/chat";
+import { trenaliaHandlers } from "./trenalia";
 
 const recorded = recording !== undefined;
 const missing = Effect.succeed({ status: "no-selection" } as const);
 
-export function railwayHandlers(selection: ChatInput["selection"]): Layer.Layer<RailwayHandlers> {
+export function railwayHandlers(
+  selection: Parameters<typeof passengerHandlers>[0],
+): Layer.Layer<RailwayHandlers> {
   return railwayTools.toLayer({
     ...passengerHandlers(selection),
+    ...trenaliaHandlers(),
     get_station_trains: () =>
       selection?.kind === "station"
         ? Effect.map(currentFleet.current, (snapshot) =>

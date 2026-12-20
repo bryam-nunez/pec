@@ -38,7 +38,7 @@ function readResponse(
 }
 
 export function requestRailway(
-  endpoint: Endpoint,
+  endpoint: Exclude<Endpoint, "trenalia">,
   id: string,
 ): Effect.Effect<unknown, RailwayError, HttpClient.HttpClient> {
   const url =

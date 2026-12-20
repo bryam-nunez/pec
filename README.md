@@ -51,7 +51,7 @@ The supported delay bands are on time or early, 1–5, 6–15, 16–30, over 30 
 
 ### Ask about railway data
 
-Try **“Which trains are running late?”** with a model that supports streaming tool calls. PEC can send the provider a network-wide [delay summary](docs/railway-data.md#why-does-the-assistant-use-local-tools-instead-of-mcp) from its latest snapshot, independent of your map filters. It includes the report time, counts and up to ten most delayed trains with service, train number, endpoints and delay. A missing train in this list could still be late. Recorded data describes the replay.
+Try **“Which trains are running late?”** with a model that supports streaming tool calls. PEC can send the provider a network-wide [delay summary](docs/railway-data.md#how-does-the-assistant-access-railway-data) from its latest snapshot, independent of your map filters. It includes the report time, counts and up to ten most delayed trains with service, train number, endpoints and delay. A missing train in this list could still be late. Recorded data describes the replay.
 
 Select a train and ask **“Where is my train?”** The provider can receive that train’s reported position, observation time, service, endpoints, next stop, delay and available stop list. Select a station and ask **“Which trains stop here next?”** The provider can receive the count and up to ten matching reports. These reports do not establish arrival order. Select one line and ask **“How many trains on this line are late?”** The answer covers all regions sharing the label.
 
@@ -87,6 +87,8 @@ The PEC server may process chat content only while handling the current request.
 
 The configured model provider receives the messages and context needed to answer. Its retention policy is separate from PEC's. Only enable a provider you trust with that information.
 
+PEC uses one read-only MCP server, [Trenalia](https://trenalia.org/api). Try **“Which incidents affected the most trains in the last seven days?”** Only approved railway parameters such as station codes or time windows go to Trenalia. Chat text and model credentials stay out of MCP requests. [Discovery and limits](docs/railway-data.md#trenalia-lookups) explain the queue, cache and attribution. Collision estimates are unofficial and unsuitable for safety decisions.
+
 ## Monitoring
 
 Use the pulse button to switch to monitoring in the same tab. Click the map icon in its place or press Escape to return. Your map and chat stay mounted.
@@ -106,7 +108,7 @@ tabs connected to this server. All times use Europe/Madrid.
 - **Outbound requests** compares mean queue wait with provider duration using
   Effect metrics for queued railway requests. Counters and averages cover this server
   process since startup. The time selector applies to the charts and API totals.
-  Cache hits cover routes, stops and punctuality history. A stale fallback follows
+  Cache hits cover routes, stops, punctuality history and Trenalia lookups. A stale fallback follows
   an unsuccessful refresh and counts as a miss.
 - **Runtime** shows process uptime, resident memory and JavaScript heap use.
   These measurements describe the PEC server process only.

@@ -276,3 +276,20 @@ test("two distinct tool rounds produce one final reply", async () => {
   expect(requests).toHaveBeenCalledTimes(3);
   expect(text.match(/"done":true/g)).toHaveLength(1);
 });
+
+test("Trenalia requires fresh discovery per answer and credits the source", async () => {
+  const evidence = { data: "{}", partial: false, ageMs: 0, source: "Trenalia" };
+  const lookup = vi.spyOn(railwayData.chat, "trenalia");
+  lookup.mockReturnValue(Effect.succeed({ ...evidence, status: "available" }));
+  const args = '{"tool":"get_collision_alerts","parameters":[]}';
+  requests
+    .mockResolvedValueOnce(openai(true, "discover_trenalia", '{"query":"collision alerts"}'))
+    .mockResolvedValueOnce(openai(true, "call_trenalia", args))
+    .mockResolvedValueOnce(openai(false));
+  expect(await ask("openai")).toContain('"sources":["Trenalia"]');
+  requests
+    .mockResolvedValueOnce(openai(true, "call_trenalia", args))
+    .mockResolvedValueOnce(openai(false));
+  expect(await ask("openai")).toContain('"done":true');
+  expect(lookup).toHaveBeenCalledTimes(1);
+});

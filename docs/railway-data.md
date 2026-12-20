@@ -47,9 +47,9 @@ python3 scripts/timetables.py "$study/renfe.zip" "$study/ld.zip" --start 2026-12
 
 The 345-report check resolved 297 exact stop lists and 23 trimmed sections locally. This includes 00530, which had two identical stop lists. Another 16 required the provider. Six bus trips and three mixed journeys were withheld. That gives 320 local answers out of 336 eligible reports (95.2%) for this snapshot.
 
-## Why does the assistant use local tools instead of MCP?
+## How does the assistant access railway data?
 
-PEC keeps control of outbound railway requests. The model can call twenty-two approved tools. The server validates their parameters.
+PEC keeps control of outbound railway requests. The model can call 22 existing tools and two Trenalia tools. The server validates their parameters.
 
 - `set_map_view` replaces filters with any single delay band, all late trains or all trains. Reset also restores layer visibility.
 - `configure_map` sends up to 24 choices in a single batch. Replace starts fresh, refine replaces only specified fields, add includes alternatives, and remove deselects listed choices. The browser resolves service, line, endpoints, station and layer names locally. A missing or ambiguous choice leaves the batch unapplied.
@@ -66,7 +66,7 @@ PEC keeps control of outbound railway requests. The model can call twenty-two ap
 - `get_selected_notice` rechecks the ID attached by the sending tab against the same active feed. The provider receives only the matching notice, with the original text. An expired ID cannot select another message.
 - `get_notices` uses the shared queue and caches the [Renfe Cercanías feed](https://data.renfe.com/es/dataset/incidencias-avisos) for 20 seconds. PEC filters active periods and returns up to eight matching excerpts (Renfe, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). It rejects timestamps over two minutes old or over 30 seconds ahead. Recordings never query current notices.
 - `get_procedure` retrieves local summaries of [Renfe delay claims](https://www.renfe.com/es/es/ayuda/compromiso-puntualidad) and [Adif Acerca assistance](https://www.renfe.com/es/es/viajar/informacion-util/servicio-de-asistencia/que-es), reviewed on 20 December 2026. Recheck both before updating the summaries.
-- `search_guide` ranks paragraphs from six sections of this file using English keyword overlap and a phrase bonus. The application bundles the source at build time. The [local registry](../app/interfaces/guide-sources.ts) maps each heading to implementation files. Only those reviewed paths become links on the upstream main branch. GitHub receives no retrieval requests. It returns up to three excerpts to the provider and lists the retrieved sections below the answer. These references identify available evidence and cannot verify each model claim. It cannot choose a URL, bypass the cache, force a refresh or raise its priority. We exclude external MCP servers because an independent server could make requests outside those controls.
+- `search_guide` ranks paragraphs from six sections of this file using English keyword overlap and a phrase bonus. The application bundles the source at build time. The [local registry](../app/interfaces/guide-sources.ts) maps each heading to implementation files. Only those reviewed paths become links on the upstream main branch. GitHub receives no retrieval requests. It returns up to three excerpts to the provider and lists the retrieved sections below the answer. These references identify available evidence and cannot verify each model claim. It cannot choose a URL, bypass the cache, force a refresh or raise its priority.
 
 | Question                                      | Tool                       | Limits                                                                                                                                   |
 | --------------------------------------------- | -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
@@ -82,6 +82,19 @@ PEC keeps control of outbound railway requests. The model can call twenty-two ap
 `get_selected_train` resolves the attached train by exact ID and rechecks the fleet after looking up stops. An expired ID cannot fall back to another service with the same number. Missing evidence leaves the live train intact. Stop lists indicate schedule coverage or provider age and staleness. Results flag truncation after 60 stops.
 
 The train tool uses [`railwayData.chat.journey`](../app/backend/runtime/railway.ts). PEC checks local data first. When a provider lookup is necessary, the shared cache and queue handle reuse, duplicate requests, passenger priority and rate limits. The model provider connection is separate from this railway queue.
+
+### Trenalia lookups
+
+Try **“Are there active collision alerts, and what happened after recent ones?”** or **“Which incidents affected the most trains in the last seven days?”**
+
+1. `discover_trenalia` ranks English keywords against the [local registry](../app/backend/operators/railway/pure/trenalia.ts). The model sees at most four matches per search. Discovery grants access for this answer only. New upstream tools require local review.
+2. `call_trenalia` accepts a discovered name and a list of field/value pairs. PEC rejects duplicate fields, unknown parameters and invalid codes or periods. It builds the outbound arguments itself. Recording mode blocks live requests.
+3. Identical lookups share a queue job. Successful evidence stays in a 128-entry memory cache for up to 30 seconds. Monitor railway queue wait, provider latency, failures and cache hits in the application dashboard. Each MCP job counts as one provider attempt across its protocol exchanges.
+4. On a miss, the [Effect client](../app/backend/operators/railway/effectful/provider/implementations/trenalia.ts) contacts only [Trenalia](https://trenalia.org/api) at `https://trenalia.org/mcp`. It checks the current catalog for the approved name and an explicit read-only hint before calling. The transport rejects redirects. PEC spaces starts by three seconds and applies a 429 cooldown to Trenalia. The five-second attempt budget includes initialization, discovery and execution.
+
+The server forwards structured evidence and attribution to the configured model. Large results are sampled and marked partial. An unavailable response means unknown. A missing entry in a sample cannot establish absence. The live fleet still defines journeys and official Renfe notices remain independent.
+
+Collision alerts are proximity estimates. Keep active alerts separate from recent history and the automatic review three hours later. A published incident nearby does not prove a collision. A review without indications cannot establish safety. These estimates are unsuitable for operational decisions.
 
 ## How old is a provider answer?
 

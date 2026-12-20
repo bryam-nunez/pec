@@ -1,3 +1,4 @@
+import { trenaliaReader } from "./trenalia";
 import { JourneyCache } from "./cache/service.ts";
 import { RailwayError } from "./provider/service.ts";
 import {
@@ -12,6 +13,7 @@ import { railwayService as journeys, type RailwayData as Journeys } from "./rail
 import { RequestQueue } from "./queue/service.ts";
 
 export type RailwayData = Journeys & {
+  trenalia: Effect.Success<typeof trenaliaReader>;
   history: (window: Period) => Effect.Effect<HistoryReport>;
   alerts: Effect.Effect<{ feed: Option.Option<Notices>; now: number }>;
 };
@@ -39,5 +41,10 @@ export const railwayService = Effect.gen(function* () {
     .lookup("chat", "alerts", "cercanias")
     .pipe(Effect.flatMap(Schema.decodeUnknownEffect(notices)), Effect.option);
   const alerts = yield* Effect.cachedWithTTL(lookup, "20 seconds");
-  return { ...data, history, alerts: Effect.all({ feed: alerts, now: queue.now }) };
+  return {
+    ...data,
+    trenalia: yield* trenaliaReader,
+    history,
+    alerts: Effect.all({ feed: alerts, now: queue.now }),
+  };
 });

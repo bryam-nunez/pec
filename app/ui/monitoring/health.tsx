@@ -92,7 +92,7 @@ export function Health({ data }: { data: Overview }): JSX.Element {
             </p>
           </div>
           <div className="grid content-start gap-2 rounded-xl bg-muted p-4 text-sm">
-            <span>Route, stop and history cache hit rate</span>
+            <span>Railway lookup cache hit rate</span>
             <strong className="text-2xl">
               {total ? Math.round((op.hits / total) * 100) + "%" : "—"}
             </strong>

@@ -2,11 +2,13 @@ import { Effect } from "effect";
 import { afterEach, expect, test, vi } from "vite-plus/test";
 import { makeRailwayData } from "../../../runtime/railway-services.ts";
 import { FetchHttpClient } from "effect/http";
-import type { Lookup } from "./provider/service";
+import { type Lookup, RailwayError } from "./provider/service";
 import { openFleetStream, requestRailway as request } from "./provider/implementations/http";
 
 const requestRailway: Lookup = (endpoint, id) =>
-  Effect.provide(request(endpoint, id), FetchHttpClient.layer);
+  endpoint === "trenalia"
+    ? Effect.fail(new RailwayError({ reason: "invalid" }))
+    : Effect.provide(request(endpoint, id), FetchHttpClient.layer);
 
 afterEach(() => {
   vi.unstubAllGlobals();
