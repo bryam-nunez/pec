@@ -5,3 +5,4 @@ overrides:
   vite@*: "catalog:"
 allowBuilds:
   esbuild: false
+saveExact: true

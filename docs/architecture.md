@@ -6,7 +6,13 @@ PEC is a deployable [proof of concept](../assignment.md) for monitoring Spain’
 
 One server process shares the latest validated snapshot in memory. A failed publish never stores invalid input. When the live reader disconnects it clears the shared snapshot. A restart clears it. [Server startup](../instrumentation.ts) starts one [fleet source](../app/backend/runtime/fleet-source.ts) per process. Development uses Vinext registration. The production start script sets `PEC_SERVE=1` to start at entry load before the first request. The source and state survive module reloads. Restart the server to change source settings or ingestion code.
 
-Live mode shares the recorder’s SSE parser. It treats blank origin, destination and next station codes as missing so one unknown stop cannot block a fleet update. A dropped connection, invalid event or 90 seconds without a valid snapshot triggers a reconnect. Retries start at five seconds and double up to a minute, respecting longer provider rate limits. A valid snapshot resets the delay. The header shows the last publication time. During upstream outages the server emits the JSON string `"unavailable"` to current and new subscribers and clears the timestamp. Recorded mode uses the existing replay clock instead. Assistant drafts remain local. The [connection check](../app/backend/pipelines/check-model.ts) sends only a fixed test message.
+Live mode shares the recorder’s SSE parser. It treats blank origin, destination and next station codes as missing so one unknown stop cannot block a fleet update. A dropped connection, invalid event or 90 seconds without a valid snapshot triggers a reconnect. Retries start at five seconds and double up to a minute, respecting longer provider rate limits. A valid snapshot resets the delay. The header shows the last publication time. During upstream outages the server emits the JSON string `"unavailable"` to current and new subscribers and clears the timestamp. Recorded mode uses the existing replay clock instead.
+
+## How a tab gets a reply
+
+[The composer](../app/ui/control-center/use-chat.ts) keeps drafts and completed turns in the tab. Sending posts the question and up to eight previous pairs to [`/api/chat`](../app/api/chat/route.ts). The [runtime](../app/backend/runtime/chat.ts) resolves an approved connection, supplies the appropriate Effect language model and cancels work on disconnect or after 60 seconds. The [pipeline](../app/backend/pipelines/answer-chat.ts) builds the prompt from those turns and streams visible answer text. The tab renders each update immediately and adds the turn to history only after an explicit completion event. The server keeps no conversation between requests. The [connection check](../app/backend/pipelines/check-model.ts) sends only a fixed test message.
+
+## How a tab receives fleet updates
 
 The [fleet endpoint](../app/api/fleet/route.ts) serves `GET /api/fleet` as Server-Sent Events. Each connection immediately receives the current value and then each new snapshot as JSON. The first message after connecting or reconnecting is `null` if the server is waiting for data. A snapshot with `trains: []` reports zero trains. Clients receive no earlier history. Disconnecting ends only that client's subscription.
 
@@ -32,7 +38,7 @@ The browser clears train markers, counts, train details and route geometry on an
 
 ## How one tab controls its map
 
-[Map commands](../app/interfaces/map-command.ts) carry identifiers and filter criteria. The [explorer](../app/ui/control-center/use-explorer.ts) supplies the current tab’s fleet, stations and callbacks. Station lookup, filter changes and Home use this interface. The assistant still only drafts text.
+[Map commands](../app/interfaces/map-command.ts) carry identifiers and filter criteria. The [explorer](../app/ui/control-center/use-explorer.ts) supplies the current tab’s fleet, stations and callbacks. Station lookup, filter changes and Home use this interface. The assistant can include the visible selection label in a message. It cannot issue map commands.
 
 For example, given a late train with ID `ld-18030` and a station with coordinates for Madrid-Chamartín, a caller can request three actions together.
 

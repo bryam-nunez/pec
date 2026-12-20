@@ -12,7 +12,7 @@ PEC requires no database. The server keeps the current fleet and lookup caches i
 
 Without a configured provider, the assistant shows **AI not configured** and disables drafting. Clearing the tab token disables drafting again and keeps the existing draft.
 
-Click the **Model settings** gear beside **AI assistant**. Choose the server configuration or enter a token for this tab. **Test connection** sends only “Reply with OK.” through PEC. A successful response verifies the model can return text. Chat and railway tools remain disabled.
+Click the **Model settings** gear beside **AI assistant**. Choose the server configuration or enter a token for this tab. **Test connection** sends only “Reply with OK.” through PEC. A successful response verifies the model can return text. The connection test never sends your conversation.
 
 For local development, set these variables in the Git-ignored `.env.local` and restart `vp dev`. For a production server or container, inject them at runtime. Keep tokens out of client-prefixed variables and images.
 
@@ -26,11 +26,17 @@ PEC_AI_TOKEN=
 
 Use the provider's HTTPS base URL including the version. PEC appends `/chat/completions` for `openai` or `/messages` for `anthropic`. The optional name labels the server profile. The model ID goes to the provider.
 
-For UI-only configuration, set `PEC_AI_ALLOWED_URLS` to a comma-separated list of trusted HTTPS base URLs. The server URL is already included. The UI can select only those destinations. A custom token stays in the tab's memory until cleared or reloaded and passes through PEC for the check. The server token never goes to the browser. Anyone with access to PEC can run checks against the server account, so keep the installation private.
+For UI-only configuration, set `PEC_AI_ALLOWED_URLS` to a comma-separated list of trusted HTTPS base URLs. The server URL is already included. The UI can select only those destinations. A custom token stays in the tab's memory until cleared or reloaded and passes through PEC for checks and chat. The server token never goes to the browser. Anyone with access to PEC can send messages and run checks against the server account, so keep the installation private.
+
+## Chat with the configured model
+
+Press Enter or click the arrow to send. Shift+Enter adds a line. A visible selection chip includes just its label in the question. Remove it before sending to omit that label. Earlier messages may still mention it. The model has no access to live railway data or map controls yet. See [why PEC uses local railway tools](docs/railway-data.md#why-does-the-assistant-use-local-tools-instead-of-mcp).
+
+Replies appear as the model generates them. Only completed answers enter conversation history. If the stream is interrupted, PEC removes the partial reply and restores your question for editing or retry. A question including its label can contain up to 4,000 characters. Each request includes up to eight previous question and answer pairs from this tab.
 
 ## Assistant privacy requirements
 
-The assistant is currently a preview. Its design requires each browser tab to keep its own conversation, map state and undo history in memory. An assistant action may affect only the tab that requested it. Reloading or closing a tab clears its conversation.
+Each tab keeps its conversation in memory. Reloading, closing the tab, switching configuration sources or editing connection settings clears that conversation. An unsent draft survives settings changes. Review it before sending to a different provider.
 
 The PEC server may process chat content only while handling the current request. It must never retain chat history or put prompts, replies, tool arguments or results into logs, traces, analytics or conversation caches. Shared railway caches may hold validated railway data independently of any conversation.
 

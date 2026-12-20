@@ -7,7 +7,7 @@ import { ModelProvider } from "../operators/intelligence/effectful/provider/serv
 import { anthropic } from "../operators/intelligence/effectful/provider/implementations/anthropic";
 import { openai } from "../operators/intelligence/effectful/provider/implementations/openai";
 
-const settings = Layer.effect(ModelSettings, environment);
+export const settings = Layer.effect(ModelSettings, environment);
 const services = Layer.merge(settings, Layer.succeed(ModelProvider, { openai, anthropic }));
 
 export function modelOptions(): ModelOptions {

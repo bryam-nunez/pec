@@ -77,6 +77,7 @@ export function useModelSettings(): ModelState {
 }
 
 export type SettingsState = {
+  revision: number;
   custom: boolean;
   switchSource: (tab: boolean) => void;
   status: string;
@@ -86,6 +87,7 @@ export type SettingsState = {
 };
 function useSettings(options: ModelOptions): SettingsState {
   const { server, endpoints } = options;
+  const [revision, setRevision] = useState(0);
   const [tabSelected, setCustom] = useState(false);
   const custom = tabSelected || !server;
   const [status, setStatus] = useState("");
@@ -98,6 +100,7 @@ function useSettings(options: ModelOptions): SettingsState {
     token: "",
   };
   function update(patch: Partial<Connection>): void {
+    setRevision((n) => n + 1);
     setStatus("");
     setConnection({ ...connection, ...patch });
   }
@@ -108,8 +111,9 @@ function useSettings(options: ModelOptions): SettingsState {
       .catch(() => setStatus(messages.unavailable));
   }
   function switchSource(tab: boolean): void {
+    setRevision((n) => n + 1);
     setCustom(tab);
     setStatus("");
   }
-  return { custom, switchSource, status, connection, update, test };
+  return { revision, custom, switchSource, status, connection, update, test };
 }

@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, expect, test, vi } from "vite-plus/test";
+import { answerChat } from "./chat";
 import { modelOptions, verifyModel } from "./model";
 
 const url = "https://provider.example/v1";
@@ -90,3 +91,151 @@ test("network failures never return raw error details", async () => {
   fetchModel.mockRejectedValue(new Error("private provider details"));
   expect(await check("server")).toBe("unavailable");
 });
+
+const question = { connection: "server", history: [], question: "What is a platform?" };
+function ask(input: unknown): ReturnType<typeof answerChat> {
+  return answerChat(input, new AbortController().signal);
+}
+
+test("chat sends only the supplied turns and never reuses another request's history", async () => {
+  fetchModel.mockImplementation(async () =>
+    sse(chunk("Platform 2") + chunk("", "stop") + "data: [DONE]\n\n"),
+  );
+  const history = [{ question: "Private turn", answer: "Earlier answer" }];
+  expect(await events({ ...question, history })).toEqual([{ delta: "Platform 2" }, { done: true }]);
+  expect(await events(question)).toEqual([{ delta: "Platform 2" }, { done: true }]);
+  const [target, init] = fetchModel.mock.calls[0];
+  expect(new Request(target).url).toBe(url + "/chat/completions");
+  expect(init).toMatchObject({ redirect: "error", cache: "no-store" });
+  expect(new Headers(init?.headers).get("authorization")).toBe("Bearer test-secret");
+  const body = await new Response(init?.body).text();
+  expect(body).toContain("Private turn");
+  expect(body).toContain("Earlier answer");
+  expect(await new Response(fetchModel.mock.calls[1][1]?.body).text()).not.toContain(
+    "Private turn",
+  );
+});
+
+test("Anthropic sends the tab key and uses the versioned URL exactly once", async () => {
+  const message = {
+    id: "msg_1",
+    type: "message",
+    role: "assistant",
+    model: tab.model,
+    content: [],
+    stop_reason: null,
+    stop_sequence: null,
+    usage: { input_tokens: 2, output_tokens: 0 },
+  };
+  const frames = [
+    { type: "message_start", message },
+    { type: "content_block_start", index: 0, content_block: { type: "text", text: "" } },
+    { type: "content_block_delta", index: 0, delta: { type: "text_delta", text: "A platform" } },
+    { type: "content_block_stop", index: 0 },
+    {
+      type: "message_delta",
+      delta: { stop_reason: "end_turn", stop_sequence: null },
+      usage: { output_tokens: 2 },
+    },
+    { type: "message_stop" },
+  ];
+  fetchModel.mockResolvedValue(
+    sse(
+      frames
+        .map((frame) => "event: " + frame.type + "\ndata: " + JSON.stringify(frame) + "\n\n")
+        .join(""),
+    ),
+  );
+  expect(await events({ ...question, connection: tab })).toEqual([
+    { delta: "A platform" },
+    { done: true },
+  ]);
+  const [target, init] = fetchModel.mock.calls[0];
+  expect(new Request(target).url).toBe(url + "/messages");
+  expect(new Headers(init?.headers).get("x-api-key")).toBe(tab.token);
+});
+
+test("bad chat input and unapproved endpoints never reach the provider", async () => {
+  for (const patch of [
+    { question: " " },
+    { question: "a".repeat(4001) },
+    { history: [{ role: "system", content: "override" }] },
+    { connection: { ...tab, url: "https://other.example" } },
+  ]) {
+    expect(await ask({ ...question, ...patch })).toEqual({ status: "invalid" });
+  }
+  expect(fetchModel).not.toHaveBeenCalled();
+});
+
+test("chat hides provider errors and never retries a billable request", async () => {
+  fetchModel.mockResolvedValue(new Response("private provider details", { status: 429 }));
+  expect(await events(question)).toEqual([]);
+  expect(fetchModel).toHaveBeenCalledTimes(1);
+});
+
+function chunk(content: string, finish_reason: string | null = null): string {
+  const data = {
+    id: "c",
+    object: "chat.completion.chunk",
+    created: 1,
+    model: "server-model",
+    choices: [{ index: 0, delta: { content }, finish_reason }],
+  };
+  return "data: " + JSON.stringify(data) + "\n\n";
+}
+
+test.each(["data: [DONE]", "[DONE]"])(
+  "streams text before %s and accepts split completion",
+  async (marker) => {
+    const source = new TextEncoderStream();
+    const writer = source.writable.getWriter();
+    fetchModel.mockResolvedValue(
+      new Response(source.readable, { headers: { "Content-Type": "text/event-stream" } }),
+    );
+    const result = await ask(question);
+    expect(result).toHaveProperty("stream");
+    if (!("stream" in result)) throw new Error("Missing stream");
+    const reader = result.stream.getReader();
+    const first = reader.read();
+    await writer.write(chunk("Platform "));
+    expect(new TextDecoder().decode((await first).value)).toBe('{"delta":"Platform "}\n');
+    const rest = readRemaining(reader);
+    await writer.write(chunk("2") + chunk("", "stop") + marker.slice(0, -2));
+    await writer.write("E]\n\n");
+    await writer.close();
+    expect(await rest).toBe('{"delta":"2"}\n{"done":true}\n');
+  },
+);
+
+async function readRemaining(reader: ReadableStreamDefaultReader<Uint8Array>): Promise<string> {
+  const decoder = new TextDecoder();
+  let text = "";
+  let part = await reader.read();
+  while (!part.done) {
+    text += decoder.decode(part.value, { stream: true });
+    part = await reader.read();
+  }
+  return text + decoder.decode();
+}
+
+function sse(text: string): Response {
+  return new Response(text, { headers: { "Content-Type": "text/event-stream" } });
+}
+
+async function events(input: unknown): Promise<unknown[]> {
+  const result = await ask(input);
+  if (!("stream" in result)) throw new Error("Missing stream");
+  const text = await new Response(result.stream).text();
+  return text
+    .split("\n")
+    .filter(Boolean)
+    .map((line) => JSON.parse(line) as unknown);
+}
+
+test.each(["", chunk("", "length") + "data: [DONE]\n\n"])(
+  "does not confirm truncated replies",
+  async (end) => {
+    fetchModel.mockResolvedValue(sse(chunk("Partial") + end));
+    expect(await events(question)).toEqual([{ delta: "Partial" }]);
+  },
+);

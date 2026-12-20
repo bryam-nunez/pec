@@ -6,7 +6,9 @@ import {
 } from "../operators/intelligence/effectful/settings/service";
 import { ModelProvider } from "../operators/intelligence/effectful/provider/service";
 
-function resolve(input: unknown): Effect.Effect<Connection | undefined, never, ModelSettings> {
+export function resolveConnection(
+  input: unknown,
+): Effect.Effect<Connection | undefined, never, ModelSettings> {
   return Effect.map(ModelSettings, ({ server, options }) => {
     // Server credentials always travel with the original server endpoint and model.
     if (input === "server") return server;
@@ -26,7 +28,7 @@ export function checkModel(
   input: unknown,
 ): Effect.Effect<CheckResult, never, ModelSettings | ModelProvider> {
   const check = Effect.succeed(input).pipe(
-    Effect.flatMap(resolve), // Read the settings and pass only an approved connection forward.
+    Effect.flatMap(resolveConnection), // Read the settings and pass only an approved connection forward.
     Effect.flatMap(testConnection), // Run the provider check and replace credentials with a status.
   );
   return check;

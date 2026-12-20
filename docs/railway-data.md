@@ -47,6 +47,12 @@ python3 scripts/timetables.py "$study/renfe.zip" "$study/ld.zip" --start 2026-12
 
 The 345-report check resolved 297 exact stop lists and 23 trimmed sections locally. This includes 00530, which had two identical stop lists. Another 16 required the provider. Six bus trips and three mixed journeys were withheld. That gives 320 local answers out of 336 eligible reports (95.2%) for this snapshot.
 
+## Why does the assistant use local tools instead of MCP?
+
+PEC keeps control of outbound railway requests. The model can ask for a train's journey through an approved tool. It cannot choose a URL, bypass the cache, force a refresh or raise its priority. We exclude external MCP servers because an independent server could make requests outside those controls.
+
+For example, a journey tool must use [`railwayData.chat.journey`](../app/backend/runtime/railway.ts). PEC checks local data first. When a provider lookup is necessary, the shared cache and queue handle reuse, duplicate requests, passenger priority and rate limits. The model provider connection is separate from this railway queue.
+
 ## How old is a provider answer?
 
 Passenger and chat share two in-memory [caches](../app/backend/operators/railway/effectful/cache/implementations/memory.ts). Each result includes `ageMs` since the last successful fetch and `stale`. When stale, show the age and explain that the refresh failed. The age describes our copy, not when the provider observed the train.

@@ -1,23 +1,12 @@
 import { ModelSettings } from "./model-settings";
 import { useModelSettings, type ModelState } from "./use-model-settings";
-import { type JSX, useState } from "react";
+import { type JSX, useState, useRef, useEffect } from "react";
 import type { TrainPosition } from "@/app/interfaces/fleet";
+import { useChat, type Chat } from "./use-chat";
+import { questionLimit } from "@/app/interfaces/chat";
 import type { Station } from "@/app/interfaces/stations";
 
 type Focus = { train?: TrainPosition; station?: Station; line?: string };
-function Context({ label }: { label?: string }): JSX.Element | null {
-  const [removed, setRemoved] = useState(false);
-  if (!label || removed) return null;
-  return (
-    <button
-      className="chip mb-2"
-      aria-label={"Remove context " + label}
-      onClick={() => setRemoved(true)}
-    >
-      {label} ×
-    </button>
-  );
-}
 type AssistantProps = {
   focus: Focus;
   open: boolean;
@@ -26,8 +15,7 @@ type AssistantProps = {
 
 export function Assistant({ focus, open, close }: AssistantProps): JSX.Element {
   const model = useModelSettings();
-  const configured = model.state === "configured";
-  const name = model.settings.custom ? model.settings.connection.name : model.options?.server?.name;
+  const [draft, setDraft] = useState("");
   return (
     <>
       {open && (
@@ -55,10 +43,13 @@ export function Assistant({ focus, open, close }: AssistantProps): JSX.Element {
             ✕
           </button>
         </div>
-        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
-          <div className="my-auto shrink-0">{!configured && <SetupNotice model={model} />}</div>
-          <Draft focus={focus} modelName={configured ? name : undefined} />
-        </div>
+        <Conversation
+          key={model.settings.revision}
+          focus={focus}
+          model={model}
+          draft={draft}
+          setDraft={setDraft}
+        />
       </aside>
     </>
   );
@@ -84,13 +75,106 @@ function SetupNotice({ model }: { model: ModelState }): JSX.Element {
   );
 }
 
-function Draft({ focus, modelName }: { focus: Focus; modelName?: string }): JSX.Element {
-  const [draft, setDraft] = useState("");
-  const { train, station, line } = focus;
+type ConversationProps = {
+  focus: Focus;
+  model: ModelState;
+  draft: string;
+  setDraft: (value: string) => void;
+};
+function Conversation({ focus, model, draft, setDraft }: ConversationProps): JSX.Element {
+  const { custom, connection } = model.settings;
+  const chat = useChat(custom ? connection : "server", () => setDraft(""));
+  const name = custom ? connection.name : model.options?.server?.name;
+  const configured = model.state === "configured";
+  return (
+    <>
+      {configured ? (
+        <Transcript chat={chat} />
+      ) : (
+        <div className="my-auto">
+          <SetupNotice model={model} />
+        </div>
+      )}
+      <Draft
+        key={focusKey(focus)}
+        focus={focus}
+        modelName={configured ? name : undefined}
+        chat={chat}
+        draft={draft}
+        setDraft={setDraft}
+      />
+    </>
+  );
+}
+
+function Transcript({ chat }: { chat: Chat }): JSX.Element {
+  const log = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const panel = log.current;
+    if (panel) panel.scrollTop = panel.scrollHeight;
+  }, [chat.turns, chat.pending, chat.partial, chat.error]);
+  return (
+    <div
+      ref={log}
+      role="log"
+      aria-label="Conversation"
+      className="min-h-0 flex-1 space-y-5 overflow-y-auto p-4 text-sm leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere]"
+    >
+      {chat.turns.map((turn, index) => (
+        <div key={index} className="space-y-3">
+          <Question text={turn.question} />
+          <p>{turn.answer}</p>
+        </div>
+      ))}
+      {chat.pending && (
+        <>
+          <Question text={chat.pending} />
+          {chat.partial ? (
+            <p>
+              {chat.partial}
+              <span aria-hidden="true" className="motion-safe:animate-pulse">
+                ▍
+              </span>
+            </p>
+          ) : (
+            <p role="status" className="text-muted-foreground">
+              Waiting for a reply…
+            </p>
+          )}
+        </>
+      )}
+      {chat.error && <p role="alert">Couldn’t get a reply. Check model settings or try again.</p>}
+    </div>
+  );
+}
+
+function Question({ text }: { text: string }): JSX.Element {
+  return <p className="ml-auto w-fit max-w-[90%] rounded-2xl bg-muted px-3 py-2">{text}</p>;
+}
+
+type DraftProps = Omit<ConversationProps, "model"> & { modelName?: string; chat: Chat };
+function Draft({ focus, modelName, chat, draft, setDraft }: DraftProps): JSX.Element {
+  const label = contextLabel(focus);
+  const [removed, setRemoved] = useState<string>();
+  const selection = label !== removed ? label : undefined;
+  const prefix = selection ? selection + "\n\n" : "";
+  const disabled =
+    !modelName || !!chat.pending || !draft.trim() || prefix.length + draft.length > questionLimit;
+  function submit(): void {
+    if (!disabled) chat.send(prefix + draft.trim());
+  }
   return (
     <div className="shrink-0 px-3 text-sm">
-      <fieldset disabled={!modelName} className="min-w-0 disabled:opacity-45">
-        <Context key={train?.id ?? station?.code ?? line ?? "empty"} label={contextLabel(focus)} />
+      <fieldset disabled={!modelName || !!chat.pending} className="min-w-0 disabled:opacity-45">
+        {selection && (
+          <button
+            className="chip mb-2"
+            aria-label={"Remove context " + selection}
+            onClick={() => setRemoved(selection)}
+          >
+            {selection} ×
+          </button>
+        )}
         <div className="composer flex items-end gap-2 rounded-2xl border bg-muted pl-3 pr-1 focus-within:ring-2 focus-within:ring-ring">
           <textarea
             id="question"
@@ -98,35 +182,52 @@ function Draft({ focus, modelName }: { focus: Focus; modelName?: string }): JSX.
             placeholder="Ask a question…"
             rows={1}
             className="my-auto max-h-36 min-w-0 flex-1 resize-none py-1.5 text-[15px] leading-5 outline-none [field-sizing:content]"
-            value={draft}
+            maxLength={questionLimit - prefix.length}
+            value={chat.pending ? "" : draft}
+            onKeyDown={(event) => {
+              if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
+                event.preventDefault();
+                submit();
+              }
+            }}
             onChange={(event) => setDraft(event.target.value)}
           />
-          <SendButton />
+          <SendButton disabled={disabled} submit={submit} />
         </div>
       </fieldset>
-      <div className="flex h-(--model-caption-height) items-center justify-between gap-2 overflow-hidden px-2 text-[11px] leading-3 text-muted-foreground">
-        <span className="shrink-0">AI can make mistakes.</span>
-        {modelName && (
-          <span title={modelName} className="truncate font-medium text-foreground">
-            {modelName}
-          </span>
-        )}
-      </div>
+      <Caption modelName={modelName} />
     </div>
   );
+}
+
+function Caption({ modelName }: { modelName?: string }): JSX.Element {
+  return (
+    <div className="flex h-(--model-caption-height) items-center justify-between gap-2 overflow-hidden px-2 text-[11px] leading-3 text-muted-foreground">
+      <span className="shrink-0">AI can make mistakes.</span>
+      {modelName && (
+        <span title={modelName} className="truncate font-medium text-foreground">
+          {modelName}
+        </span>
+      )}
+    </div>
+  );
+}
+
+function focusKey(focus: Focus): string {
+  return focus.train?.id ?? focus.station?.code ?? focus.line ?? "empty";
 }
 
 function contextLabel({ train, station, line }: Focus): string | undefined {
   return train ? "Train " + train.trainCode : station?.name || (line && "Line " + line);
 }
 
-function SendButton(): JSX.Element {
+function SendButton({ disabled, submit }: { disabled: boolean; submit: () => void }): JSX.Element {
   return (
     <button
-      disabled
+      disabled={disabled}
+      onClick={submit}
       type="button"
       aria-label="Send message"
-      title="Sending is unavailable in preview"
       className="mb-1 grid size-[26px] shrink-0 place-items-center rounded-full bg-primary text-primary-foreground disabled:cursor-not-allowed"
     >
       <svg
