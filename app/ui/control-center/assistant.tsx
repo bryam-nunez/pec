@@ -91,20 +91,20 @@ function Draft({ focus, modelName }: { focus: Focus; modelName?: string }): JSX.
     <div className="shrink-0 px-3 text-sm">
       <fieldset disabled={!modelName} className="min-w-0 disabled:opacity-45">
         <Context key={train?.id ?? station?.code ?? line ?? "empty"} label={contextLabel(focus)} />
-        <div className="composer flex items-end gap-2 rounded-2xl border bg-muted pl-3 pr-1.5 focus-within:ring-2 focus-within:ring-ring">
+        <div className="composer flex items-end gap-2 rounded-2xl border bg-muted pl-3 pr-1 focus-within:ring-2 focus-within:ring-ring">
           <textarea
             id="question"
             aria-label="Question for the assistant"
             placeholder="Ask a question…"
             rows={1}
-            className="my-auto max-h-36 min-w-0 flex-1 resize-none py-2 leading-5 outline-none [field-sizing:content]"
+            className="my-auto max-h-36 min-w-0 flex-1 resize-none py-1.5 text-[15px] leading-5 outline-none [field-sizing:content]"
             value={draft}
             onChange={(event) => setDraft(event.target.value)}
           />
           <SendButton />
         </div>
       </fieldset>
-      <div className="flex h-(--model-caption-height) items-center justify-between gap-2 px-1 pb-1 text-xs leading-4 text-muted-foreground">
+      <div className="flex h-(--model-caption-height) items-center justify-between gap-2 overflow-hidden px-2 text-[11px] leading-3 text-muted-foreground">
         <span className="shrink-0">AI can make mistakes.</span>
         {modelName && (
           <span title={modelName} className="truncate font-medium text-foreground">
@@ -127,12 +127,12 @@ function SendButton(): JSX.Element {
       type="button"
       aria-label="Send message"
       title="Sending is unavailable in preview"
-      className="mb-[5px] grid size-7 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground disabled:cursor-not-allowed"
+      className="mb-1 grid size-[26px] shrink-0 place-items-center rounded-full bg-primary text-primary-foreground disabled:cursor-not-allowed"
     >
       <svg
         aria-hidden="true"
-        width="17"
-        height="17"
+        width="16"
+        height="16"
         viewBox="0 0 24 24"
         fill="none"
         stroke="currentColor"

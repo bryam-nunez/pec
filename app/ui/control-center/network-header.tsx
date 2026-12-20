@@ -166,7 +166,7 @@ export function Header({ ui, theme, ...feed }: HeaderProps): JSX.Element {
       <FeedStatus {...feed} />
       <div className="ml-auto flex items-center gap-1">
         <ThemeButton {...theme} />
-        <span aria-hidden="true" className="h-4 border-l" />
+        <span aria-hidden="true" className="header-divider h-4" />
         <RepositoryLink />
         <button
           id="open-panel"

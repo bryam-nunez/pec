@@ -31,18 +31,19 @@ export function Summary({ filters, visible, total, warning, apply, select }: Sta
   return (
     <footer>
       <button title="Show all trains" onClick={() => apply([])}>
-        <span className="full-count">
-          {count} {total === 1 ? "train" : "trains"}
-        </span>
-        <span className="short-count" aria-hidden="true">
+        <strong className="short-count">
           {visible.length}/{total}
-        </span>
+        </strong>
+        <strong className="full-count">{count}</strong>{" "}
+        <span>{total === 1 ? "train" : "trains"}</span>
       </button>
       {chips}
       <LateToggle filters={filters} late={late} apply={apply} />
       <button title="Worst delay" disabled={!worstDelay} onClick={() => worst && select(worst.id)}>
-        <span className="detail-label">Worst </span>
-        {worstDelay === null ? "unknown" : "+" + worstDelay + " min"}
+        <strong>{worstDelay === null ? "Unknown" : "+" + worstDelay + " min"}</strong>{" "}
+        <span>
+          Worst<span className="metric-detail"> delay</span>
+        </span>
       </button>
     </footer>
   );
@@ -61,18 +62,18 @@ function LateToggle({
       disabled={!active && !late}
       onClick={() => apply(toggle(filters, runningLate))}
     >
-      <span aria-hidden="true" className="size-2 rounded-full bg-amber-500" />
-      {active || late !== null ? (
-        <>
-          {late ?? 0}{" "}
-          <span>
-            <span className="detail-label">running </span>late
+      <strong className="inline-flex items-center gap-1.5">
+        <span aria-hidden="true" className="late-dot size-2 rounded-full bg-amber-500" />
+        {late ?? (active ? 0 : "Unknown")}
+        {active && (
+          <span aria-hidden="true" className="text-sm">
+            ×
           </span>
-        </>
-      ) : (
-        "Delays unknown"
-      )}
-      {active && <span aria-hidden="true">×</span>}
+        )}
+      </strong>{" "}
+      <span>
+        <span className="metric-detail">Running </span>late
+      </span>
     </button>
   );
 }

@@ -13,14 +13,14 @@ test("keeps the railway map available while waiting for the first report", () =>
 });
 
 test.each([
-  [0, "0 trains"],
-  [1, "1 train"],
-  [10, "10 trains"],
+  [0, "trains"],
+  [1, "train"],
+  [10, "trains"],
 ] as const)("shows the reported count of %i", (trainCount, label) => {
   const page = renderToStaticMarkup(
     <LiveControlCenter recorded={false} initialFleet={exampleFleet(trainCount)} />,
   );
-  expect(page).toContain(`>${label}<`);
+  expect(page).toContain(`>${trainCount}</strong> <span>${label}</span>`);
   expect(page).not.toContain("Waiting for fleet data");
 });
 
@@ -83,7 +83,7 @@ test("the network footer contains removable filters even when no trains match", 
       select={() => undefined}
     />,
   );
-  expect(footer).toContain("0 of 307 trains");
+  expect(footer).toContain("0 of 307</strong> <span>trains</span>");
   expect(footer).toContain("Remove Service filter Alvia");
   expect(footer).toContain("Clear all");
 });

@@ -25,6 +25,7 @@ async function checkAlignment(
 
   const top = header.getBoundingClientRect();
   const bottom = footer.getBoundingClientRect();
+  await expect(bottom.height).toBe(top.height);
   await expect(panel.left).toBe(area.right);
   await expect(panel.left).toBe(top.right);
   await expect(panel.left).toBe(bottom.right);

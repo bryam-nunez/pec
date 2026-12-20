@@ -1,6 +1,8 @@
 .workspace {
-  --composer-height: 2.5rem;
-  --model-caption-height: 1.75rem;
+  --bar-height: 3rem;
+  --pill-height: 1.75rem;
+  --composer-height: 2.25rem;
+  --model-caption-height: calc(var(--bar-height) - var(--composer-height));
   display: grid;
   height: 100dvh;
   grid-template-rows: auto minmax(0, 1fr) auto;
@@ -14,7 +16,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 4px clamp(8px, 2vw, 24px);
+  padding: 4px clamp(8px, 2vw, 18px);
   font-variant-numeric: tabular-nums;
   container-type: inline-size;
   min-width: 0;
@@ -23,7 +25,7 @@
   z-index: 1;
   font-size: 0.75rem;
   border-top: 1px solid var(--border);
-  min-height: 46px;
+  min-height: var(--bar-height);
 }
 .workspace footer button {
   padding: 9px 2px;
@@ -53,10 +55,6 @@
   .workspace {
     grid-template-columns: minmax(0, 1fr) clamp(18rem, 28vw, 26rem);
   }
-  /* Only the first input line and caption share the footer height. */
-  .workspace footer {
-    min-height: calc(var(--composer-height) + var(--model-caption-height));
-  }
   .assistant,
   .assistant.shown {
     display: flex;
@@ -70,6 +68,7 @@
 }
 
 .network-header {
+  min-height: var(--bar-height);
   display: flex;
   align-items: center;
   gap: 12px;
@@ -82,18 +81,10 @@
 @media (min-width: 48rem) {
   .network-header,
   .assistant-header {
-    height: 3rem;
+    height: var(--bar-height);
     padding-block: 0;
     flex-shrink: 0;
   }
-}
-.workspace footer .late-toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 7px 10px;
-  border: 1px solid transparent;
-  border-radius: 999px;
 }
 .workspace footer .late-toggle[aria-pressed="true"],
 .workspace footer .late-toggle:enabled:hover {
@@ -102,7 +93,7 @@
   background: #fff5e3;
   text-decoration: none;
 }
-.workspace footer .late-toggle:disabled > span[aria-hidden] {
+.workspace footer .late-toggle:disabled .late-dot {
   background: var(--muted-foreground);
 }
 @media (max-width: 767px) {
@@ -124,10 +115,6 @@
 @media (max-width: 365px) {
   .workspace footer {
     font-size: 11px;
-  }
-  .workspace footer .late-toggle {
-    padding-inline: 5px;
-    gap: 3px;
   }
 }
 .chip {
@@ -199,8 +186,49 @@
 }
 
 .workspace footer > button {
-  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   flex: none;
+  height: var(--pill-height);
+  padding: 0 9px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--muted);
+  white-space: nowrap;
+}
+.workspace footer > button > strong {
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.workspace footer > button > span {
+  color: var(--muted-foreground);
+  font-weight: 500;
+}
+.workspace footer > button > span::first-letter {
+  text-transform: uppercase;
+}
+.workspace footer .late-toggle:is([aria-pressed="true"], :enabled:hover) > span {
+  color: inherit;
+}
+@container (max-width: 580px) {
+  .workspace footer > button {
+    padding-inline: 8px;
+    gap: 4px;
+    font-size: 12px;
+  }
+  .metric-detail {
+    display: none;
+  }
+}
+@container (max-width: 410px) {
+  .workspace footer:has(.active-filters) > button > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
 }
 .short-count {
   display: none;
@@ -219,7 +247,8 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 5px 10px;
+  height: var(--pill-height);
+  padding: 0 9px;
 }
 @container (max-width:580px) {
   footer:has(.active-filters) .detail-label,
@@ -228,10 +257,6 @@
   }
   footer:has(.active-filters) .short-count {
     display: inline;
-  }
-  .workspace footer:has(.active-filters) .late-toggle {
-    gap: 3px;
-    padding-inline: 5px;
   }
   .workspace footer .chip {
     padding-inline: 7px;
@@ -294,8 +319,11 @@
   align-items: center;
   gap: 6px;
   padding-left: 12px;
-  border-left: 1px solid var(--border);
   white-space: nowrap;
+}
+.network-header .feed-status,
+.network-header .header-divider {
+  border-left: 1px solid color-mix(in srgb, currentColor 32%, transparent);
 }
 .header-action {
   display: grid;
