@@ -66,6 +66,5 @@ export function LiveControlCenter({
   );
 
   const source = recorded ? "Recording" : "Live feed";
-  const label = fleet ? source + " · " + fleet.updatedAt.slice(11, 19) + " UTC" : source;
-  return <ControlCenter source={label} fleet={fleet} warning={warning} />;
+  return <ControlCenter source={source} fleet={fleet} warning={warning} />;
 }

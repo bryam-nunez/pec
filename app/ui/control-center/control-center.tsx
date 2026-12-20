@@ -1,4 +1,4 @@
-import type { JSX } from "react";
+import { Header, useTheme } from "./network-header";
 import type { FleetSnapshot } from "@/app/interfaces/fleet";
 import { RailwayMap } from "./railway-map/railway-map";
 import { TrainPanel } from "./train-panel";
@@ -12,13 +12,18 @@ import "./workspace.css";
 
 type ControlCenterProps = { fleet: FleetSnapshot | null; warning?: string; source?: string };
 
-export function ControlCenter(props: ControlCenterProps): JSX.Element {
+function fleetTrains(fleet: FleetSnapshot | null): FleetSnapshot["trains"] {
+  return fleet?.trains ?? [];
+}
+
+export function ControlCenter(props: ControlCenterProps): React.JSX.Element {
   const { fleet, warning, source = "Preview" } = props;
   const live = warning ? null : fleet;
   const ui = useExplorer(live);
+  const theme = useTheme();
   const { active, station, visible, select } = ui;
   const path = useRailPath(active);
-  const trains = live ? live.trains : [];
+  const trains = fleetTrains(live);
   function pick(id: string | null): void {
     const train = trains.find((t) => t.id === id);
     if (train) ui.choose({ group: "Trains", train });
@@ -31,9 +36,10 @@ export function ControlCenter(props: ControlCenterProps): JSX.Element {
   }
 
   return (
-    <div className="workspace">
-      <Header source={source} ui={ui} />
+    <div className={theme.dark ? "workspace dark" : "workspace"}>
+      <Header source={source} updatedAt={live?.updatedAt} warning={warning} theme={theme} ui={ui} />
       <RailwayMap
+        dark={theme.dark}
         controls={ui}
         toolbar={<MapFilters ui={ui} trains={trains} />}
         path={path}
@@ -61,7 +67,7 @@ function MapFilters({
 }: {
   ui: ReturnType<typeof useExplorer>;
   trains: FleetSnapshot["trains"];
-}): JSX.Element {
+}): React.JSX.Element {
   return (
     <>
       <FilterButton menu={ui.menu} toggleMenu={() => ui.setMenu(!ui.menu)} />
@@ -70,37 +76,6 @@ function MapFilters({
   );
 }
 
-function Header({
-  source,
-  ui,
-}: {
-  source: string;
-  ui: ReturnType<typeof useExplorer>;
-}): JSX.Element {
-  function open(): void {
-    ui.setMenu(false);
-    ui.show(true);
-  }
-  return (
-    <header className="network-header">
-      <span className="text-lg font-bold tracking-tight">PEC</span>
-      <h1 className="sr-only">Rail control center</h1>
-      <span className="ml-auto whitespace-nowrap text-xs tabular-nums text-muted-foreground">
-        {source}
-      </span>
-      <button
-        id="open-panel"
-        aria-expanded={ui.assistant}
-        aria-controls="passenger-panel"
-        aria-label="Open AI assistant"
-        className="text-sm font-semibold md:hidden"
-        onClick={open}
-      >
-        AI assistant
-      </button>
-    </header>
-  );
-}
 function Details({
   ui,
   path,
@@ -111,7 +86,7 @@ function Details({
   path: ReturnType<typeof useRailPath>;
   pick: (id: string | null) => void;
   trains: FleetSnapshot["trains"];
-}): JSX.Element | null {
+}): React.JSX.Element | null {
   const { active, station, open, stations, select } = ui;
   return active ? (
     <TrainPanel

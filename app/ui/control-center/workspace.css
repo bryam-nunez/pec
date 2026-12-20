@@ -72,9 +72,9 @@
 .network-header {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 12px;
   min-width: 0;
-  padding: 10px 18px;
+  padding: 6px 12px 6px 18px;
   border-bottom: 1px solid var(--border);
   position: relative;
   z-index: 6;
@@ -107,9 +107,8 @@
 }
 @media (max-width: 767px) {
   .network-header {
-    flex-wrap: wrap;
     gap: 8px;
-    padding: 8px;
+    padding: 6px 8px;
   }
   .assistant input,
   .assistant textarea {
@@ -262,8 +261,8 @@
   pointer-events: none;
   padding: 1px 4px;
   border-radius: 3px;
-  background: white;
-  color: black;
+  background: var(--card);
+  color: var(--card-foreground);
   box-shadow: 0 1px 5px rgb(0 0 0 / 18%);
   font-size: 10px;
   line-height: 13px;
@@ -287,5 +286,69 @@
   transform: translateX(-50%);
   border: 3px solid transparent;
   border-bottom: 0;
-  border-top-color: white;
+  border-top-color: var(--card);
+}
+
+.feed-status {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-left: 12px;
+  border-left: 1px solid var(--border);
+  white-space: nowrap;
+}
+.header-action {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+}
+.header-action:hover {
+  background: var(--muted);
+}
+@media (max-width: 520px) {
+  .feed-separator {
+    display: none;
+  }
+  .feed-status {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    column-gap: 5px;
+    row-gap: 0;
+    padding-left: 8px;
+  }
+  .feed-status time {
+    grid-column: 1 / -1;
+    font-size: 10px;
+  }
+}
+.workspace.dark .maplibregl-ctrl-group,
+.workspace.dark .maplibregl-ctrl-bottom-left {
+  background: var(--card);
+  color: var(--card-foreground);
+}
+.workspace.dark .maplibregl-ctrl-group button {
+  border-color: var(--border);
+}
+.workspace.dark .maplibregl-ctrl-group button:hover {
+  background: var(--muted);
+}
+.workspace.dark .maplibregl-ctrl-icon,
+.workspace.dark .maplibregl-ctrl-group svg {
+  filter: invert(1);
+}
+.workspace.dark .maplibregl-ctrl-bottom-left a,
+.workspace.dark .maplibregl-ctrl-scale {
+  color: var(--card-foreground);
+  border-color: currentColor;
+}
+.workspace.dark .maplibregl-popup-tip {
+  filter: brightness(0.13);
+}
+.workspace.dark footer .late-toggle[aria-pressed="true"],
+.workspace.dark footer .late-toggle:enabled:hover {
+  background: #422b11;
+  color: #ffe3b0;
+  border-color: #916221;
 }

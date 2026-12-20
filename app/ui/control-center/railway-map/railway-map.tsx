@@ -11,7 +11,10 @@ import type { ClusterChoices, TrainSelection } from "../train-selection";
 import { createHeadingTracker } from "./train-heading";
 import type { TrainLayer } from "./train-interactions";
 
+type ThemedLayer = TrainLayer & { setTheme: (dark: boolean) => void };
+
 type MapProps = {
+  dark: boolean;
   controls: Controls;
   toolbar: ReactNode;
   children?: ReactNode;
@@ -26,7 +29,7 @@ type RailwayMapState = {
   cardArea: RefObject<HTMLDivElement | null>;
   status: "loading" | "ready" | "error";
   missingOverview: boolean;
-  layer?: TrainLayer;
+  layer?: ThemedLayer;
 };
 
 function useRailwayMap(
@@ -36,7 +39,7 @@ function useRailwayMap(
 ): RailwayMapState {
   const cardArea = useRef<HTMLDivElement>(null);
   const container = useRef<HTMLDivElement>(null);
-  const [trainLayer, setTrainLayer] = useState<TrainLayer>();
+  const [trainLayer, setTrainLayer] = useState<ThemedLayer>();
   const [status, setStatus] = useState<RailwayMapState["status"]>("loading");
   const [missingOverview, setMissingOverview] = useState(false);
 
@@ -49,7 +52,7 @@ function useRailwayMap(
     }
 
     async function start(): Promise<void> {
-      const [{ createMap }, { createTrainLayer }] = await Promise.all([
+      const [{ createMap, setMapTheme }, { createTrainLayer }] = await Promise.all([
         import("./create-map"),
         import("./train-interactions"),
       ]);
@@ -64,7 +67,8 @@ function useRailwayMap(
         const source = target.getSource<GeoJSONSource>("trains");
         if (!source) return unavailable();
         const handlers = { offer: setChoices, highlightDelay };
-        setTrainLayer(createTrainLayer(source, onSelect, handlers, cardArea.current));
+        const trains = createTrainLayer(source, onSelect, handlers, cardArea.current);
+        setTrainLayer({ ...trains, setTheme: (dark) => setMapTheme(target, dark) });
         setStatus((current) => (current === "loading" ? "ready" : current));
       });
     }
@@ -112,6 +116,7 @@ export function RailwayMap(props: MapProps): JSX.Element {
   const [previewDelay, highlightDelay] = useState<number | null>();
   const view = useRailwayMap(props.onSelect, setChoices, highlightDelay);
   const { container, cardArea, status, missingOverview, layer } = view;
+  useEffect(() => layer?.setTheme(props.dark), [layer, props.dark]);
   useStations(layer, props.controls);
   const { fleet, selection, path } = props;
   // The map and the first fleet message can arrive in either order.

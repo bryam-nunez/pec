@@ -1,5 +1,5 @@
 import { counts, stationLayers, delayRings } from "./overlays";
-import { layers, LIGHT } from "@protomaps/basemaps";
+import { layers, DARK, LIGHT } from "@protomaps/basemaps";
 import {
   type LayerSpecification,
   type LineLayerSpecification,
@@ -19,9 +19,9 @@ import { trainPoints } from "./train-points";
 addProtocol("pmtiles", new Protocol().tile);
 
 // The local overview fills the zoom levels where the basemap omits tracks.
-function railwayLayers(): LineLayerSpecification[] {
+function railwayLayers(dark: boolean): LineLayerSpecification[] {
   const paint: LineLayerSpecification["paint"] = {
-    "line-color": "#405678",
+    "line-color": dark ? "#93aec9" : "#405678",
     "line-width": ["interpolate", ["linear"], ["zoom"], 4, 0.85, 8, 1.4, 11, 1.8, 16, 3],
   };
   return [
@@ -39,8 +39,8 @@ function railwayLayers(): LineLayerSpecification[] {
 }
 
 // Keep city names while omitting symbols that need an external sprite.
-function basemapLayers(): LayerSpecification[] {
-  const style = layers("spain", LIGHT, { lang: "en" });
+function basemapLayers(dark: boolean): LayerSpecification[] {
+  const style = layers("spain", dark ? DARK : LIGHT, { lang: "en" });
   const visible = style.filter((layer) => {
     if (layer.id === "roads_rail") return false;
     if (layer.type !== "symbol" || !layer.layout?.["icon-image"]) return true;
@@ -48,19 +48,26 @@ function basemapLayers(): LayerSpecification[] {
     delete layer.layout["icon-image"];
     return true;
   });
+  if (dark) {
+    for (const layer of visible) {
+      if (layer.type === "symbol" && layer.paint) {
+        layer.paint["text-color"] = layer.id === "places_locality" ? "#cdd2d7" : "#a3aab1";
+      }
+    }
+  }
   // Keep the tracks above roads and below place labels.
   const labels = visible.findIndex((layer) => layer.type === "symbol");
   visible.splice(
     labels,
     0,
-    ...railwayLayers(),
+    ...railwayLayers(dark),
     {
       id: "estimated-track",
       type: "line",
       source: "journey",
       filter: ["==", ["get", "estimated"], true],
       paint: {
-        "line-color": "#cc460a",
+        "line-color": dark ? "#ffac74" : "#cc460a",
         "line-width": ["interpolate", ["linear"], ["zoom"], 5, 2, 16, 4],
         "line-dasharray": [2, 2],
       },
@@ -72,12 +79,41 @@ function basemapLayers(): LayerSpecification[] {
       source: "journey",
       layout: { "line-join": "round", "line-cap": "butt" },
       paint: {
-        "line-color": "#cc460a",
+        "line-color": dark ? "#ffac74" : "#cc460a",
         "line-width": ["interpolate", ["linear"], ["zoom"], 5, 3, 10, 5, 16, 8],
       },
     },
   );
   return visible;
+}
+
+const nightColors: Record<string, Record<string, string>> = {
+  "train-clusters": { "circle-color": "#303638" },
+  "train-counts": { "text-color": "#f4f6ed" },
+  "train-selection": { "circle-color": "#ffffff" },
+  stations: { "circle-color": "#24282b", "circle-stroke-color": "#c4c4c4" },
+  "station-focus": { "circle-color": "#24282b", "circle-stroke-color": "#ffffff" },
+  "station-labels": { "text-color": "#dddddd", "text-halo-color": "#24282b" },
+  "station-focus-label": { "text-color": "#ffffff", "text-halo-color": "#24282b" },
+};
+
+function mapLayers(dark: boolean): LayerSpecification[] {
+  const overlays = [...stationLayers, ...trainLayers];
+  if (!dark) return [...basemapLayers(false), ...overlays];
+  const night = overlays.map((layer) => ({
+    ...layer,
+    paint: { ...layer.paint, ...nightColors[layer.id] },
+  }));
+  return [...basemapLayers(true), ...night];
+}
+
+// Change paint in place so live sources, filters and train icons survive a theme switch.
+export function setMapTheme(map: Map, dark: boolean): void {
+  for (const layer of mapLayers(dark)) {
+    for (const [key, value] of Object.entries(layer.paint ?? {})) {
+      if (key.endsWith("-color")) map.setPaintProperty(layer.id, key, value);
+    }
+  }
 }
 
 const mainland = new LngLatBounds([-9.31, 35.99], [3.33, 43.8]);
@@ -186,7 +222,7 @@ export function createMap(container: HTMLElement): Map {
             '<a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>',
         },
       },
-      layers: [...basemapLayers(), ...stationLayers, ...trainLayers],
+      layers: mapLayers(Boolean(container.closest(".dark"))),
     },
   });
   map.touchZoomRotate.disableRotation();

@@ -51,7 +51,11 @@ To drive the same map with a completed capture, restart the server with the file
 PEC_FLEET_RECORDING="$(ls -t recordings/fleet-5m-*.ndjson | head -1)" vp dev
 ```
 
-The header shows Live feed or Recording and the snapshot time in UTC. Playback begins at server startup, runs once at the original speed and keeps the final snapshot. Joining later shows the current position in that shared playback. Invalid recordings never switch to live. Inspect the server log for file and validation errors. The setting controls fleet snapshots only. Selecting a train can still make separate journey lookups when the local timetable permits it.
+The header shows the date and time of the latest fleet update in mainland Spain (`Europe/Madrid`). The same UTC timestamp is one hour ahead in winter and two hours ahead in summer. The time advances when a new snapshot arrives. Green means live data, gray identifies a recording or preview, amber means connecting or reconnecting, and red means the browser reports it is offline.
+
+The sun or moon beside the [GitHub link](https://github.com/bryam-nunez/pec) changes the map and interface together. The initial theme follows the operating system. A manual choice is saved locally under `pec.theme` when browser storage is available. To check it, zoom in, apply a filter, select a train and switch themes. The train, zoom and filters should stay in place. Reload to verify the theme persists.
+
+Playback begins at server startup, runs once at the original speed and keeps the final snapshot. Joining later shows the current position in that shared playback. Invalid recordings never switch to live. Inspect the server log for file and validation errors. The setting controls fleet snapshots only. Selecting a train can still make separate journey lookups when the local timetable permits it.
 
 To inspect the fleet stream, use the URL printed by the server, for example `curl -N http://127.0.0.1:5173/api/fleet`. Expect `data: null` immediately while waiting for the first snapshot. The connection stays open until you press Ctrl+C. The [route test](../app/api/fleet/route.test.ts) publishes controlled snapshots to exercise updates without a live provider.
 

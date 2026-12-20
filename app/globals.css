@@ -51,8 +51,8 @@ a {
 }
 
 .train-preview .maplibregl-popup-content {
-  background: white;
-  color: black;
+  background: var(--card);
+  color: var(--card-foreground);
   pointer-events: none;
   white-space: pre-line;
   overflow-wrap: anywhere;

@@ -1,0 +1,184 @@
+import { type JSX, useEffect, useState } from "react";
+import type { useExplorer } from "./use-explorer";
+
+const madrid = new Intl.DateTimeFormat("en-GB", {
+  timeZone: "Europe/Madrid",
+  dateStyle: "medium",
+  timeStyle: "medium",
+});
+const preference = "pec.theme";
+
+export function useTheme(): { dark: boolean; toggle: () => void } {
+  const [dark, setDark] = useState(false);
+  const [manual, setManual] = useState(false);
+  useEffect(() => {
+    if (manual) return;
+    const system = window.matchMedia("(prefers-color-scheme: dark)");
+    function sync(): void {
+      let saved: string | null = null;
+      try {
+        saved = localStorage.getItem(preference);
+      } catch {
+        // Private browsing can block storage.
+      }
+      setDark(saved === "dark" || (saved !== "light" && system.matches));
+    }
+    sync();
+    system.addEventListener("change", sync);
+    return (): void => system.removeEventListener("change", sync);
+  }, [manual]);
+  function toggle(): void {
+    setManual(true);
+    setDark(!dark);
+    try {
+      localStorage.setItem(preference, dark ? "light" : "dark");
+    } catch {
+      // The toggle still works for this page.
+    }
+  }
+  return { dark, toggle };
+}
+
+function ThemeButton({ dark, toggle }: ReturnType<typeof useTheme>): JSX.Element {
+  const label = dark ? "Switch to light mode" : "Switch to dark mode";
+  return (
+    <button
+      type="button"
+      className="header-action"
+      onClick={toggle}
+      aria-label={label}
+      title={label}
+    >
+      <svg
+        aria-hidden="true"
+        width="18"
+        height="18"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        {dark ? (
+          <>
+            <circle cx="12" cy="12" r="4" />
+            <path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5" />
+          </>
+        ) : (
+          <path d="M20.9 13A9 9 0 1 1 11 3.1 7 7 0 0 0 20.9 13Z" />
+        )}
+      </svg>
+    </button>
+  );
+}
+
+function RepositoryLink(): JSX.Element {
+  return (
+    <a
+      className="header-action"
+      aria-label="PEC on GitHub"
+      title="PEC on GitHub"
+      href="https://github.com/bryam-nunez/pec"
+      target="_blank"
+      rel="noopener noreferrer"
+    >
+      <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+        <path d="M12 .5a12 12 0 0 0-3.8 23.38c.6.11.82-.26.82-.58v-2.23c-3.34.73-4.04-1.41-4.04-1.41-.55-1.39-1.34-1.76-1.34-1.76-1.09-.75.08-.73.08-.73 1.21.08 1.85 1.24 1.85 1.24 1.07 1.84 2.81 1.31 3.5 1 .11-.78.42-1.31.76-1.61-2.66-.3-5.46-1.33-5.46-5.93 0-1.31.47-2.38 1.24-3.22-.12-.3-.54-1.52.12-3.18 0 0 1.01-.32 3.3 1.23a11.5 11.5 0 0 1 6 0c2.29-1.55 3.3-1.23 3.3-1.23.66 1.66.24 2.88.12 3.18.77.84 1.24 1.91 1.24 3.22 0 4.61-2.81 5.62-5.48 5.92.43.37.81 1.1.81 2.22v3.29c0 .32.22.7.83.58A12 12 0 0 0 12 .5Z" />
+      </svg>
+    </a>
+  );
+}
+
+type HeaderProps = {
+  source: string;
+  updatedAt?: string;
+  warning?: string;
+  ui: ReturnType<typeof useExplorer>;
+  theme: ReturnType<typeof useTheme>;
+};
+
+function statusLabel(
+  source: string,
+  offline: boolean,
+  warning: boolean,
+  ready: boolean,
+): [string, string] {
+  if (offline) return ["Offline", "bg-red-500"];
+  if (warning) return ["Reconnecting", "bg-amber-500"];
+  if (source !== "Live feed") return [source, "bg-neutral-400"];
+  return ready ? [source, "bg-green-500"] : ["Connecting", "bg-amber-500"];
+}
+
+function FeedStatus({
+  source,
+  updatedAt,
+  warning,
+}: Pick<HeaderProps, "source" | "updatedAt" | "warning">): JSX.Element {
+  const [offline, setOffline] = useState(false);
+  useEffect(() => {
+    function sync(): void {
+      setOffline(!navigator.onLine);
+    }
+    sync();
+    window.addEventListener("online", sync);
+    window.addEventListener("offline", sync);
+    return (): void => {
+      window.removeEventListener("online", sync);
+      window.removeEventListener("offline", sync);
+    };
+  }, []);
+  const [label, color] = statusLabel(source, offline, Boolean(warning), Boolean(updatedAt));
+  return (
+    <div className="feed-status text-xs">
+      <span className={`size-2 shrink-0 rounded-full ${color}`} aria-hidden="true" />
+      <span>
+        {label}
+        {updatedAt && (
+          <span className="feed-separator" aria-hidden="true">
+            {" "}
+            ·{" "}
+          </span>
+        )}
+      </span>
+      {updatedAt && (
+        <time
+          dateTime={updatedAt}
+          title="Last fleet update · Madrid time"
+          className="text-muted-foreground tabular-nums"
+        >
+          {madrid.format(new Date(updatedAt))}
+        </time>
+      )}
+    </div>
+  );
+}
+
+export function Header({ ui, theme, ...feed }: HeaderProps): JSX.Element {
+  function open(): void {
+    ui.setMenu(false);
+    ui.show(true);
+  }
+  return (
+    <header className="network-header">
+      <span className="text-lg font-bold tracking-tight">PEC</span>
+      <h1 className="sr-only">Rail control center</h1>
+      <FeedStatus {...feed} />
+      <div className="ml-auto flex items-center gap-1">
+        <ThemeButton {...theme} />
+        <span aria-hidden="true" className="h-4 border-l" />
+        <RepositoryLink />
+        <button
+          id="open-panel"
+          aria-expanded={ui.assistant}
+          aria-controls="passenger-panel"
+          aria-label="Open AI assistant"
+          className="whitespace-nowrap text-sm font-semibold md:hidden"
+          onClick={open}
+        >
+          AI<span className="max-[370px]:hidden"> assistant</span>
+        </button>
+      </div>
+    </header>
+  );
+}

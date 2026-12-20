@@ -34,7 +34,8 @@ test("hides the count during an outage", () => {
 
 test("identifies recorded snapshots in the header", () => {
   const page = renderToStaticMarkup(<LiveControlCenter recorded initialFleet={exampleFleet(1)} />);
-  expect(page).toContain("Recording · ");
+  expect(page).toContain("Recording");
+  expect(page).toContain("16 Dec 2026, 23:53:47");
   expect(page).not.toContain("Live feed");
 });
 
@@ -85,4 +86,22 @@ test("the network footer contains removable filters even when no trains match", 
   expect(footer).toContain("0 of 307 trains");
   expect(footer).toContain("Remove Service filter Alvia");
   expect(footer).toContain("Clear all");
+});
+
+test.each([
+  ["2026-12-20T23:42:05.000Z", "21 Dec 2026, 00:42:05"],
+  ["2026-07-12T10:42:05.000Z", "12 Jul 2026, 12:42:05"],
+])("shows the live snapshot %s in Madrid time", (updatedAt, expected) => {
+  const fleet = { ...exampleFleet(1), updatedAt };
+  const page = renderToStaticMarkup(<LiveControlCenter recorded={false} initialFleet={fleet} />);
+  expect(page).toContain(expected);
+  expect(page).toContain("Live feed");
+  expect(page).toContain('href="https://github.com/bryam-nunez/pec"');
+  expect(page).toContain('aria-label="Switch to dark mode"');
+});
+
+test("a missing live snapshot never claims to be connected", () => {
+  const page = renderToStaticMarkup(<LiveControlCenter recorded={false} initialFleet={null} />);
+  expect(page).toContain("Connecting");
+  expect(page).not.toContain("Live feed");
 });
