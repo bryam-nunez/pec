@@ -228,7 +228,7 @@ export function OverviewPanel(): JSX.Element {
   const { data, failed } = useOverview(hours);
   return (
     <div className="@container mx-auto grid max-w-7xl gap-4 px-4 py-5 sm:px-6 tabular-nums">
-      <header className="flex flex-wrap items-center justify-between gap-4 pr-9">
+      <header className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">
             PEC <span className="text-muted-foreground">/</span> Monitoring

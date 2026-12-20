@@ -156,6 +156,7 @@ function FeedStatus({
 
 export function Header({ ui, theme, ...feed }: HeaderProps): JSX.Element {
   function open(): void {
+    ui.monitor(false);
     ui.setMenu(false);
     ui.show(true);
   }
@@ -190,11 +191,10 @@ function MonitoringButton({ ui }: Pick<HeaderProps, "ui">): JSX.Element {
       type="button"
       className="header-action"
       id="monitor-toggle"
-      aria-expanded={ui.monitoring}
-      aria-controls="monitoring-pane"
+      aria-pressed={ui.monitoring}
       onClick={() => ui.monitor(!ui.monitoring)}
       aria-label="Monitoring"
-      title="Monitoring"
+      title={ui.monitoring ? "Return to map" : "Show monitoring"}
     >
       <svg
         width="18"
@@ -207,7 +207,11 @@ function MonitoringButton({ ui }: Pick<HeaderProps, "ui">): JSX.Element {
         strokeLinejoin="round"
         strokeLinecap="round"
       >
-        <path d="M2 12h5l3-9 4 18 3-9h5" />
+        {ui.monitoring ? (
+          <path d="M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2zM9 3v16m6-14v16" />
+        ) : (
+          <path d="M2 12h5l3-9 4 18 3-9h5" />
+        )}
       </svg>
     </button>
   );

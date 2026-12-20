@@ -32,7 +32,8 @@ type Explorer = ReturnType<typeof useFilters> &
     show: (open: boolean) => void;
   };
 
-function modified(e: KeyboardEvent): boolean {
+function skipShortcut(e: KeyboardEvent): boolean {
+  if (document.getElementById("monitoring-view") && e.key !== "Escape") return true;
   return e.ctrlKey || e.altKey || e.metaKey || e.defaultPrevented;
 }
 
@@ -40,7 +41,7 @@ function useKeys(layer: TrainLayer | undefined, reset: () => void, escape: () =>
   useEffect(() => {
     function handle(e: KeyboardEvent): void {
       // A modal owns its keyboard shortcuts, including the native Escape action.
-      if (modified(e) || document.querySelector("dialog:modal")) return;
+      if (skipShortcut(e) || document.querySelector("dialog:modal")) return;
       if (
         e.target instanceof HTMLElement &&
         e.target.closest("input,textarea,select,[contenteditable=true]")
@@ -140,7 +141,7 @@ export function useExplorer(fleet: FleetSnapshot | null, live: boolean): Explore
     select: (train) => (layer ? layer.select(train.id, train) : selection.select(train.id)),
   });
   useKeys(layer, controls.reset, () => {
-    if (monitoring) return monitor(false);
+    if (monitoring) return backToMap(monitor);
     if (panel.menu) return panel.setMenu(false);
     if (assistant) return show(false);
     if (alerts.open) return alerts.close();
@@ -176,4 +177,9 @@ function toggleNotices(
   setMenu(false);
   select(null);
   alerts.display();
+}
+
+function backToMap(monitor: (open: boolean) => void): void {
+  monitor(false);
+  document.getElementById("monitor-toggle")?.focus();
 }

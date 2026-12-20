@@ -89,7 +89,7 @@ The configured model provider receives the messages and context needed to answer
 
 ## Monitoring
 
-Use the pulse icon to open monitoring over the map. Press Escape or × to close it.
+Use the pulse button to switch to monitoring in the same tab. Click the map icon in its place or press Escape to return. Your map and chat stay mounted.
 The standalone dashboard remains available at `/monitoring`.
 The dashboard refreshes every 30 seconds. Choose 1, 6 or 24 hours of activity across
 tabs connected to this server. All times use Europe/Madrid.

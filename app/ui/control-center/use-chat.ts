@@ -160,7 +160,7 @@ export function useNewChatShortcut(chat: Chat, configured: boolean): void {
         !newChatKey(event) ||
         event.defaultPrevented ||
         event.isComposing ||
-        document.querySelector("dialog:modal")
+        document.querySelector("dialog:modal, #monitoring-view")
       )
         return;
       event.preventDefault();

@@ -7,7 +7,7 @@ import { useExplorer } from "./use-explorer";
 import { Summary } from "./summary";
 import { Assistant } from "./assistant";
 import { FilterButton, FilterPanel } from "./toolbar";
-import { MonitorPane } from "../monitoring/pane";
+import { OverviewPanel } from "../monitoring/overview";
 import "./workspace.css";
 
 type ControlCenterProps = { fleet: FleetSnapshot | null; warning?: string; source?: string };
@@ -34,25 +34,28 @@ export function ControlCenter(props: ControlCenterProps): React.JSX.Element {
   return (
     <div className={theme.dark ? "workspace dark" : "workspace"}>
       <Header source={source} updatedAt={live?.updatedAt} warning={warning} theme={theme} ui={ui} />
-      <RailwayMap
-        dark={theme.dark}
-        controls={ui}
-        toolbar={<MapFilters ui={ui} trains={trains} />}
-        path={path}
-        fleet={visible}
-        selection={active?.id ?? null}
-        onSelect={select}
-      >
-        {hasDetails(ui) && <Details ui={ui} path={path} pick={pick} trains={trains} />}
-      </RailwayMap>
-      <Assistant
-        fleet={live}
-        map={ui.showView}
-        focus={{ notice: ui.alerts.attachment, train: active, station, line: selectedLine(ui) }}
-        open={ui.assistant}
-        close={close}
-      />
-      <Summary {...data} warning={warning} apply={ui.apply} select={pick} />
+      <div className="contents" inert={ui.monitoring} aria-hidden={ui.monitoring}>
+        <RailwayMap
+          dark={theme.dark}
+          controls={ui}
+          toolbar={<MapFilters ui={ui} trains={trains} />}
+          path={path}
+          fleet={visible}
+          selection={active?.id ?? null}
+          onSelect={select}
+        >
+          {hasDetails(ui) && <Details ui={ui} path={path} pick={pick} trains={trains} />}
+        </RailwayMap>
+        <Assistant
+          fleet={live}
+          map={ui.showView}
+          focus={{ notice: ui.alerts.attachment, train: active, station, line: selectedLine(ui) }}
+          open={ui.assistant}
+          close={close}
+        />
+        <Summary {...data} warning={warning} apply={ui.apply} select={pick} />
+      </div>
+      <MonitoringView active={ui.monitoring} />
     </div>
   );
 }
@@ -66,7 +69,6 @@ function MapFilters({
 }): React.JSX.Element {
   return (
     <>
-      {ui.monitoring && <MonitorPane close={ui.monitor} />}
       <FilterButton
         menu={ui.menu}
         toggleMenu={() => {
@@ -92,4 +94,13 @@ function networkCounts(
     visible: ui.visible?.trains ?? [],
     total: live?.trains.length,
   };
+}
+
+function MonitoringView({ active }: { active: boolean }): React.JSX.Element | null {
+  if (!active) return null;
+  return (
+    <main id="monitoring-view" aria-label="Application monitoring" tabIndex={0}>
+      <OverviewPanel />
+    </main>
+  );
 }
