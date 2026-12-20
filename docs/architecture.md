@@ -26,6 +26,24 @@ The map reuses one popup. After a snapshot changes, it checks what is under the 
 
 The browser clears train markers, counts, train details and route geometry on an upstream outage, browser connection error or invalid event. The footer explains the failure. A valid snapshot restores the network. A `null` event returns to waiting. Scheduled station data can be viewed independently. Leaving the workspace closes the connection.
 
+## How one tab controls its map
+
+[Map commands](../app/interfaces/map-command.ts) carry identifiers and filter criteria. The [explorer](../app/ui/control-center/use-explorer.ts) supplies the current tab’s fleet, stations and callbacks. Search, filter changes and Home use this interface. The assistant still only drafts text.
+
+For example, given a late train with ID `ld-18030` and a station with coordinates for Madrid-Chamartín, a caller can request three actions together.
+
+```ts
+ui.dispatch([
+  { type: "setFilters", filters: [{ field: "Status", value: "Running late" }] },
+  { type: "focusStation", code: "17000" },
+  { type: "selectTrain", id: "ld-18030" },
+]);
+```
+
+[The handler](../app/ui/control-center/map-commands.ts) checks the entire batch before applying actions in order. A malformed command, unavailable station focus or missing or filtered-out train rejects the batch without moving the map. Selecting a hidden train through search explicitly clears filters first. A new station filter can only use live stop evidence during that batch. Local timetable matches arrive asynchronously.
+
+`focusStation` moves the camera without opening a card. `selectStation` opens the board even if the station lacks coordinates. Camera moves start immediately, so the final train selection takes precedence over an earlier focus. `reset` restores the overview. The [command tests](../app/ui/control-center/map-commands.test.ts) exercise these rules with independent map targets.
+
 ## How selection follows a train
 
 Clicking or tapping a numbered circle centers the map on that group and zooms to MapLibre’s next split, capped at zoom 14.5 to keep the station and surrounding streets visible. Manual zoom remains available up to level 22. A cluster click clears the previous train, selection ring and route just like Escape, even while the next split is loading. Hovering alone preserves the selection. A camera move or newer click cancels pending expansion. When the fleet refreshes during a click, [the picker](../app/ui/control-center/railway-map/train-picker.ts) rechecks the clicked point and only resumes if it still contains a cluster.

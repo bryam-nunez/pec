@@ -1,3 +1,4 @@
+import type { MapFilter } from "@/app/interfaces/map-command";
 import type { TrainPosition } from "@/app/interfaces/fleet";
 import type { Station } from "@/app/interfaces/stations";
 
@@ -13,9 +14,9 @@ export function band(minutes: number | null): number {
   return minutes === null ? 5 : bands.findIndex(([, , limit]) => minutes <= limit);
 }
 
-export type Field = "Service" | "Line" | "Delay" | "Origin" | "Destination" | "Status";
+export type Field = Exclude<MapFilter["field"], "Station">;
 export const runningLate: Filter = { field: "Status", value: "Running late" };
-export type Filter = { field: Field | "Station"; value: string; label?: string };
+export type Filter = MapFilter;
 export type Trains = readonly TrainPosition[];
 
 const fieldValue: Record<Field, (train: TrainPosition) => string | undefined> = {

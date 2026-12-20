@@ -4,7 +4,7 @@ import type { Station, StationMap } from "@/app/interfaces/stations";
 import type { TrainLayer } from "./railway-map/train-interactions";
 import { useLocalData } from "./station-panel";
 import { useFilters } from "./use-filters";
-import { type Result } from "./network";
+import { type MapControls, mapControls } from "./map-commands";
 
 const madrid = new Intl.DateTimeFormat("sv-SE", {
   timeZone: "Europe/Madrid",
@@ -12,22 +12,21 @@ const madrid = new Intl.DateTimeFormat("sv-SE", {
   timeStyle: "short",
 });
 const empty: Station[] = [];
-type Explorer = ReturnType<typeof useFilters> & {
-  active?: TrainPosition;
-  station?: Station;
-  stations: Station[];
-  schedule?: StationMap;
-  date: string;
-  clock: string;
-  open: (s: Station) => void;
-  choose: (item: Result) => void;
-  select: (id: string | null) => void;
-  ready: (layer: TrainLayer) => void;
-  reset: () => void;
-  version: number;
-  assistant: boolean;
-  show: (open: boolean) => void;
-};
+type Explorer = ReturnType<typeof useFilters> &
+  MapControls & {
+    active?: TrainPosition;
+    station?: Station;
+    stations: Station[];
+    schedule?: StationMap;
+    date: string;
+    clock: string;
+    open: (s: Station) => void;
+    select: (id: string | null) => void;
+    ready: (layer: TrainLayer) => void;
+    version: number;
+    assistant: boolean;
+    show: (open: boolean) => void;
+  };
 
 function modified(e: KeyboardEvent): boolean {
   return e.ctrlKey || e.altKey || e.metaKey || e.defaultPrevented;
@@ -111,8 +110,18 @@ export function useExplorer(fleet: FleetSnapshot | null): Explorer {
     layer?.reset();
     document.querySelectorAll("details.legend").forEach((d) => d.removeAttribute("open"));
   }
-  const choose = chooser(selection, panel.visible, panel.apply, layer);
-  useKeys(layer, reset, () => {
+  const stations = schedule?.stations ?? empty;
+  const controls = mapControls({
+    trains: fleet?.trains ?? [],
+    visible: panel.visible?.trains ?? [],
+    stations,
+    reset,
+    apply: panel.apply,
+    focus: layer?.centerStation,
+    open: selection.open,
+    select: (train) => (layer ? layer.select(train.id, train) : selection.select(train.id)),
+  });
+  useKeys(layer, controls.reset, () => {
     if (panel.menu) return panel.setMenu(false);
     if (assistant) return show(false);
     const legend = document.querySelector("details.legend[open]");
@@ -121,33 +130,15 @@ export function useExplorer(fleet: FleetSnapshot | null): Explorer {
     layer?.dismiss();
     selection.select(null);
   });
+  const data = { schedule, stations, date, clock };
   return {
     ...selection,
-    schedule,
-    stations: schedule?.stations ?? empty,
-    date,
-    clock,
+    ...data,
     ...panel,
-    choose,
+    ...controls,
     ready,
-    reset,
     version,
     assistant,
     show,
-  };
-}
-
-function chooser(
-  selection: ReturnType<typeof useSelection>,
-  visible: FleetSnapshot | null,
-  apply: Explorer["apply"],
-  layer?: TrainLayer,
-): Explorer["choose"] {
-  return (item) => {
-    if ("station" in item) return selection.open(item.station);
-    if ("filter" in item) return apply([item.filter]);
-    if (!visible?.trains.some((t) => t.id === item.train.id)) apply([]);
-    if (layer) layer.select(item.train.id, item.train);
-    else selection.select(item.train.id);
   };
 }
