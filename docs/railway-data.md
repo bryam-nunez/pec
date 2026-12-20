@@ -49,9 +49,15 @@ The 345-report check resolved 297 exact stop lists and 23 trimmed sections local
 
 ## Why does the assistant use local tools instead of MCP?
 
-PEC keeps control of outbound railway requests. The model can ask for a train's journey through an approved tool. It cannot choose a URL, bypass the cache, force a refresh or raise its priority. We exclude external MCP servers because an independent server could make requests outside those controls.
+PEC keeps control of outbound railway requests. The model can call three approved tools without arguments. It cannot choose a URL, bypass the cache, force a refresh or raise its priority. We exclude external MCP servers because an independent server could make requests outside those controls.
 
-For example, a journey tool must use [`railwayData.chat.journey`](../app/backend/runtime/railway.ts). PEC checks local data first. When a provider lookup is necessary, the shared cache and queue handle reuse, duplicate requests, passenger priority and rate limits. The model provider connection is separate from this railway queue.
+[`get_train_delays`](../app/backend/operators/intelligence/effectful/railway-tools.ts) takes no parameters. Its [handler](../app/backend/runtime/railway-tools.ts) reads the same in-memory fleet as the map. This requires no extra railway request. The [summary](../app/backend/operators/intelligence/pure/train-delays.ts) counts every positive delay, reports missing delays separately and lists at most ten trains by descending delay. For example, delays of 17, 3, 0 and unknown give two late trains and one unknown. A disconnected feed returns an unavailable status. A valid snapshot with no trains reports zero.
+
+`get_station_trains` matches the attached station code against live next-stop reports. It returns a count and at most ten examples in feed order. Zero matches and an unavailable feed are distinct. It makes no railway requests.
+
+`get_selected_train` resolves the attached train by exact ID and rechecks the fleet after looking up stops. An expired ID cannot fall back to another service with the same number. Missing evidence leaves the live train intact. Stop lists indicate schedule coverage or provider age and staleness. Results flag truncation after 60 stops.
+
+The train tool uses [`railwayData.chat.journey`](../app/backend/runtime/railway.ts). PEC checks local data first. When a provider lookup is necessary, the shared cache and queue handle reuse, duplicate requests, passenger priority and rate limits. The model provider connection is separate from this railway queue.
 
 ## How old is a provider answer?
 
@@ -91,7 +97,7 @@ An insertion-ordered map allows lookup, removal and priority changes by key. The
 
 These are conservative project defaults for `/route` and `/stops`. [RadarDeTrenes quotas](https://radardetrenes.com/docs) apply per IP and can differ by endpoint. Separate server processes behind one IP do not share this memory. Check endpoint quotas before adding other methods.
 
-The [provider adapter](../app/backend/operators/railway/effectful/provider/implementations/http.ts) also opens long-lived fleet streams independently of journey lookups. An open stream never occupies the lookup queue. The recorder runs in its own process. The passenger panel loads stops through the server. The server opens one shared feed at startup unless a recording is selected. AI tools remain separate work.
+The [provider adapter](../app/backend/operators/railway/effectful/provider/implementations/http.ts) also opens long-lived fleet streams independently of journey lookups. An open stream never occupies the lookup queue. The recorder runs in its own process. The passenger panel loads stops through the server. The server opens one shared feed at startup unless a recording is selected.
 
 ## What can callers trust?
 

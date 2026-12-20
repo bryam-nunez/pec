@@ -13,6 +13,12 @@ export const chatAnswer = Schema.Struct({
 });
 const turn = Schema.Struct({ question, ...chatAnswer.fields });
 export const chatInput = Schema.Struct({
+  selection: Schema.optional(
+    Schema.Struct({
+      kind: Schema.Literals(["train", "station"]),
+      key: Schema.NonEmptyString.check(Schema.isTrimmed(), Schema.isMaxLength(512)),
+    }),
+  ),
   connection: Schema.Union([Schema.Literal("server"), connection]),
   history: Schema.Array(turn).check(Schema.isMaxLength(historyLimit)),
   question,

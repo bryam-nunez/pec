@@ -2,12 +2,10 @@ import { Answer } from "./answer";
 import { ModelSettings, SettingsButton } from "./model-settings";
 import { useModelSettings, type ModelState } from "./use-model-settings";
 import { type JSX, useState, useRef, useEffect } from "react";
-import type { TrainPosition } from "@/app/interfaces/fleet";
+import { type Focus, focusKey, contextLabel, attachment } from "./chat-focus";
 import { useChat, useNewChatShortcut, type Chat } from "./use-chat";
 import { questionLimit } from "@/app/interfaces/chat";
-import type { Station } from "@/app/interfaces/stations";
 
-type Focus = { train?: TrainPosition; station?: Station; line?: string };
 type AssistantProps = {
   focus: Focus;
   open: boolean;
@@ -209,7 +207,7 @@ function Draft({ focus, modelName, chat, draft, setDraft }: DraftProps): JSX.Ele
   const disabled =
     !modelName || !!chat.pending || !draft.trim() || prefix.length + draft.length > questionLimit;
   function submit(): void {
-    if (!disabled) chat.send(prefix + draft.trim());
+    if (!disabled) chat.send(prefix + draft.trim(), selection ? attachment(focus) : undefined);
   }
   return (
     <div className="shrink-0 px-3 text-sm">
@@ -259,14 +257,6 @@ function Caption({ modelName }: { modelName?: string }): JSX.Element {
       )}
     </div>
   );
-}
-
-function focusKey(focus: Focus): string {
-  return focus.train?.id ?? focus.station?.code ?? focus.line ?? "empty";
-}
-
-function contextLabel({ train, station, line }: Focus): string | undefined {
-  return train ? "Train " + train.trainCode : station?.name || (line && "Line " + line);
 }
 
 function SendButton({ disabled, submit }: { disabled: boolean; submit: () => void }): JSX.Element {

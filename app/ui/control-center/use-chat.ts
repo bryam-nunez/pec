@@ -26,7 +26,7 @@ export type Chat = {
   error: boolean;
   clear: () => void;
   undo?: () => void;
-  send: (question: string) => void;
+  send: (question: string, selection?: ChatInput["selection"]) => void;
 };
 
 function useChatHistory(): {
@@ -75,7 +75,7 @@ export function useChat(connection: ChatInput["connection"], clearDraft: () => v
     setError(false);
     history.clear();
   }
-  function send(question: string): void {
+  function send(question: string, selection?: ChatInput["selection"]): void {
     if (active.current || !question.trim() || question.length > questionLimit) return;
     history.discard();
     const controller = new AbortController();
@@ -84,9 +84,13 @@ export function useChat(connection: ChatInput["connection"], clearDraft: () => v
     setPending(question);
     setPartial("");
     const turns = history.turns.slice(-historyLimit);
-    void requestAnswer({ question, history: turns, connection }, controller.signal, (text) => {
-      if (!controller.signal.aborted) setPartial(text);
-    })
+    void requestAnswer(
+      { question, history: turns, connection, selection },
+      controller.signal,
+      (text) => {
+        if (!controller.signal.aborted) setPartial(text);
+      },
+    )
       .then((answer) => {
         if (controller.signal.aborted) return;
         history.setTurns([...history.turns, { question, answer }]);

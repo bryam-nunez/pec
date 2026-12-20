@@ -30,7 +30,13 @@ For UI-only configuration, set `PEC_AI_ALLOWED_URLS` to a comma-separated list o
 
 ## Chat with the configured model
 
-Click or tap anywhere in the conversation to start typing. Drag across a message to select text. Press Enter or click the arrow to send. Shift+Enter adds a line. A visible selection chip includes just its label in the question. Remove it before sending to omit that label. Earlier messages may still mention it. The model has no access to live railway data or map controls yet. See [why PEC uses local railway tools](docs/railway-data.md#why-does-the-assistant-use-local-tools-instead-of-mcp).
+Click or tap anywhere in the conversation to start typing. Drag across a message to select text. Press Enter or click the arrow to send. Shift+Enter adds a line. A visible chip includes its label in the question. For a train or station, the tab also sends its identifier to PEC for this request. Remove the chip to omit both. Earlier messages may still mention it. The assistant cannot change the map.
+
+Try **“Which trains are running late?”** with a model that supports streaming tool calls. PEC can send the provider a network-wide [delay summary](docs/railway-data.md#why-does-the-assistant-use-local-tools-instead-of-mcp) from its latest snapshot, independent of your map filters. It includes the report time, counts and up to ten most delayed trains with service, train number, endpoints and delay. A missing train in this list could still be late. Recorded data describes the replay.
+
+Select a train and ask **“Where is my train?”** The provider can receive that train’s reported position, observation time, service, endpoints, next stop, delay and available stop list. Select a station and ask **“Which trains stop here next?”** The provider can receive the count and up to ten matching reports. These reports do not establish arrival order. Line chips supply a label only.
+
+A tool-assisted answer can use two model requests. The connection test checks basic text generation only.
 
 Replies appear as the model generates them. Only completed answers enter conversation history. If the stream is interrupted, PEC removes the partial reply and restores your question for editing or retry. A question including its label can contain up to 4,000 characters. Each request includes up to eight previous question and answer pairs from this tab.
 

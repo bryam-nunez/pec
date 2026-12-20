@@ -1,8 +1,7 @@
-import { Context, Effect, References, Stream, Layer, Redacted, Schema } from "effect";
-import type { LanguageModel } from "effect/ai";
-import { FetchHttpClient, HttpClient, HttpClientRequest } from "effect/http";
-import { AnthropicClient, AnthropicLanguageModel } from "@effect/ai-anthropic";
-import { OpenAiClient, OpenAiLanguageModel } from "@effect/ai-openai-compat";
+import { Context, Effect, References, Stream, Schema } from "effect";
+import { FetchHttpClient } from "effect/http";
+import { languageModel } from "./chat-model";
+import { railwayHandlers } from "./railway-tools";
 import { chatInput, type ChatInput, type ChatResult } from "@/app/interfaces/chat";
 import { streamAnswer } from "../pipelines/answer-chat";
 import { resolveConnection } from "../pipelines/check-model";
@@ -11,36 +10,10 @@ import { fetchCompletion } from "../operators/intelligence/effectful/provider/im
 
 type Connection = Exclude<ChatInput["connection"], "server">;
 
-function languageModel({
-  provider,
-  model,
-  url,
-  token,
-}: Connection): Layer.Layer<LanguageModel.LanguageModel> {
-  const apiKey = Redacted.make(token);
-  const options = { model, config: { max_tokens: 1024 } };
-  if (provider === "anthropic") {
-    // The adapter adds /v1/messages. PEC accepts already versioned gateway URLs.
-    const client = AnthropicClient.layer({
-      apiKey,
-      apiUrl: url,
-      transformClient: HttpClient.mapRequest(HttpClientRequest.setUrl(url + "/messages")),
-    });
-    return AnthropicLanguageModel.layer(options).pipe(
-      Layer.provide(client),
-      Layer.provide(FetchHttpClient.layer),
-    );
-  }
-  const client = OpenAiClient.layer({ apiKey, apiUrl: url });
-  return OpenAiLanguageModel.layer(options).pipe(
-    Layer.provide(client),
-    Layer.provide(FetchHttpClient.layer),
-  );
-}
-
 function reply(input: ChatInput, connection: Connection, signal: AbortSignal): ChatResult {
   const events = streamAnswer(input).pipe(
     Stream.provide(languageModel(connection)),
+    Stream.provide(railwayHandlers(input.selection)),
     Stream.provideService(
       FetchHttpClient.Fetch,
       connection.provider === "openai" ? fetchCompletion : fetch,
