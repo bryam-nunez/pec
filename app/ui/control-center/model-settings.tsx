@@ -108,7 +108,7 @@ function Settings({ options, settings }: SettingsProps): JSX.Element {
         <p className="text-xs text-muted-foreground">
           Sends only “Reply with OK.” to the provider. Your draft stays here.
         </p>
-        <button className="rounded-lg bg-teal-800 p-2 font-semibold text-white disabled:opacity-60">
+        <button className="rounded-lg bg-primary p-2 font-semibold text-primary-foreground disabled:opacity-60">
           Test connection
         </button>
       </fieldset>

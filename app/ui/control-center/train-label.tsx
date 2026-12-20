@@ -17,7 +17,7 @@ function linear(value: string): number {
 }
 
 function badgeStyle(color?: string): Label["style"] {
-  const backgroundColor = color && /^#[\da-f]{6}$/i.test(color) ? color : "#006e75";
+  const backgroundColor = color && /^#[\da-f]{6}$/i.test(color) ? color : "#000000";
   const red = linear(backgroundColor.slice(1, 3));
   const green = linear(backgroundColor.slice(3, 5));
   const blue = linear(backgroundColor.slice(5, 7));

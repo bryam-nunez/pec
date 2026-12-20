@@ -176,6 +176,21 @@ async function openStationChoices(map: GeoJSONSource["map"]): Promise<void> {
   map.fire("click", { point: map.project([shared.longitude, shared.latitude]) });
 }
 
+async function waitForClusterMap(sources: unknown[]): Promise<GeoJSONSource["map"]> {
+  return waitFor(
+    async () => {
+      const source = sources
+        .filter((item) => item instanceof GeoJSONSource)
+        .findLast((item) => item.id === "trains");
+      if (!source) throw new Error("Waiting for train positions");
+      const groups = source.map.queryRenderedFeatures({ layers: ["train-clusters"] });
+      await expect(groups.some((group) => group.properties.point_count === 4)).toBe(true);
+      return source.map;
+    },
+    { timeout: 30000 },
+  );
+}
+
 export const TrainClusters: Story = {
   args: { fleet: labeled },
   play: async ({ canvas, mount, step, userEvent }) => {
@@ -184,18 +199,7 @@ export const TrainClusters: Story = {
     try {
       await mount();
       await expect(canvas.getByRole("contentinfo")).toHaveTextContent("5 trains");
-      const map = await waitFor(
-        async () => {
-          const source = updates.mock.contexts
-            .filter((item) => item instanceof GeoJSONSource)
-            .findLast((item) => item.id === "trains");
-          if (!source) throw new Error("Waiting for train positions");
-          const groups = source.map.queryRenderedFeatures({ layers: ["train-clusters"] });
-          await expect(groups.some((group) => group.properties.point_count === 4)).toBe(true);
-          return source.map;
-        },
-        { timeout: 30000 },
-      );
+      const map = await waitForClusterMap(updates.mock.contexts);
       const point = map.project([shared.longitude, shared.latitude]);
       await step("Preview the Madrid group and the Cádiz train", async () => {
         map.fire("mousemove", { point });
@@ -206,8 +210,11 @@ export const TrainClusters: Story = {
         map.fire("mousemove", { point: map.project([cadiz.longitude, cadiz.latitude]) });
         const individual = await canvas.findByRole("tooltip");
         await expect(individual).toHaveTextContent(/Media Distancia.*Sevilla.*11 min late.*00005/);
+        const band = canvas.getByRole("button", { name: /6–15 min late ·/ });
+        await waitFor(async () => expect(band).toHaveTextContent("+11 min"));
         map.fire("mouseout", { originalEvent: new MouseEvent("mouseout") });
         await expect(canvas.queryByRole("tooltip")).not.toBeInTheDocument();
+        await waitFor(async () => expect(band).not.toHaveTextContent("+11 min"));
       });
 
       await step("Open a train card while keeping the assistant visible", async () => {

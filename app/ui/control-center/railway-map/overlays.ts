@@ -15,7 +15,7 @@ export const stationLayers: LayerSpecification[] = [
       "circle-radius": 12,
       "circle-color": "#ffffff",
       "circle-stroke-width": 3,
-      "circle-stroke-color": "#006e75",
+      "circle-stroke-color": "#000000",
     },
   },
   {
@@ -30,7 +30,7 @@ export const stationLayers: LayerSpecification[] = [
       "text-offset": [0, 1.6],
       "text-allow-overlap": true,
     },
-    paint: { "text-color": "#006e75", "text-halo-color": "white", "text-halo-width": 2 },
+    paint: { "text-color": "#000000", "text-halo-color": "white", "text-halo-width": 2 },
   },
   {
     id: "stations",
@@ -39,7 +39,7 @@ export const stationLayers: LayerSpecification[] = [
     minzoom: 9,
     paint: {
       "circle-color": "white",
-      "circle-stroke-color": "#28445a",
+      "circle-stroke-color": "#525252",
       "circle-stroke-width": 2,
       "circle-radius": ["interpolate", ["linear"], ["zoom"], 9, 3, 13, 6],
     },
@@ -55,7 +55,7 @@ export const stationLayers: LayerSpecification[] = [
       "text-anchor": "top",
       "text-offset": [0, 0.8],
     },
-    paint: { "text-color": "#19354a", "text-halo-color": "white", "text-halo-width": 2 },
+    paint: { "text-color": "#262626", "text-halo-color": "white", "text-halo-width": 2 },
   },
 ];
 
@@ -83,7 +83,7 @@ function ring(
 ): void {
   const total = Number(properties.point_count);
   let angle = -Math.PI / 2;
-  ctx.lineWidth = 3;
+  ctx.lineWidth = 2;
   for (const [i, [, color]] of bands.entries()) {
     const count = Number(properties["band" + i]);
     if (!count) continue;

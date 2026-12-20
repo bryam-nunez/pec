@@ -91,7 +91,7 @@ function Draft({ focus, modelName }: { focus: Focus; modelName?: string }): JSX.
     <div className="shrink-0 px-3 text-sm">
       <fieldset disabled={!modelName} className="min-w-0 disabled:opacity-45">
         <Context key={train?.id ?? station?.code ?? line ?? "empty"} label={contextLabel(focus)} />
-        <div className="composer flex items-end gap-2 rounded-2xl border bg-muted pl-3 pr-1.5 focus-within:ring-2 focus-within:ring-teal-700">
+        <div className="composer flex items-end gap-2 rounded-2xl border bg-muted pl-3 pr-1.5 focus-within:ring-2 focus-within:ring-ring">
           <textarea
             id="question"
             aria-label="Question for the assistant"
@@ -127,7 +127,7 @@ function SendButton(): JSX.Element {
       type="button"
       aria-label="Send message"
       title="Sending is unavailable in preview"
-      className="mb-[5px] grid size-7 shrink-0 place-items-center rounded-full bg-teal-800 text-white disabled:opacity-50"
+      className="mb-[5px] grid size-7 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground disabled:cursor-not-allowed"
     >
       <svg
         aria-hidden="true"

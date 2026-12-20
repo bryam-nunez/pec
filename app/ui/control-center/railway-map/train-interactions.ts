@@ -10,7 +10,10 @@ import { trainLabel } from "../train-label";
 import { summarizeDelays } from "./train-preview";
 
 type Reports = ReadonlyMap<string, TrainPosition>;
-type Offer = (choices?: ClusterChoices) => void;
+type PreviewHandlers = {
+  offer: (choices?: ClusterChoices) => void;
+  highlightDelay: (minutes?: number | null) => void;
+};
 type Preview = {
   invalidate: () => void;
   hide: () => void;
@@ -69,10 +72,10 @@ async function previewContent(
   source: GeoJSONSource,
   marker: Marker,
   reports: Reports,
-): Promise<HTMLElement | undefined> {
+): Promise<{ element: HTMLElement; delay?: number | null } | undefined> {
   if (!("count" in marker)) {
     const train = reports.get(marker.id);
-    if (train) return trainPreview(train);
+    if (train) return { element: trainPreview(train), delay: train.delayMinutes };
     return;
   }
 
@@ -84,10 +87,10 @@ async function previewContent(
   const worst = worstDelay === null ? "Unknown" : `${worstDelay} min`;
   const summary = document.createElement("div");
   summary.textContent = `${total} trains\n${runningLate}\nWorst delay ${worst}`;
-  return summary;
+  return { element: summary };
 }
 
-function createPreview(source: GeoJSONSource, offer: Offer): Preview {
+function createPreview(source: GeoJSONSource, { offer, highlightDelay }: PreviewHandlers): Preview {
   const popup = new Popup({
     className: "train-preview",
     closeButton: false,
@@ -98,6 +101,7 @@ function createPreview(source: GeoJSONSource, offer: Offer): Preview {
   let active: Marker | undefined;
 
   function invalidate(): void {
+    if (active) highlightDelay(undefined);
     active = undefined;
     popup.remove();
   }
@@ -127,7 +131,8 @@ function createPreview(source: GeoJSONSource, offer: Offer): Preview {
     // Leaving, moving or replacing the fleet invalidates an outstanding lookup.
     if (active !== marker) return;
     if (!content) return hide();
-    popup.setLngLat(marker.location).setDOMContent(content).addTo(source.map);
+    highlightDelay(content.delay);
+    popup.setLngLat(marker.location).setDOMContent(content.element).addTo(source.map);
     popup.getElement().setAttribute("role", "tooltip");
   }
 
@@ -200,11 +205,11 @@ function homeAction(
 export function createTrainLayer(
   source: GeoJSONSource,
   onSelect: Select,
-  offer: Offer,
+  handlers: PreviewHandlers,
   cardArea: HTMLElement,
 ): TrainLayer {
   const map = source.map;
-  const preview = createPreview(source, offer);
+  const preview = createPreview(source, handlers);
   const picker = createPicker(source, (point) => markerAt(source, point), select, hover);
   let reports: Reports = new Map();
   let pointer: Point | undefined;

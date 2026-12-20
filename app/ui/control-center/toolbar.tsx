@@ -33,7 +33,7 @@ export function FilterButton({
       aria-keyshortcuts="F"
       title="Filters (F)"
       aria-controls={menu ? "filter-panel" : undefined}
-      className="absolute top-2 left-2 z-2 grid size-11 place-items-center rounded-xl border bg-background shadow-md hover:bg-muted aria-expanded:bg-teal-800 aria-expanded:text-white @min-[660px]:top-3 @min-[660px]:left-4"
+      className="absolute top-2 left-2 z-2 grid size-11 place-items-center rounded-xl border bg-background shadow-md aria-[expanded=false]:hover:bg-muted aria-expanded:bg-primary aria-expanded:text-primary-foreground @min-[660px]:top-3 @min-[660px]:left-4"
       aria-expanded={menu}
       onClick={toggleMenu}
     >

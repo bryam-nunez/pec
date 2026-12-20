@@ -1,5 +1,14 @@
 import { expect, test } from "vite-plus/test";
-import { runningLate, band, filtered, matchingStops, search, toggle, type Filter } from "./network";
+import {
+  delayCounts,
+  runningLate,
+  band,
+  filtered,
+  matchingStops,
+  search,
+  toggle,
+  type Filter,
+} from "./network";
 import { exampleFleet } from "./example-fleet";
 
 const trains = exampleFleet(3).trains.map((train, i) => ({
@@ -87,4 +96,14 @@ test("Train stops matches a station even when a train has the exact number", () 
   expect(matchingStops("17000", [station], live)).toEqual([station]);
   expect(matchingStops("chamartn", [], live)).toEqual([station]);
   expect(matchingStops("", [station], live)).toEqual([]);
+});
+
+test("the delay bar counts other available bands while respecting the service filter", () => {
+  const fleet = [...trains, { ...trains[0], productName: "Alvia", delayMinutes: 45 }];
+  const choices: Filter[] = [
+    { field: "Service", value: "Cercanías" },
+    { field: "Delay", value: "6–15 min" },
+  ];
+  expect(delayCounts(fleet, choices)).toEqual([1, 0, 1, 0, 0, 1]);
+  expect(delayCounts(fleet, [])).toEqual([1, 0, 1, 0, 1, 1]);
 });

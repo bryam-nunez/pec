@@ -102,7 +102,7 @@
   background: #fff5e3;
   text-decoration: none;
 }
-.workspace footer .late-toggle:disabled span {
+.workspace footer .late-toggle:disabled > span[aria-hidden] {
   background: var(--muted-foreground);
 }
 @media (max-width: 767px) {
@@ -141,13 +141,14 @@
   text-overflow: ellipsis;
   border-radius: 16px;
   padding: 5px 10px;
-  background: #e6f6f3;
-  color: #104744;
+  background: var(--muted);
+  color: var(--foreground);
   font-size: 12px;
-  border: 1px solid #aacdc7;
+  border: 1px solid var(--border);
 }
-/* Only the credits and scale need a backdrop. */
+/* Follow the width of the credits as the metric scale changes with zoom. */
 .workspace .maplibregl-ctrl-bottom-left {
+  anchor-name: --map-credits;
   width: fit-content;
   display: flex;
   align-items: center;
@@ -185,24 +186,17 @@
     height: calc(100% - 120px);
   }
 }
-@container (max-width:659px) {
-  .workspace .legend {
-    right: 50px;
-    bottom: 10px;
-  }
-}
-@container (max-width:419px) {
-  .workspace .legend {
-    bottom: 20px;
-  }
-}
 .composer {
   min-height: var(--composer-height);
 }
+.workspace input[type="search"]::-webkit-search-cancel-button {
+  filter: grayscale(1);
+}
 .workspace button:focus-visible,
 .workspace summary:focus-visible {
-  outline: 2px solid #00857c;
+  outline: 2px solid var(--ring);
   outline-offset: -2px;
+  box-shadow: inset 0 0 0 4px var(--background);
 }
 
 .workspace footer > button {
@@ -244,4 +238,54 @@
     padding-inline: 7px;
     gap: 4px;
   }
+}
+
+.delay-strip {
+  width: min(300px, 100%);
+  width: min(anchor-size(--map-credits width, 300px), 100%);
+}
+.delay-band[aria-pressed="true"] span {
+  box-shadow: inset 0 -2px var(--primary);
+  height: 10px;
+}
+.delay-band:hover span,
+.delay-band:focus-visible span,
+.delay-band[data-preview] span {
+  height: 13px;
+}
+
+.delay-indicator {
+  position: absolute;
+  bottom: calc(100% + 4px);
+  left: 50%;
+  transform: translateX(-50%);
+  pointer-events: none;
+  padding: 1px 4px;
+  border-radius: 3px;
+  background: white;
+  color: black;
+  box-shadow: 0 1px 5px rgb(0 0 0 / 18%);
+  font-size: 10px;
+  line-height: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.delay-band:first-child .delay-indicator {
+  left: 3px;
+  transform: none;
+}
+.delay-band:last-child .delay-indicator {
+  right: 3px;
+  left: auto;
+  transform: none;
+}
+.delay-band span:has(.delay-indicator)::after {
+  content: "";
+  position: absolute;
+  bottom: calc(100% + 1px);
+  left: 50%;
+  transform: translateX(-50%);
+  border: 3px solid transparent;
+  border-bottom: 0;
+  border-top-color: white;
 }

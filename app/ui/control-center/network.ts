@@ -52,6 +52,21 @@ export function filtered(
     ),
   );
 }
+export function delayCounts(
+  trains: Trains,
+  filters: Filter[],
+  scheduled?: ReadonlySet<string>,
+): number[] {
+  const counts = bands.map(() => 0);
+  const candidates = filtered(
+    trains,
+    filters.filter((f) => f.field !== "Delay"),
+    scheduled,
+  );
+  for (const train of candidates) counts[band(train.delayMinutes)]++;
+  return counts;
+}
+
 export function toggle(filters: Filter[], item: Filter): Filter[] {
   const rest = filters.filter((f) => f.field !== item.field || f.value !== item.value);
   return rest.length === filters.length ? [...rest, item] : rest;

@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo } from "react";
 import type { FleetSnapshot } from "@/app/interfaces/fleet";
 import { type Call, liveService } from "@/app/interfaces/stations";
-import { filtered, type Filter, type Trains } from "./network";
+import { delayCounts, filtered, type Filter, type Trains } from "./network";
 import type { TrainLayer } from "./railway-map/train-interactions";
 
 const defaults = { Trains: true, Stations: true, "Railway lines": true, "Station names": true };
@@ -73,11 +73,17 @@ function highlights(filters: Filter[], trains: Trains): string[] {
   return [...codes];
 }
 
+type FilterState = PanelState & {
+  visible: FleetSnapshot | null;
+  highlighted: string[];
+  delayTotals: number[] | null;
+};
+
 export function useFilters(
   fleet: FleetSnapshot | null,
   date: string,
   layer?: TrainLayer,
-): PanelState & { visible: FleetSnapshot | null; highlighted: string[] } {
+): FilterState {
   const [menu, setMenu] = useState(false);
   const [filters, setFilters] = useState<Filter[]>([]);
   const [visibility, setVisibility] = useState(defaults);
@@ -114,6 +120,7 @@ export function useFilters(
     apply,
     visible,
     highlighted,
+    delayTotals: fleet ? delayCounts(fleet.trains, filters, scheduled) : null,
     visibility,
     setVisibility,
     resetFilters,

@@ -9,7 +9,7 @@ export const trainLayers: LayerSpecification[] = [
     source: "trains",
     filter: ["==", ["get", "selected"], 1],
     paint: {
-      "circle-color": "#123c52",
+      "circle-color": "#000000",
       "circle-radius": [
         "step",
         ["coalesce", ["get", "point_count"], 1],
@@ -47,10 +47,8 @@ export const trainLayers: LayerSpecification[] = [
     source: "trains",
     filter: ["has", "point_count"],
     paint: {
-      "circle-color": "#006e75",
-      "circle-radius": ["step", ["get", "point_count"], 12, 10, 14, 100, 17],
-      "circle-stroke-color": "#ffffff",
-      "circle-stroke-width": 2,
+      "circle-color": "#f4f6ed",
+      "circle-radius": ["step", ["get", "point_count"], 14, 10, 16, 100, 19],
     },
   },
   {
@@ -64,7 +62,7 @@ export const trainLayers: LayerSpecification[] = [
       "text-allow-overlap": true,
       "text-ignore-placement": true,
     },
-    paint: { "text-color": "#ffffff" },
+    paint: { "text-color": "#303a34" },
   },
 ];
 
@@ -87,7 +85,7 @@ export function addTrainIcons(map: RailMap): void {
       ctx.strokeStyle = "white";
       ctx.lineWidth = 4;
       ctx.stroke(path);
-      ctx.strokeStyle = "#16394a";
+      ctx.strokeStyle = "#171717";
       ctx.lineWidth = 1.6;
       ctx.stroke(path);
       ctx.fillStyle = color;

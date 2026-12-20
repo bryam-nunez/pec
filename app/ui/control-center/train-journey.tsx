@@ -30,7 +30,7 @@ function StopSource({ itinerary }: { itinerary: Itinerary }): JSX.Element | null
   }
   if ("stale" in itinerary && itinerary.stale) {
     return (
-      <p className="mb-3 text-amber-800" role="status">
+      <p className="mb-3 font-medium text-foreground" role="status">
         Refresh failed · Stops were {Math.floor(itinerary.ageMs / 1000)} seconds old when loaded.
       </p>
     );
@@ -50,7 +50,9 @@ function StopCoverage({
   const coverage = "scheduledFor" in state && state.coverage;
   if (!coverage)
     return matchesJourney(train, detail) ? null : (
-      <p className="mb-3 text-amber-800">These stops may cover only part of the journey.</p>
+      <p className="mb-3 font-medium text-foreground">
+        These stops may cover only part of the journey.
+      </p>
     );
   const boundary = coverage === "prefix" ? detail.stops[detail.stops.length - 1] : detail.stops[0];
   const name = boundary.stationName || boundary.stationCode;
@@ -59,7 +61,7 @@ function StopCoverage({
       ? "Scheduled stops end at " + name + ". Later stops are unconfirmed."
       : "Scheduled stops start at " + name + ". Earlier stops are unconfirmed.";
   return (
-    <p className="mb-3 text-amber-800" role="status">
+    <p className="mb-3 font-medium text-foreground" role="status">
       {message}
     </p>
   );
@@ -108,7 +110,7 @@ function PathStatus({ path }: { path?: RailPath | null }): JSX.Element {
       </p>
     );
   return (
-    <div role="status" className="border-l-4 border-[#cc460a] pl-2">
+    <div role="status" className="border-l-4 border-primary pl-2">
       <p className="font-medium">{path.partial ? "Partial route" : "Full route"}</p>
       <p className="text-xs text-muted-foreground">
         {path.partial ? "Track data is incomplete." : "Continuous line on the map."}
@@ -171,7 +173,7 @@ function Timeline({
         <li key={stop.stationCode + "-" + index} className="relative py-2 pl-4">
           <span
             aria-hidden="true"
-            className="absolute top-3.5 -left-[5px] size-2.5 rounded-full border-2 border-[#006e75] bg-background"
+            className="absolute top-3.5 -left-[5px] size-2.5 rounded-full border-2 border-primary bg-background"
           />
           <button
             disabled={!openStation}
@@ -183,7 +185,7 @@ function Timeline({
           {next >= 0 && (
             <small
               className={
-                index === next ? "ml-2 font-bold text-teal-700" : "ml-2 text-muted-foreground"
+                index === next ? "ml-2 font-bold text-primary" : "ml-2 text-muted-foreground"
               }
             >
               {index === next ? "Next" : index < next ? "Earlier" : "Upcoming"}

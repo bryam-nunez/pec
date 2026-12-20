@@ -92,7 +92,7 @@ function Sections({ panel }: { panel: Props }): JSX.Element {
       {sections.map((name) => (
         <div ref={section === name ? expanded : null} key={name} className="border-b last:border-0">
           <button
-            className="flex w-full items-center justify-between px-4 py-3 font-medium hover:bg-muted aria-expanded:text-teal-700"
+            className="flex w-full items-center justify-between px-4 py-3 font-medium hover:bg-muted aria-expanded:font-semibold aria-expanded:bg-muted"
             id={name === "Train stops" ? "train-stops" : undefined}
             aria-expanded={section === name}
             onClick={() => setSection(section === name ? undefined : name)}
@@ -127,7 +127,7 @@ export function FilterPanel(panel: Props): JSX.Element {
     <aside
       id="filter-panel"
       aria-label="Filters"
-      className="absolute top-2 left-15 z-3 flex max-h-[calc(100%-5rem)] w-[min(20rem,calc(100%-4.25rem))] @min-[660px]:top-3 @min-[660px]:left-17 min-h-0 flex-col overflow-hidden rounded-xl border bg-background text-sm shadow-lg accent-teal-700"
+      className="absolute top-2 left-15 z-3 flex max-h-[calc(100%-5rem)] w-[min(20rem,calc(100%-4.25rem))] @min-[660px]:top-3 @min-[660px]:left-17 min-h-0 flex-col overflow-hidden rounded-xl border bg-background text-sm shadow-lg accent-primary"
       onKeyDown={(e) => {
         if (e.key === "Escape") {
           e.preventDefault();
@@ -157,7 +157,7 @@ export function FilterPanel(panel: Props): JSX.Element {
           Reset
         </button>
         <button
-          className="rounded-lg bg-teal-800 px-5 py-2 font-semibold text-white"
+          className="rounded-lg bg-primary px-5 py-2 font-semibold text-primary-foreground"
           onClick={done}
         >
           Done

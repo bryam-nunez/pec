@@ -104,7 +104,7 @@ test("the heading leads with line and destination and keeps the number secondary
   expect(page).toContain("Padre Pío");
 });
 
-test("service names work without line codes and unsafe colors fall back to teal", () => {
+test("service names work without line codes and unsafe colors fall back to black", () => {
   const train = {
     ...exampleFleet(1).trains[0],
     productName: "Alvia",
@@ -115,7 +115,7 @@ test("service names work without line codes and unsafe colors fall back to teal"
   const page = renderToStaticMarkup(<TrainPanel train={train} onSelect={() => undefined} />);
   expect(page).toContain("Alvia");
   expect(page).toContain("Train 00606");
-  expect(page).toContain("background-color:#006e75;color:#fff");
+  expect(page).toContain("background-color:#000000;color:#fff");
   expect(page).not.toContain("url(example)");
 });
 

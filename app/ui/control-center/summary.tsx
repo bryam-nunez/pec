@@ -16,7 +16,7 @@ export function Summary({ filters, visible, total, warning, apply, select }: Sta
     return (
       <footer>
         {warning ? (
-          <span role="alert" className="text-red-700">
+          <span role="alert" className="font-semibold text-foreground">
             Fleet error · {warning}
           </span>
         ) : (

@@ -32,6 +32,7 @@ type RailwayMapState = {
 function useRailwayMap(
   onSelect: MapProps["onSelect"],
   setChoices: (choices?: ClusterChoices) => void,
+  highlightDelay: (minutes?: number | null) => void,
 ): RailwayMapState {
   const cardArea = useRef<HTMLDivElement>(null);
   const container = useRef<HTMLDivElement>(null);
@@ -55,17 +56,15 @@ function useRailwayMap(
       if (disposed || !container.current) return;
       map = createMap(container.current);
       map.on("error", (event) => {
-        if ("sourceId" in event && event.sourceId === "railways") {
-          setMissingOverview(true);
-          return;
-        }
-        unavailable();
+        if ("sourceId" in event && event.sourceId === "railways") setMissingOverview(true);
+        else unavailable();
       });
       map.on("load", ({ target }) => {
         if (disposed || !cardArea.current) return;
         const source = target.getSource<GeoJSONSource>("trains");
         if (!source) return unavailable();
-        setTrainLayer(createTrainLayer(source, onSelect, setChoices, cardArea.current));
+        const handlers = { offer: setChoices, highlightDelay };
+        setTrainLayer(createTrainLayer(source, onSelect, handlers, cardArea.current));
         setStatus((current) => (current === "loading" ? "ready" : current));
       });
     }
@@ -75,14 +74,14 @@ function useRailwayMap(
       disposed = true;
       map?.remove();
     };
-  }, [onSelect, setChoices]);
+  }, [onSelect, setChoices, highlightDelay]);
 
   return { container, cardArea, status, missingOverview, layer: trainLayer };
 }
 
 function HomeButton({ reset }: { reset: () => void }): JSX.Element {
   return (
-    <div className="maplibregl-ctrl maplibregl-ctrl-group absolute right-[10px] bottom-[20px] @min-[420px]:bottom-[10px]">
+    <div className="maplibregl-ctrl maplibregl-ctrl-group absolute right-[10px] bottom-[46px] @min-[370px]:bottom-[10px]">
       <button
         type="button"
         aria-label="Reset map to Spain overview"
@@ -110,7 +109,8 @@ function HomeButton({ reset }: { reset: () => void }): JSX.Element {
 
 export function RailwayMap(props: MapProps): JSX.Element {
   const [choices, setChoices] = useState<ClusterChoices>();
-  const view = useRailwayMap(props.onSelect, setChoices);
+  const [previewDelay, highlightDelay] = useState<number | null>();
+  const view = useRailwayMap(props.onSelect, setChoices, highlightDelay);
   const { container, cardArea, status, missingOverview, layer } = view;
   useStations(layer, props.controls);
   const { fleet, selection, path } = props;
@@ -136,7 +136,7 @@ export function RailwayMap(props: MapProps): JSX.Element {
       </div>
       {status === "ready" && layer && (
         <>
-          <Legend />
+          <Legend controls={props.controls} previewDelay={previewDelay} />
           <HomeButton reset={props.controls.reset} />
         </>
       )}

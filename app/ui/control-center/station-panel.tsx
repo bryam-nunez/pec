@@ -87,7 +87,7 @@ function Service({
           </small>
         </span>
         {train && (
-          <span className="ml-auto text-teal-700" aria-hidden="true">
+          <span className="ml-auto text-primary" aria-hidden="true">
             →
           </span>
         )}
@@ -121,7 +121,7 @@ export function StationPanel(board: Board): JSX.Element {
             <summary>Next stop here · {direct.length} live</summary>
             {direct.map((t) => (
               <button
-                className="block py-2 text-left text-teal-800"
+                className="block py-2 text-left font-medium hover:underline"
                 key={t.id}
                 onClick={() => select(t.id)}
               >
@@ -151,7 +151,7 @@ function BoardRows(board: Board): JSX.Element {
           <button
             key={d}
             aria-pressed={mode === d}
-            className="py-2 capitalize aria-pressed:border-b-2 aria-pressed:border-teal-700"
+            className="py-2 capitalize aria-pressed:border-b-2 aria-pressed:border-primary"
             onClick={() => setMode(d)}
           >
             {d}s

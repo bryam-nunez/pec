@@ -1,10 +1,11 @@
 import { type JSX, useEffect, useState } from "react";
 import type { Station, StationMap } from "@/app/interfaces/stations";
-import { bands } from "../network";
+import { bands, band, toggle } from "../network";
 import type { TrainLayer } from "./train-interactions";
 import { drawStations } from "./overlays";
-import type { Visibility } from "../use-filters";
-export type Controls = {
+import type { PanelState, Visibility } from "../use-filters";
+export type Controls = Pick<PanelState, "apply" | "filters"> & {
+  delayTotals: number[] | null;
   visibility: Visibility;
   highlighted: string[];
   stations: Station[];
@@ -86,35 +87,6 @@ function useMapFilters(
   }, [layer, visibility]);
 }
 
-export function Legend(): JSX.Element {
-  return (
-    <details className="legend absolute right-[10px] bottom-[49px] z-2 rounded bg-white text-xs text-black shadow">
-      <summary
-        className="grid size-[29px] cursor-pointer place-items-center"
-        aria-label="Delay legend"
-        title="Delay legend"
-      >
-        <span className="size-4 rounded-full border-4 border-teal-700 border-r-orange-400 border-b-red-600" />
-      </summary>
-      <div className="absolute right-9 bottom-0 w-44 rounded-lg bg-white p-3 shadow-lg">
-        <strong>Delay · minutes</strong>
-        {bands.map(([label, color]) => (
-          <div key={label} className="mt-1 flex items-center gap-2">
-            <span className="size-3 rounded-full" style={{ background: color }} />
-            {label}
-          </div>
-        ))}
-        <p className="mt-2 border-t pt-2">
-          ➤ Recent movement or estimated direction along the journey
-        </p>
-        <p>◆ Direction unknown</p>
-        <p>◯ Station · zoom in</p>
-        <p className="mt-1">Each arc shows the share of trains in that range.</p>
-      </div>
-    </details>
-  );
-}
-
 export function Sheet({
   children,
   area,
@@ -150,5 +122,69 @@ export function Sheet({
       </button>
       {children}
     </>
+  );
+}
+
+function delayDescription(label: string, count?: number): string {
+  const range =
+    label === "Unknown" ? "Unknown delay" : label.endsWith("min") ? label + " late" : label;
+  const total =
+    count === undefined ? "Waiting for trains" : count + (count === 1 ? " train" : " trains");
+  return range + " · " + total;
+}
+
+function delayIndicator(minutes: number | null): string {
+  if (minutes === null) return "Delay unknown";
+  if (minutes === 0) return "On time";
+  return (minutes > 0 ? "+" : "−") + Math.abs(minutes) + " min";
+}
+
+type LegendProps = { controls: Controls; previewDelay?: number | null };
+export function Legend({ controls, previewDelay }: LegendProps): JSX.Element {
+  const { filters, apply, delayTotals } = controls;
+  const preview = previewDelay === undefined ? undefined : band(previewDelay);
+  const [hover, setHover] = useState<number>();
+  const [focus, setFocus] = useState<number>();
+  const hint = hover ?? (preview === undefined ? focus : undefined);
+  return (
+    <div
+      role="group"
+      aria-label="Filter trains by delay"
+      className="delay-strip absolute bottom-[15px] left-0 z-2 flex"
+    >
+      {bands.map(([label, color], index) => (
+        <button
+          key={label}
+          type="button"
+          className="delay-band flex h-7 flex-1 cursor-pointer items-end"
+          aria-label={delayDescription(label, delayTotals?.[index])}
+          aria-pressed={filters.some((f) => f.field === "Delay" && f.value === label)}
+          data-preview={preview === index || undefined}
+          onPointerEnter={() => setHover(index)}
+          onPointerLeave={() => setHover(undefined)}
+          onFocus={(event) => {
+            if (event.currentTarget.matches(":focus-visible")) setFocus(index);
+          }}
+          onBlur={() => setFocus(undefined)}
+          onClick={() => apply(toggle(filters, { field: "Delay", value: label }))}
+        >
+          <span className="relative h-1.5 w-full" style={{ backgroundColor: color }}>
+            {preview === index && previewDelay !== undefined && hint === undefined && (
+              <strong className="delay-indicator" aria-hidden="true">
+                {delayIndicator(previewDelay)}
+              </strong>
+            )}
+          </span>
+        </button>
+      ))}
+      {hint !== undefined && (
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute bottom-full left-2 rounded-md bg-background px-3 py-2 text-xs font-medium shadow-md"
+        >
+          {delayDescription(bands[hint][0], delayTotals?.[hint])}
+        </span>
+      )}
+    </div>
   );
 }

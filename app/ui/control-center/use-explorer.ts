@@ -113,7 +113,6 @@ export function useExplorer(fleet: FleetSnapshot | null): Explorer {
     selection.select(null);
     show(false);
     layer?.reset();
-    document.querySelectorAll("details.legend").forEach((d) => d.removeAttribute("open"));
   }
   const stations = schedule?.stations ?? empty;
   const controls = mapControls({
@@ -129,8 +128,6 @@ export function useExplorer(fleet: FleetSnapshot | null): Explorer {
   useKeys(layer, controls.reset, () => {
     if (panel.menu) return panel.setMenu(false);
     if (assistant) return show(false);
-    const legend = document.querySelector("details.legend[open]");
-    if (legend) return legend.removeAttribute("open");
     layer?.dismiss();
     selection.select(null);
   });

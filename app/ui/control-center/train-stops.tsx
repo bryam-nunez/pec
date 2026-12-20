@@ -41,7 +41,7 @@ export function TrainStops({ stations, trains, choose }: Props): JSX.Element {
         type="search"
         autoComplete="off"
         placeholder="Station name or code…"
-        className="w-full rounded-lg border bg-muted p-2 text-base focus:outline-teal-700 md:text-sm"
+        className="w-full rounded-lg border bg-muted p-2 text-base focus:outline-ring md:text-sm"
         aria-expanded={Boolean(term)}
         aria-controls={term ? "stop-options" : undefined}
         aria-activedescendant={active >= 0 ? "stop-" + active : undefined}
@@ -75,7 +75,7 @@ function Matches({ items, active, select }: MatchesProps): JSX.Element {
             role="option"
             aria-selected={active === i}
             tabIndex={-1}
-            className="flex w-full items-center justify-between gap-2 rounded-lg p-2 text-left hover:bg-muted aria-selected:bg-teal-50 aria-selected:text-teal-950"
+            className="flex w-full items-center justify-between gap-2 rounded-lg p-2 text-left aria-[selected=false]:hover:bg-muted aria-selected:bg-primary aria-selected:text-primary-foreground"
             onClick={() => select(station)}
           >
             {station.name}
