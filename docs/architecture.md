@@ -6,7 +6,7 @@ PEC is a deployable [proof of concept](../assignment.md) for monitoring Spain’
 
 One server process shares the latest validated snapshot in memory. A failed publish never stores invalid input. When the live reader disconnects it clears the shared snapshot. A restart clears it. [Server startup](../instrumentation.ts) starts one [fleet source](../app/backend/runtime/fleet-source.ts) per process. Development uses Vinext registration. The production start script sets `PEC_SERVE=1` to start at entry load before the first request. The source and state survive module reloads. Restart the server to change source settings or ingestion code.
 
-Live mode shares the recorder’s SSE parser. It treats blank origin, destination and next station codes as missing so one unknown stop cannot block a fleet update. A dropped connection, invalid event or 90 seconds without a valid snapshot triggers a reconnect. Retries start at five seconds and double up to a minute, respecting longer provider rate limits. A valid snapshot resets the delay. The header shows the last publication time. During upstream outages the server emits the JSON string `"unavailable"` to current and new subscribers and clears the timestamp. Recorded mode uses the existing replay clock instead. The assistant supports local drafts only.
+Live mode shares the recorder’s SSE parser. It treats blank origin, destination and next station codes as missing so one unknown stop cannot block a fleet update. A dropped connection, invalid event or 90 seconds without a valid snapshot triggers a reconnect. Retries start at five seconds and double up to a minute, respecting longer provider rate limits. A valid snapshot resets the delay. The header shows the last publication time. During upstream outages the server emits the JSON string `"unavailable"` to current and new subscribers and clears the timestamp. Recorded mode uses the existing replay clock instead. Assistant drafts remain local. The [connection check](../app/backend/pipelines/check-model.ts) sends only a fixed test message.
 
 The [fleet endpoint](../app/api/fleet/route.ts) serves `GET /api/fleet` as Server-Sent Events. Each connection immediately receives the current value and then each new snapshot as JSON. The first message after connecting or reconnecting is `null` if the server is waiting for data. A snapshot with `trains: []` reports zero trains. Clients receive no earlier history. Disconnecting ends only that client's subscription.
 
@@ -124,7 +124,7 @@ Use a service for an external capability even when there is one implementation. 
 
 The [railway service](../app/backend/operators/railway/effectful/railway-data.ts) asks for `RequestQueue`, `JourneyCache`, `TimetableStore` and `TrackNetwork`. The [runtime](../app/backend/runtime/railway-services.ts) supplies the four Layers. The queue also requires `RailwayProvider`. It shares a request budget across passengers and chat. The runtime builds these services once for the server. An isolated test can supply a simulated provider and timetable.
 
-The [settings implementation](../app/backend/operators/ingestion/effectful/settings/implementations/environment.ts) reads the environment at startup. The [runtime](../app/backend/runtime/settings.ts) supplies those settings. Browser code only receives a flag indicating recorded mode. Keep shared browser data in `interfaces/`.
+The [settings implementation](../app/backend/operators/ingestion/effectful/settings/implementations/environment.ts) reads the environment at startup. The [runtime](../app/backend/runtime/settings.ts) supplies those settings. Browser code only receives a flag indicating recorded mode from fleet settings. Keep shared browser data in `interfaces/`.
 
 ## Follow one fleet update
 
@@ -159,6 +159,8 @@ These are the intended import directions between areas. Each area can also use i
 | `backend/`    | `interfaces/`                     |
 | `ui/`         | `interfaces/`                     |
 | `interfaces/` | No other PEC area                 |
+
+The [model runtime](../app/backend/runtime/model.ts) supplies model settings and the two protocol adapters. `GET /api/model` returns public metadata. `POST /api/model` accepts either the string `"server"` or a complete tab configuration. Both the endpoint and credentials come from the same configuration. The server validates exact approved base URLs, rejects redirects and returns only a status. Each test sends one fixed prompt with a 30-second timeout and no retry. A rate limit is reported to the tab. Checks bypass the railway queue and caches.
 
 The browser talks to routes over HTTP. Keep provider clients, credentials and model integrations on the server. Shared schemas must be safe to load in the browser.
 

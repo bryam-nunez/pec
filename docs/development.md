@@ -320,4 +320,4 @@ Use the checkboxes on the map for Service, Line, Delay and Map visibility. To ty
 
 **Map visibility** toggles train markers, station markers, railway lines and station names independently. Hiding markers leaves the filtered totals intact. **Reset** clears all filters and restores these layers. **Home** also resets the camera.
 
-Search, filtering and station boards use local data. Selecting a train still uses the shared journey service. The assistant makes no requests and stores no drafts across reloads.
+Search, filtering and station boards use local data. Selecting a train still uses the shared journey service. Opening **AI → Model settings** loads the approved endpoints. **Test connection** sends a fixed prompt using the [configured provider](../README.md#test-an-ai-connection). Reloading clears drafts and tab credentials.

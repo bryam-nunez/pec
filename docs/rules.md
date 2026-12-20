@@ -105,7 +105,7 @@ Four separate `if` statements give a simple function a complexity of 5 and a dep
 | `no-duplicate-imports`     | Combine compatible imports from the same module.                                                                              |
 | `import/no-cycle`          | Break circular imports such as A importing B while B imports A.                                                               |
 | `no-restricted-properties` | In `app/`, return or throw an error so the caller can decide whether to exit. Calling `process.exit()` ends the host process. |
-| `node/no-process-env`      | Only the fleet settings environment implementation reads `process.env` in the application.                                    |
+| `node/no-process-env`      | Only the fleet and model settings environment implementations read `process.env` in the application.                          |
 | `no-restricted-imports`    | Check imports between application areas and restrict dependencies of pure operators and domain code.                          |
 
 ## Application boundaries

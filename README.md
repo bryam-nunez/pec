@@ -8,6 +8,24 @@ PEC is a self-hosted railway map for exploring live trains, stations and delays 
 
 PEC requires no database. The server keeps the current fleet and lookup caches in memory. Restarting clears that state. Local files such as maps, timetables and saved recordings remain available as long as their storage persists.
 
+## Test an AI connection
+
+In **AI → Model settings**, choose the server configuration or enter a token for this tab. **Test connection** sends only “Reply with OK.” through PEC. A successful response verifies the model can return text. Chat and railway tools remain disabled.
+
+For local development, set these variables in the Git-ignored `.env.local` and restart `vp dev`. For a production server or container, inject them at runtime. Keep tokens out of client-prefixed variables and images.
+
+```dotenv
+PEC_AI_PROVIDER=openai
+PEC_AI_URL=https://provider.example/v1
+PEC_AI_NAME=gemma4
+PEC_AI_MODEL=ggml-org/gemma-4-31B-it-GGUF:Q4_K_M
+PEC_AI_TOKEN=
+```
+
+Use the provider's HTTPS base URL including the version. PEC appends `/chat/completions` for `openai` or `/messages` for `anthropic`. The optional name labels the server profile. The model ID goes to the provider.
+
+For UI-only configuration, set `PEC_AI_ALLOWED_URLS` to a comma-separated list of trusted HTTPS base URLs. The server URL is already included. The UI can select only those destinations. A custom token stays in the tab's memory until cleared or reloaded and passes through PEC for the check. The server token never goes to the browser. Anyone with access to PEC can run checks against the server account, so keep the installation private.
+
 ## Assistant privacy requirements
 
 The assistant is currently a preview. Its design requires each browser tab to keep its own conversation, map state and undo history in memory. An assistant action may affect only the tab that requested it. Reloading or closing a tab clears its conversation.

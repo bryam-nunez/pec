@@ -1,3 +1,4 @@
+import { ModelSettings } from "./model-settings";
 import { type JSX, useState } from "react";
 import type { TrainPosition } from "@/app/interfaces/fleet";
 import { Search, type SearchProps } from "./search";
@@ -66,6 +67,7 @@ export function Assistant({ focus, open, search, version }: AssistantProps): JSX
           <Search key={version} {...search} />
         </div>
         <div hidden={mode !== "AI"} className="mt-auto overflow-y-auto">
+          <ModelSettings />
           <Draft focus={focus} />
         </div>
       </aside>

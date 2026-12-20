@@ -41,6 +41,7 @@ test("identifies recorded snapshots in the header", () => {
 test("passengers can draft questions locally while sending stays disabled", () => {
   const page = renderToStaticMarkup(<ControlCenter fleet={exampleFleet(1)} />);
   expect(page).toContain('aria-label="Question for the assistant"');
+  expect(page).toContain("Model settings");
   expect(page).toContain("Sending is unavailable in preview.");
   expect(page).toMatch(/<button disabled=""[^>]*>Send/);
 });

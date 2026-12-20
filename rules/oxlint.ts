@@ -98,8 +98,11 @@ const lint: OxlintConfig = {
       },
     },
     {
-      // Keep environment reads at one boundary.
-      files: ["app/backend/operators/ingestion/effectful/settings/implementations/environment.ts"],
+      // Keep environment reads inside the two settings adapters.
+      files: [
+        "app/backend/operators/ingestion/effectful/settings/implementations/environment.ts",
+        "app/backend/operators/intelligence/effectful/settings/implementations/environment.ts",
+      ],
       rules: { "node/no-process-env": "off" },
     },
     // A later no-restricted-imports override replaces the entire previous rule.
