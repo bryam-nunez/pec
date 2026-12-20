@@ -4,6 +4,8 @@
 
 PEC es un mapa de los trenes que circulan por España que puedes alojar en tu propio equipo. Busca una estación, sigue un tren y consulta su retraso. El asistente de IA opcional responde a preguntas sobre la red y puede modificar el mapa de la pestaña actual.
 
+**[Memoria del proyecto](docs/memoria.md)** · Cómo se desarrolló PEC, qué decisiones se tomaron y qué revelaron las pruebas.
+
 **Cada instalación está pensada para una persona que usa una o varias pestañas.** Mantén el acceso privado. PEC no tiene inicio de sesión ni aísla a los usuarios entre sí. El mapa funciona sin cuenta de IA ni base de datos.
 
 ## Instalación local
