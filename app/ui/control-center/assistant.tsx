@@ -1,7 +1,6 @@
 import { ModelSettings } from "./model-settings";
 import { type JSX, useState } from "react";
 import type { TrainPosition } from "@/app/interfaces/fleet";
-import { Search, type SearchProps } from "./search";
 import type { Station } from "@/app/interfaces/stations";
 
 type Focus = { train?: TrainPosition; station?: Station; line?: string };
@@ -27,82 +26,42 @@ function Context({ label }: { label?: string }): JSX.Element | null {
 type AssistantProps = {
   focus: Focus;
   open: boolean;
-  search: SearchProps;
-  version: number;
+  close: () => void;
 };
 
-type Mode = "Search" | "AI";
-
-export function Assistant({ focus, open, search, version }: AssistantProps): JSX.Element {
-  const [mode, setMode] = useState<Mode>("Search");
-  function switchTo(next: Mode): void {
-    setMode(next);
-    requestAnimationFrame(() =>
-      document.getElementById(next === "Search" ? "find" : "question")?.focus(),
-    );
-  }
+export function Assistant({ focus, open, close }: AssistantProps): JSX.Element {
   return (
     <>
       {open && (
         <button
-          aria-label="Dismiss search and AI"
+          aria-label="Dismiss AI assistant"
           className="fixed inset-0 z-[9] md:hidden"
-          onClick={search.close}
+          onClick={close}
         />
       )}
       <aside
         id="passenger-panel"
-        aria-label="Search and AI"
+        aria-label="AI assistant"
         className={`assistant ${open ? "shown" : ""}`}
         onKeyDown={(event) => {
-          if (event.key !== "Escape") return;
-          event.stopPropagation();
-          if (open) search.close();
-          else
-            event.currentTarget.querySelector<HTMLButtonElement>('[aria-pressed="true"]')?.focus();
+          if (event.key === "Escape" && open) {
+            event.stopPropagation();
+            close();
+          }
         }}
       >
-        <ModeSwitch mode={mode} switchTo={switchTo} close={search.close} />
-        <div hidden={mode !== "Search"} className="min-h-0 overflow-y-auto overscroll-contain">
-          <Search key={version} {...search} />
+        <div className="flex items-center justify-between border-b p-4">
+          <h2 className="font-semibold">AI assistant</h2>
+          <button className="size-9 md:hidden" aria-label="Close AI assistant" onClick={close}>
+            ✕
+          </button>
         </div>
-        <div hidden={mode !== "AI"} className="mt-auto overflow-y-auto">
+        <div className="mt-auto overflow-y-auto py-4">
           <ModelSettings />
           <Draft focus={focus} />
         </div>
       </aside>
     </>
-  );
-}
-
-function ModeSwitch({
-  mode,
-  switchTo,
-  close,
-}: {
-  mode: Mode;
-  switchTo: (mode: Mode) => void;
-  close: () => void;
-}): JSX.Element {
-  return (
-    <div className="flex items-center gap-2 p-4">
-      <div role="group" aria-label="Panel mode" className="flex flex-1 rounded-xl bg-muted p-1">
-        {(["Search", "AI"] as const).map((name) => (
-          <button
-            key={name}
-            id={name.toLowerCase() + "-mode"}
-            aria-pressed={mode === name}
-            className="flex-1 rounded-lg py-2 text-sm font-semibold text-muted-foreground aria-pressed:bg-background aria-pressed:text-teal-800 aria-pressed:shadow-sm"
-            onClick={() => switchTo(name)}
-          >
-            {name}
-          </button>
-        ))}
-      </div>
-      <button className="size-9 md:hidden" aria-label="Close search and AI" onClick={close}>
-        ✕
-      </button>
-    </div>
   );
 }
 

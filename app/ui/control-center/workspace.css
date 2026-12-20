@@ -73,28 +73,6 @@
   position: relative;
   z-index: 6;
 }
-.search-bar {
-  display: flex;
-  height: 42px;
-  align-items: center;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  background: var(--muted);
-}
-.search-bar:focus-within {
-  border-color: #00857c;
-  background: var(--background);
-  box-shadow: 0 0 0 2px #00857c20;
-}
-.search-bar kbd {
-  border: 1px solid var(--border);
-  background: var(--background);
-  padding: 0 6px;
-  border-radius: 4px;
-  color: var(--muted-foreground);
-  font-size: 12px;
-  margin-right: 10px;
-}
 .workspace footer .late-toggle {
   display: inline-flex;
   align-items: center;
@@ -119,18 +97,12 @@
     gap: 8px;
     padding: 8px;
   }
-  .search-bar kbd {
-    display: none;
-  }
   .assistant input,
   .assistant textarea {
     font-size: 16px;
   }
 }
 @media (min-width: 768px) and (max-width: 875px) {
-  .search-bar kbd {
-    display: none;
-  }
   .network-header {
     padding-inline: 10px;
     gap: 8px;

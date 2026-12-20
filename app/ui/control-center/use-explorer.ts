@@ -23,7 +23,6 @@ type Explorer = ReturnType<typeof useFilters> &
     open: (s: Station) => void;
     select: (id: string | null) => void;
     ready: (layer: TrainLayer) => void;
-    version: number;
     assistant: boolean;
     show: (open: boolean) => void;
   };
@@ -49,9 +48,12 @@ function useKeys(layer: TrainLayer | undefined, reset: () => void, escape: () =>
         return;
       const actions: Record<string, () => void> = {
         "/": () => {
-          if (!window.matchMedia("(min-width: 48rem)").matches)
-            document.querySelector<HTMLButtonElement>("#open-panel")?.click();
-          document.getElementById("search-mode")?.click();
+          if (!document.getElementById("filter-panel")) document.getElementById("filters")?.click();
+          requestAnimationFrame(() => {
+            const field = document.getElementById("find-stop");
+            if (field) field.focus();
+            else document.getElementById("train-stops")?.click();
+          });
         },
         f: () => document.getElementById("filters")?.click(),
         home: reset,
@@ -100,7 +102,6 @@ function useSelection(
 export function useExplorer(fleet: FleetSnapshot | null): Explorer {
   const [layer, ready] = useState<TrainLayer>();
   const [assistant, show] = useState(false);
-  const [version, bump] = useState(0);
   const [date, clock] = madrid.format(fleet ? Date.parse(fleet.updatedAt) : Date.now()).split(" ");
   const schedule = useLocalData(date) ?? undefined;
   const panel = useFilters(fleet, date, layer);
@@ -110,7 +111,6 @@ export function useExplorer(fleet: FleetSnapshot | null): Explorer {
     panel.setMenu(false);
     selection.select(null);
     show(false);
-    bump((n) => n + 1);
     layer?.reset();
     document.querySelectorAll("details.legend").forEach((d) => d.removeAttribute("open"));
   }
@@ -130,7 +130,6 @@ export function useExplorer(fleet: FleetSnapshot | null): Explorer {
     if (assistant) return show(false);
     const legend = document.querySelector("details.legend[open]");
     if (legend) return legend.removeAttribute("open");
-    bump((n) => n + 1);
     layer?.dismiss();
     selection.select(null);
   });
@@ -141,7 +140,6 @@ export function useExplorer(fleet: FleetSnapshot | null): Explorer {
     ...panel,
     ...controls,
     ready,
-    version,
     assistant,
     show,
   };

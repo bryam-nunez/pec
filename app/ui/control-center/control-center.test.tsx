@@ -46,16 +46,16 @@ test("passengers can draft questions locally while sending stays disabled", () =
   expect(page).toMatch(/<button disabled=""[^>]*>Send/);
 });
 
-test("search and AI share a panel while filters and the late toggle stay available", () => {
+test("the assistant has its own panel and map controls stay available", () => {
   const page = renderToStaticMarkup(<ControlCenter fleet={exampleFleet(3)} />);
   const header = page.slice(0, page.indexOf("</header>"));
   const panel = page.slice(page.indexOf("<aside"), page.indexOf("<footer"));
   expect(header).not.toContain('role="combobox"');
-  expect(panel).toContain('role="combobox"');
+  expect(panel).not.toContain('role="combobox"');
   expect(panel).toContain('aria-label="Question for the assistant"');
-  expect(panel).toContain('id="search-mode"');
-  expect(panel).toContain('id="ai-mode"');
-  expect(panel).toContain("Journey");
+  expect(panel).not.toContain('id="search-mode"');
+  expect(panel).toContain('aria-label="AI assistant"');
+  expect(panel).not.toContain("Stops at");
   expect(header).not.toContain('id="filters"');
   const map = page.slice(page.indexOf("<main"), page.indexOf("</main>"));
   expect(map).toMatch(/<button[^>]*id="filters"[^>]*aria-label="Filters"/);

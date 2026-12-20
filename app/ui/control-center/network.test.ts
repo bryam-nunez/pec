@@ -1,5 +1,5 @@
 import { expect, test } from "vite-plus/test";
-import { runningLate, band, filtered, search, toggle, type Filter } from "./network";
+import { runningLate, band, filtered, matchingStops, search, toggle, type Filter } from "./network";
 import { exampleFleet } from "./example-fleet";
 
 const trains = exampleFleet(3).trains.map((train, i) => ({
@@ -72,4 +72,19 @@ test("an exact train number beats a fuzzy station code without losing the statio
     { group: "Trains", train },
     { group: "Stations", station },
   ]);
+});
+
+test("Train stops matches a station even when a train has the exact number", () => {
+  const station = { code: "17000", name: "Madrid-Chamartín" };
+  const live = [
+    {
+      ...trains[0],
+      trainCode: "17000",
+      nextStationCode: station.code,
+      nextStationName: station.name,
+    },
+  ];
+  expect(matchingStops("17000", [station], live)).toEqual([station]);
+  expect(matchingStops("chamartn", [], live)).toEqual([station]);
+  expect(matchingStops("", [station], live)).toEqual([]);
 });

@@ -35,26 +35,38 @@ export function ControlCenter(props: ControlCenterProps): JSX.Element {
       <Header source={source} ui={ui} />
       <RailwayMap
         controls={ui}
-        toolbar={<FilterButton menu={ui.menu} toggleMenu={() => ui.setMenu(!ui.menu)} />}
+        toolbar={<MapFilters ui={ui} trains={trains} />}
         path={path}
         fleet={visible}
         selection={active?.id ?? null}
         onSelect={select}
       >
-        {ui.menu ? (
-          <FilterPanel {...ui} trains={trains} />
-        ) : (
-          (active || station) && <Details ui={ui} path={path} pick={pick} trains={trains} />
+        {!ui.menu && (active || station) && (
+          <Details ui={ui} path={path} pick={pick} trains={trains} />
         )}
       </RailwayMap>
       <Assistant
         focus={{ train: active, station, line: selectedLine(ui) }}
         open={ui.assistant}
-        version={ui.version}
-        search={{ ...ui, trains, close }}
+        close={close}
       />
       <Summary filters={ui.filters} {...data} warning={warning} apply={ui.apply} select={pick} />
     </div>
+  );
+}
+
+function MapFilters({
+  ui,
+  trains,
+}: {
+  ui: ReturnType<typeof useExplorer>;
+  trains: FleetSnapshot["trains"];
+}): JSX.Element {
+  return (
+    <>
+      <FilterButton menu={ui.menu} toggleMenu={() => ui.setMenu(!ui.menu)} />
+      {ui.menu && <FilterPanel {...ui} trains={trains} />}
+    </>
   );
 }
 
@@ -80,11 +92,11 @@ function Header({
         id="open-panel"
         aria-expanded={ui.assistant}
         aria-controls="passenger-panel"
-        aria-label="Open search and AI"
+        aria-label="Open AI assistant"
         className="text-sm font-semibold md:hidden"
         onClick={open}
       >
-        Search / AI
+        AI assistant
       </button>
     </header>
   );

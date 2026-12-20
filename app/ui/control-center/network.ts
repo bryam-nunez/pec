@@ -109,10 +109,17 @@ export function ranked<T>(
     .map((match) => match.item);
 }
 
+export function matchingStops(term: string, stations: Station[], trains: Trains): Station[] {
+  const q = normalize(term);
+  if (!q) return [];
+  const source = stations.length ? stations : reportedStations(trains);
+  return ranked(source, q, (station) => [station.code, station.name]);
+}
+
 export function search(query: string, stations: Station[], trains: Trains): Result[] {
   const q = normalize(query);
   if (!q) return [];
-  const stationsFound = ranked(stations, q, (s) => [s.code, s.name]).map((station): Result => ({
+  const stationsFound = matchingStops(q, stations, trains).map((station): Result => ({
     group: "Stations",
     station,
   }));

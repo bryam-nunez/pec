@@ -1,8 +1,8 @@
 # PEC architecture
 
-PEC is a deployable [proof of concept](../assignment.md) for monitoring Spain’s railway network. The map is the main workspace. Passengers can search the network and draft a question in the same panel.
+PEC is a deployable [proof of concept](../assignment.md) for monitoring Spain’s railway network. The map is the main workspace. Passengers can find a station on the map while keeping a question open in the assistant.
 
-**Current checkout.** The [control center](../app/ui/control-center/control-center.tsx) shows an interactive [map](../app/ui/control-center/railway-map/railway-map.tsx) of mainland Spain with railway lines. The [panel](../app/ui/control-center/assistant.tsx) opens in [Search](../app/ui/control-center/search.tsx) mode in the right column on desktop or a drawer on phones. Switching modes keeps both inputs mounted so the query and AI draft survive independently in this tab. Search selections use the same map commands as direct interaction. See the [passenger walkthrough](development.md#passenger-walkthrough). The [page](../app/page.tsx) reads the [current fleet](../app/backend/runtime/fleet.ts) on each request. Before the first valid snapshot the footer says “Waiting for fleet data…” and leaves the map available. An empty snapshot reports zero trains.
+**Current checkout.** The [control center](../app/ui/control-center/control-center.tsx) shows an interactive [map](../app/ui/control-center/railway-map/railway-map.tsx) of mainland Spain with railway lines. The [AI assistant](../app/ui/control-center/assistant.tsx) occupies the right column on desktop and a drawer on phones. [Train stops](../app/ui/control-center/train-stops.tsx) lives in Filters beside the map button. It ranks local station names and codes, falling back to stops reported by the fleet when the local index is missing. Picking a match dispatches `selectStation` and keeps the filters and draft intact. See the [passenger walkthrough](development.md#passenger-walkthrough). The [page](../app/page.tsx) reads the [current fleet](../app/backend/runtime/fleet.ts) on each request. Before the first valid snapshot the footer says “Waiting for fleet data…” and leaves the map available. An empty snapshot reports zero trains.
 
 One server process shares the latest validated snapshot in memory. A failed publish never stores invalid input. When the live reader disconnects it clears the shared snapshot. A restart clears it. [Server startup](../instrumentation.ts) starts one [fleet source](../app/backend/runtime/fleet-source.ts) per process. Development uses Vinext registration. The production start script sets `PEC_SERVE=1` to start at entry load before the first request. The source and state survive module reloads. Restart the server to change source settings or ingestion code.
 
@@ -28,7 +28,7 @@ The browser clears train markers, counts, train details and route geometry on an
 
 ## How one tab controls its map
 
-[Map commands](../app/interfaces/map-command.ts) carry identifiers and filter criteria. The [explorer](../app/ui/control-center/use-explorer.ts) supplies the current tab’s fleet, stations and callbacks. Search, filter changes and Home use this interface. The assistant still only drafts text.
+[Map commands](../app/interfaces/map-command.ts) carry identifiers and filter criteria. The [explorer](../app/ui/control-center/use-explorer.ts) supplies the current tab’s fleet, stations and callbacks. Station lookup, filter changes and Home use this interface. The assistant still only drafts text.
 
 For example, given a late train with ID `ld-18030` and a station with coordinates for Madrid-Chamartín, a caller can request three actions together.
 
@@ -40,7 +40,7 @@ ui.dispatch([
 ]);
 ```
 
-[The handler](../app/ui/control-center/map-commands.ts) checks the entire batch before applying actions in order. A malformed command, unavailable station focus or missing or filtered-out train rejects the batch without moving the map. Selecting a hidden train through search explicitly clears filters first. A new station filter can only use live stop evidence during that batch. Local timetable matches arrive asynchronously.
+[The handler](../app/ui/control-center/map-commands.ts) checks the entire batch before applying actions in order. A malformed command, unavailable station focus or missing or filtered-out train rejects the batch without moving the map. Selecting a hidden train from a station board explicitly clears filters first. A new station filter can only use live stop evidence during that batch. Local timetable matches arrive asynchronously.
 
 `focusStation` moves the camera without opening a card. `selectStation` opens the board even if the station lacks coordinates. Camera moves start immediately, so the final train selection takes precedence over an earlier focus. `reset` restores the overview. The [command tests](../app/ui/control-center/map-commands.test.ts) exercise these rules with independent map targets.
 
@@ -103,7 +103,7 @@ app/
         ├── toolbar.tsx
         ├── railway-map/
         ├── assistant.tsx
-        ├── search.tsx
+        ├── train-stops.tsx
         └── summary.tsx
 ```
 
