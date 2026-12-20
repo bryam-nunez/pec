@@ -2,7 +2,7 @@ import { ModelSettings, SettingsButton } from "./model-settings";
 import { useModelSettings, type ModelState } from "./use-model-settings";
 import { type JSX, useState, useRef, useEffect } from "react";
 import type { TrainPosition } from "@/app/interfaces/fleet";
-import { useChat, type Chat } from "./use-chat";
+import { useChat, useNewChatShortcut, type Chat } from "./use-chat";
 import { questionLimit } from "@/app/interfaces/chat";
 import type { Station } from "@/app/interfaces/stations";
 
@@ -54,7 +54,8 @@ function ClearButton({ clear }: { clear: () => void }): JSX.Element {
   return (
     <button
       type="button"
-      title="Clear conversation"
+      title="Clear conversation (Ctrl+Shift+O)"
+      aria-keyshortcuts="Control+Shift+O"
       aria-label="Clear conversation"
       onClick={clear}
       className="grid size-10 place-items-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground"
@@ -108,6 +109,7 @@ function Conversation({ close, focus, model, draft, setDraft }: ConversationProp
   const chat = useChat(custom ? connection : "server", () => setDraft(""));
   const name = custom ? connection.name : model.options?.server?.name;
   const configured = model.state === "configured";
+  useNewChatShortcut(chat, configured);
   return (
     <>
       <div className="assistant-header flex items-center gap-1 border-b px-4 py-3">
@@ -163,6 +165,11 @@ function Transcript({ chat }: { chat: Chat }): JSX.Element {
       ref={log}
       role="log"
       aria-label="Conversation"
+      onClick={(event) => {
+        if (chat.pending || !window.getSelection()?.isCollapsed) return;
+        const panel = event.currentTarget.closest("aside");
+        panel?.querySelector<HTMLTextAreaElement>("#question")?.focus({ preventScroll: true });
+      }}
       className="min-h-0 flex-1 space-y-5 overflow-y-auto p-4 text-sm leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere]"
     >
       {chat.turns.map((turn, index) => (

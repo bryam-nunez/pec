@@ -1,5 +1,5 @@
 import { readAnswer } from "./read-answer";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { historyLimit, questionLimit, type ChatInput, type Turn } from "@/app/interfaces/chat";
 
 async function requestAnswer(
@@ -102,4 +102,40 @@ export function useChat(connection: ChatInput["connection"], clearDraft: () => v
       });
   }
   return { turns: history.turns, pending, partial, error, send, clear, undo: history.undo };
+}
+
+function newChatKey(event: KeyboardEvent): boolean {
+  return (
+    event.ctrlKey &&
+    event.shiftKey &&
+    !event.altKey &&
+    !event.metaKey &&
+    event.key.toLowerCase() === "o"
+  );
+}
+
+export function useNewChatShortcut(chat: Chat, configured: boolean): void {
+  const start = useEffectEvent(() => {
+    if (chat.pending || chat.turns.length || chat.error) chat.clear();
+    const question = document.getElementById("question");
+    if (!question?.getClientRects().length) document.getElementById("open-panel")?.click();
+    // Wait for the drawer to open and the cancelled reply to release the input.
+    requestAnimationFrame(() => question?.focus({ preventScroll: true }));
+  });
+  useEffect(() => {
+    if (!configured) return;
+    function handle(event: KeyboardEvent): void {
+      if (
+        !newChatKey(event) ||
+        event.defaultPrevented ||
+        event.isComposing ||
+        document.querySelector("dialog:modal")
+      )
+        return;
+      event.preventDefault();
+      if (!event.repeat) start();
+    }
+    document.addEventListener("keydown", handle);
+    return (): void => document.removeEventListener("keydown", handle);
+  }, [configured]);
 }
