@@ -22,7 +22,7 @@ export function readSettings(env: NodeJS.ProcessEnv): Settings {
       url,
       provider: env.PEC_AI_PROVIDER,
       model: env.PEC_AI_MODEL,
-      name: env.PEC_AI_NAME || env.PEC_AI_MODEL,
+      name: env.PEC_AI_NAME,
       token: env.PEC_AI_TOKEN,
     }),
   );

@@ -85,9 +85,7 @@ function Settings({ options, settings }: SettingsProps): JSX.Element {
             aria-label="Configuration source"
             className={field}
             value={custom ? "tab" : "server"}
-            onChange={(event) => {
-              switchSource(event.target.value === "tab");
-            }}
+            onChange={(event) => switchSource(event.target.value === "tab")}
           >
             <option value="server">Server · {server.name}</option>
             <option value="tab">This tab · own token</option>
@@ -105,7 +103,10 @@ function Settings({ options, settings }: SettingsProps): JSX.Element {
         <p className="text-xs text-muted-foreground">
           Sends only “Reply with OK.” to the provider. Your draft stays here.
         </p>
-        <button className="rounded-lg bg-primary p-2 font-semibold text-primary-foreground disabled:opacity-60">
+        <button
+          disabled={!settings.complete}
+          className="rounded-lg bg-primary p-2 font-semibold text-primary-foreground disabled:opacity-60"
+        >
           Test connection
         </button>
       </fieldset>
@@ -131,7 +132,17 @@ function Fields({ value, endpoints, update }: FieldsProps): JSX.Element {
           className={field}
           required
           value={value.model}
-          onChange={(event) => update({ model: event.target.value, name: event.target.value })}
+          onChange={(event) => update({ model: event.target.value })}
+        />
+      </label>
+      <label>
+        Display name
+        <input
+          className={field}
+          required
+          maxLength={512}
+          value={value.name}
+          onChange={(event) => update({ name: event.target.value })}
         />
       </label>
       <label>

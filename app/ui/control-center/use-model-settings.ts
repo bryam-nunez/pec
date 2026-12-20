@@ -13,7 +13,7 @@ const messages: Record<CheckResult, string> = {
   connected: "Connected",
   unauthorized: "Token rejected. Check provider access.",
   limited: "Provider rate limit reached. Try later.",
-  invalid: "Check the approved URL, model and token.",
+  invalid: "Check the approved URL, model ID, display name and token.",
   unavailable: "No usable reply. Check the URL, model and provider.",
 };
 
@@ -69,14 +69,18 @@ export function useModelSettings(): ModelState {
     }
     dialog.current?.showModal();
   }
-  const complete =
-    !settings.custom ||
-    (Schema.is(connectionSchema)(settings.connection) && !!settings.connection.model.trim());
-  const state = error ? "unavailable" : !options ? "checking" : complete ? "configured" : "missing";
+  const state = error
+    ? "unavailable"
+    : !options
+      ? "checking"
+      : settings.complete
+        ? "configured"
+        : "missing";
   return { options, settings, dialog, open, state };
 }
 
 export type SettingsState = {
+  complete: boolean;
   revision: number;
   custom: boolean;
   switchSource: (tab: boolean) => void;
@@ -96,15 +100,18 @@ function useSettings(options: ModelOptions): SettingsState {
     provider: server?.provider ?? "openai",
     url: endpoints[0] ?? "",
     model: server?.model ?? "",
-    name: server?.name ?? "",
+    name: "",
     token: "",
   };
+  const complete =
+    !custom || (Schema.is(connectionSchema)(connection) && !!connection.model.trim());
   function update(patch: Partial<Connection>): void {
     setRevision((n) => n + 1);
     setStatus("");
     setConnection({ ...connection, ...patch });
   }
   function test(): void {
+    if (!complete) return;
     setStatus("Testing…");
     void verify(custom ? connection : "server")
       .then(setStatus)
@@ -115,5 +122,5 @@ function useSettings(options: ModelOptions): SettingsState {
     setCustom(tab);
     setStatus("");
   }
-  return { revision, custom, switchSource, status, connection, update, test };
+  return { complete, revision, custom, switchSource, status, connection, update, test };
 }

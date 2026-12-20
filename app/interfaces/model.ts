@@ -5,7 +5,7 @@ const model = Schema.Struct({
   provider: Schema.Literals(["openai", "anthropic"]),
   url: text,
   model: text,
-  name: text,
+  name: text.check(Schema.isPattern(/\S/)),
 });
 export const modelOptions = Schema.Struct({
   server: Schema.optional(model),

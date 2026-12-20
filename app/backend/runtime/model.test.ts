@@ -239,3 +239,16 @@ test.each(["", chunk("", "length") + "data: [DONE]\n\n"])(
     expect(await events(question)).toEqual([{ delta: "Partial" }]);
   },
 );
+
+test.each([undefined, "", "   "])(
+  "rejects a missing or blank display name (%s) before provider access",
+  async (name) => {
+    vi.stubEnv("PEC_AI_NAME", name);
+    expect(modelOptions()).toEqual({ endpoints: [url] });
+    for (const connection of ["server", { ...tab, name }]) {
+      expect(await check(connection)).toBe("invalid");
+      expect(await ask({ ...question, connection })).toEqual({ status: "invalid" });
+    }
+    expect(fetchModel).not.toHaveBeenCalled();
+  },
+);

@@ -12,7 +12,7 @@ PEC requires no database. The server keeps the current fleet and lookup caches i
 
 Without a configured provider, the assistant shows **AI not configured** and disables drafting. Clearing the tab token disables drafting again and keeps the existing draft.
 
-Click the **Model settings** gear beside **AI assistant**. Choose the server configuration or enter a token for this tab. **Test connection** sends only “Reply with OK.” through PEC. A successful response verifies the model can return text. The connection test never sends your conversation.
+Click the **Model settings** gear beside **AI assistant**. Choose the server configuration or enter a display name and token for this tab. **Test connection** sends only “Reply with OK.” through PEC. A successful response verifies the model can return text. The connection test never sends your conversation.
 
 For local development, set these variables in the Git-ignored `.env.local` and restart `vp dev`. For a production server or container, inject them at runtime. Keep tokens out of client-prefixed variables and images.
 
@@ -24,7 +24,7 @@ PEC_AI_MODEL=ggml-org/gemma-4-31B-it-GGUF:Q4_K_M
 PEC_AI_TOKEN=
 ```
 
-Use the provider's HTTPS base URL including the version. PEC appends `/chat/completions` for `openai` or `/messages` for `anthropic`. The optional name labels the server profile. The model ID goes to the provider.
+Use the provider's HTTPS base URL including the version. PEC appends `/chat/completions` for `openai` or `/messages` for `anthropic`. Set both `PEC_AI_NAME` and `PEC_AI_MODEL`. The assistant shows the display name and sends the model ID to the provider. A missing or blank display name disables the server profile.
 
 For UI-only configuration, set `PEC_AI_ALLOWED_URLS` to a comma-separated list of trusted HTTPS base URLs. The server URL is already included. The UI can select only those destinations. A custom token stays in the tab's memory until cleared or reloaded and passes through PEC for checks and chat. The server token never goes to the browser. Anyone with access to PEC can send messages and run checks against the server account, so keep the installation private.
 
