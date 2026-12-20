@@ -48,7 +48,9 @@ test("chat stays disabled while the assistant checks configuration", () => {
   expect(page).not.toContain("Ask about your journey");
   expect(page).not.toContain("Which trains are running late?");
   expect(page).toMatch(/<fieldset disabled=""[^>]*>.*Question for the assistant/);
-  expect(page).toMatch(/<button disabled=""[^>]*>Send/);
+  expect(page).toMatch(/<textarea[^>]*rows="1"/);
+  expect(page).toMatch(/<button disabled=""[^>]*aria-label="Send message"[^>]*><svg/);
+  expect(page.indexOf("AI can make mistakes.")).toBeGreaterThan(page.indexOf("Send message"));
 });
 
 test("the assistant has its own panel and map controls stay available", () => {

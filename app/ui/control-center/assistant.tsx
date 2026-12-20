@@ -10,7 +10,7 @@ function Context({ label }: { label?: string }): JSX.Element | null {
   if (!label || removed) return null;
   return (
     <button
-      className="chip"
+      className="chip mb-2"
       aria-label={"Remove context " + label}
       onClick={() => setRemoved(true)}
     >
@@ -27,6 +27,7 @@ type AssistantProps = {
 export function Assistant({ focus, open, close }: AssistantProps): JSX.Element {
   const model = useModelSettings();
   const configured = model.state === "configured";
+  const name = model.settings.custom ? model.settings.connection.name : model.options?.server?.name;
   return (
     <>
       {open && (
@@ -54,11 +55,9 @@ export function Assistant({ focus, open, close }: AssistantProps): JSX.Element {
             ✕
           </button>
         </div>
-        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto pb-4">
+        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
           <div className="my-auto shrink-0">{!configured && <SetupNotice model={model} />}</div>
-          <fieldset disabled={!configured} className="min-w-0 shrink-0 disabled:opacity-45">
-            <Draft focus={focus} configured={configured} />
-          </fieldset>
+          <Draft focus={focus} modelName={configured ? name : undefined} />
         </div>
       </aside>
     </>
@@ -85,29 +84,33 @@ function SetupNotice({ model }: { model: ModelState }): JSX.Element {
   );
 }
 
-function Draft({ focus, configured }: { focus: Focus; configured: boolean }): JSX.Element {
+function Draft({ focus, modelName }: { focus: Focus; modelName?: string }): JSX.Element {
   const [draft, setDraft] = useState("");
   const { train, station, line } = focus;
-  const label = contextLabel(focus);
   return (
-    <div className="p-4 text-sm">
-      <div className="grid gap-2 rounded-xl border p-3 focus-within:ring-2 focus-within:ring-teal-700">
-        <Context key={train?.id ?? station?.code ?? line ?? "empty"} label={label} />
-        <textarea
-          id="question"
-          aria-label="Question for the assistant"
-          placeholder="Ask a question…"
-          rows={2}
-          className="max-h-36 w-full resize-none outline-none [field-sizing:content]"
-          value={draft}
-          onChange={(event) => setDraft(event.target.value)}
-        />
-        <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
-          {configured && "Sending is unavailable in preview."}
-          <button disabled className="ml-auto rounded-lg bg-muted px-3 py-2">
-            Send ↑
-          </button>
+    <div className="shrink-0 px-3 text-sm">
+      <fieldset disabled={!modelName} className="min-w-0 disabled:opacity-45">
+        <Context key={train?.id ?? station?.code ?? line ?? "empty"} label={contextLabel(focus)} />
+        <div className="composer flex items-end gap-2 rounded-2xl border bg-muted pl-3 pr-1.5 focus-within:ring-2 focus-within:ring-teal-700">
+          <textarea
+            id="question"
+            aria-label="Question for the assistant"
+            placeholder="Ask a question…"
+            rows={1}
+            className="my-auto max-h-36 min-w-0 flex-1 resize-none py-2 leading-5 outline-none [field-sizing:content]"
+            value={draft}
+            onChange={(event) => setDraft(event.target.value)}
+          />
+          <SendButton />
         </div>
+      </fieldset>
+      <div className="flex h-(--model-caption-height) items-center justify-between gap-2 px-1 pb-1 text-xs leading-4 text-muted-foreground">
+        <span className="shrink-0">AI can make mistakes.</span>
+        {modelName && (
+          <span title={modelName} className="truncate font-medium text-foreground">
+            {modelName}
+          </span>
+        )}
       </div>
     </div>
   );
@@ -115,4 +118,30 @@ function Draft({ focus, configured }: { focus: Focus; configured: boolean }): JS
 
 function contextLabel({ train, station, line }: Focus): string | undefined {
   return train ? "Train " + train.trainCode : station?.name || (line && "Line " + line);
+}
+
+function SendButton(): JSX.Element {
+  return (
+    <button
+      disabled
+      type="button"
+      aria-label="Send message"
+      title="Sending is unavailable in preview"
+      className="mb-[5px] grid size-7 shrink-0 place-items-center rounded-full bg-teal-800 text-white disabled:opacity-50"
+    >
+      <svg
+        aria-hidden="true"
+        width="17"
+        height="17"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2.4"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        <path d="M12 20V4m-7 7 7-7 7 7" />
+      </svg>
+    </button>
+  );
 }

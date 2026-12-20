@@ -31,6 +31,8 @@ async function checkAlignment(
   await expect(panel.top).toBe(top.top);
   const title = within(assistant).getByRole("heading", { name: "AI assistant" });
   await expect(title.parentElement?.getBoundingClientRect().bottom).toBe(top.bottom);
+  const input = within(assistant).getByRole("textbox", { name: "Question for the assistant" });
+  await expect(input.parentElement?.getBoundingClientRect().top).toBe(bottom.top);
   await expect(panel.bottom).toBe(bottom.bottom);
 }
 

@@ -314,6 +314,8 @@ Run `vp dev` with the [local timetables](railway-data.md#station-boards) for the
 | Drag or tap the handle on a narrow map             | The card expands or collapses above the map controls.                                                                                                                                                           |
 | Press Escape or Home outside a text field          | Escape dismisses the active view. Home also clears filters and restores the overview. In Train stops, Escape clears the query first and then closes Filters.                                                    |
 
+On desktop, the top of the single-line question box aligns with the map footer. Longer drafts grow upward. Selecting a train, station or line adds a removable context chip above the input. The AI warning and active model name stay below it. The send arrow remains disabled during preview.
+
 The Filters panel opens to the right of its icon. Expand **Train stops** to find a station by name or code. Only one section opens at a time. Pressing `/` opens Train stops and focuses the field. This keeps the current train filters intact. Use the Service, Line and Delay checkboxes to narrow the map. Any selected value within a field matches, and different fields must all match. Remove a footer chip to undo one choice.
 
 **Map visibility** toggles train markers, station markers, railway lines and station names independently. Hiding markers leaves the filtered totals intact. **Reset** clears all filters and restores these layers. **Home** also resets the camera.
