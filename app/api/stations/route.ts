@@ -10,7 +10,12 @@ export async function GET(request: Request): Promise<Response> {
   const table = await loadTimetable(date).catch(() => undefined);
   if (!table || table.date !== date) return new Response(null, { status: 404 });
   const code = query.get("code");
-  const data = code === null ? catalog(table) : callsAt(table, code);
+  const data =
+    code !== null
+      ? callsAt(table, code)
+      : query.get("view") === "map"
+        ? { stations: catalog(table), date, trips: table.trips }
+        : catalog(table);
   return data
     ? Response.json(data, { headers: { "Cache-Control": "private, max-age=60" } })
     : new Response(null, { status: 404 });

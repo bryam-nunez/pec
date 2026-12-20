@@ -1,5 +1,5 @@
 import { type JSX, useEffect, useState } from "react";
-import type { Station } from "@/app/interfaces/stations";
+import type { Station, StationMap } from "@/app/interfaces/stations";
 import { bands } from "../network";
 import type { TrainLayer } from "./train-interactions";
 import { drawStations } from "./overlays";
@@ -8,6 +8,7 @@ export type Controls = {
   visibility: Visibility;
   highlighted: string[];
   stations: Station[];
+  schedule?: StationMap;
   station?: Station;
   open: (station: Station) => void;
   ready: (layer: TrainLayer) => void;
@@ -103,7 +104,11 @@ export function Legend(): JSX.Element {
             {label}
           </div>
         ))}
-        <div className="mt-2 border-t pt-2">◯ Station · zoom in</div>
+        <p className="mt-2 border-t pt-2">
+          ➤ Recent movement or estimated direction along the journey
+        </p>
+        <p>◆ Direction unknown</p>
+        <p>◯ Station · zoom in</p>
         <p className="mt-1">Each arc shows the share of trains in that range.</p>
       </div>
     </details>

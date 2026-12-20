@@ -1,23 +1,38 @@
 import { type JSX, useState, useEffect } from "react";
-import { liveService, type Call, type Station } from "@/app/interfaces/stations";
+import { liveService, type Call, type StationMap, type Station } from "@/app/interfaces/stations";
 import type { Trains } from "./network";
 import { formatDelay } from "./railway-map/train-preview";
 
-export function useLocalData<T>(date: string, code?: string): T[] | null | undefined {
-  const url = "/api/stations?" + new URLSearchParams(code ? { date, code } : { date });
-  const [loaded, setLoaded] = useState<{ url: string; data: T[] | null }>();
+function isStationMap(value: unknown): value is StationMap {
+  return (
+    !!value &&
+    typeof value === "object" &&
+    "stations" in value &&
+    Array.isArray(value.stations) &&
+    "trips" in value &&
+    !!value.trips &&
+    "date" in value
+  );
+}
+export function useLocalData(date: string): StationMap | null | undefined;
+export function useLocalData(date: string, code: string): Call[] | null | undefined;
+export function useLocalData(date: string, code?: string): StationMap | Call[] | null | undefined {
+  const url = "/api/stations?" + new URLSearchParams(code ? { date, code } : { date, view: "map" });
+  const [loaded, setLoaded] = useState<{ url: string; data: StationMap | Call[] | null }>();
   useEffect(() => {
     const controller = new AbortController();
     async function load(): Promise<void> {
       const res = await fetch(url, { signal: controller.signal });
       const data: unknown = res.ok ? await res.json() : null;
-      if (!controller.signal.aborted) setLoaded({ url, data: Array.isArray(data) ? data : null });
+      if (controller.signal.aborted) return;
+      if (code) setLoaded({ url, data: Array.isArray(data) ? data : null });
+      else setLoaded({ url, data: isStationMap(data) ? data : null });
     }
     void load().catch(() => {
       if (!controller.signal.aborted) setLoaded({ url, data: null });
     });
     return (): void => controller.abort();
-  }, [url]);
+  }, [url, code]);
   return loaded?.url === url ? loaded.data : undefined;
 }
 
@@ -125,7 +140,7 @@ function BoardRows(board: Board): JSX.Element {
   const { date, clock, station } = board;
   const [mode, setMode] = useState<Direction>("departure");
   const [all, setAll] = useState(false);
-  const calls = useLocalData<Call>(date, station.code);
+  const calls = useLocalData(date, station.code);
   const rows = calls
     ?.filter((c) => c[mode] && (all || c[mode] >= clock))
     .sort((a, b) => a[mode].localeCompare(b[mode]));

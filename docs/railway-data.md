@@ -176,7 +176,7 @@ The check requires all 70 original study gap IDs and at least 117 estimates. Eig
 
 Rebuild existing indexes with the importer above to include times. Older indexes still provide routes and station names. A missing board shows an unavailable message. The importer keeps stop order, suppresses prohibited pickups and drop-offs, and preserves GTFS hours after midnight.
 
-- `GET /api/stations?date=2026-12-19` lists rail stations and available coordinates.
+- `GET /api/stations?date=2026-12-19` lists rail stations and available coordinates. The map adds `&view=map` to include the day’s ordered station codes per trip in that same request. This lets the browser estimate onward directions without fetching individual journeys, track shapes or departure times.
 - Append `&code=17000` for the station’s calls on that service day. The server reads the same daily index as the journey resolver. It makes no provider request.
 
 The board starts at the fleet snapshot time in Madrid, or the current Madrid time while waiting. The whole-day view includes earlier calls. Times are scheduled. An overnight call shows its day offset on the originating service day. The board does not merge adjacent days or predict arrival times.

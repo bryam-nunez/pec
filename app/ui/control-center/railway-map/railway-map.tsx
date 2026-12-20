@@ -8,6 +8,7 @@ import type { FleetSnapshot } from "@/app/interfaces/fleet";
 import type { RailPath } from "@/app/interfaces/rail-path";
 import { TrainChoices } from "./cluster-choices";
 import type { ClusterChoices, TrainSelection } from "../train-selection";
+import { createHeadingTracker } from "./train-heading";
 import type { TrainLayer } from "./train-interactions";
 
 type MapProps = {
@@ -113,7 +114,12 @@ export function RailwayMap(props: MapProps): JSX.Element {
   useStations(layer, props.controls);
   const { fleet, selection, path } = props;
   // The map and the first fleet message can arrive in either order.
-  useEffect(() => layer?.update(fleet, selection), [layer, fleet, selection]);
+  const [track] = useState(createHeadingTracker);
+  const { stations, schedule } = props.controls;
+  useEffect(
+    () => layer?.update(fleet, selection, track(fleet?.trains ?? [], stations, schedule)),
+    [layer, fleet, selection, track, stations, schedule],
+  );
   useEffect(() => layer?.highlight(path), [layer, path]);
 
   return (

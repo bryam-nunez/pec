@@ -12,7 +12,7 @@ import {
   ScaleControl,
 } from "maplibre-gl";
 import { Protocol } from "pmtiles";
-import { trainLayers } from "./train-layers";
+import { trainLayers, addTrainIcons } from "./train-layers";
 import { trainPoints } from "./train-points";
 
 // Register once when the browser loads this module, across React remounts.
@@ -198,6 +198,7 @@ export function createMap(container: HTMLElement): Map {
 }
 
 function addControls(map: Map): void {
+  void map.once("load", () => addTrainIcons(map));
   delayRings(map);
   // MapLibre prepends bottom controls, placing the credits before the scale.
   map.addControl(new ScaleControl({ maxWidth: 72 }), "bottom-right");

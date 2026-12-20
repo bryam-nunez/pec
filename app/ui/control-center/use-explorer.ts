@@ -1,6 +1,6 @@
 import { useState, useCallback, useEffect } from "react";
 import type { FleetSnapshot, TrainPosition } from "@/app/interfaces/fleet";
-import type { Station } from "@/app/interfaces/stations";
+import type { Station, StationMap } from "@/app/interfaces/stations";
 import type { TrainLayer } from "./railway-map/train-interactions";
 import { useLocalData } from "./station-panel";
 import { useFilters } from "./use-filters";
@@ -16,6 +16,7 @@ type Explorer = ReturnType<typeof useFilters> & {
   active?: TrainPosition;
   station?: Station;
   stations: Station[];
+  schedule?: StationMap;
   date: string;
   clock: string;
   open: (s: Station) => void;
@@ -98,7 +99,7 @@ export function useExplorer(fleet: FleetSnapshot | null): Explorer {
   const [assistant, show] = useState(false);
   const [version, bump] = useState(0);
   const [date, clock] = madrid.format(fleet ? Date.parse(fleet.updatedAt) : Date.now()).split(" ");
-  const stations = useLocalData<Station>(date) ?? empty;
+  const schedule = useLocalData(date) ?? undefined;
   const panel = useFilters(fleet, date, layer);
   const selection = useSelection(panel.visible, panel.setMenu);
   function reset(): void {
@@ -122,7 +123,8 @@ export function useExplorer(fleet: FleetSnapshot | null): Explorer {
   });
   return {
     ...selection,
-    stations,
+    schedule,
+    stations: schedule?.stations ?? empty,
     date,
     clock,
     ...panel,

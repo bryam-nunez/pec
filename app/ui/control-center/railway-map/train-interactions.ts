@@ -144,7 +144,11 @@ export type TrainLayer = {
   select: (id: TrainSelection, position?: TrainPosition) => void;
   dismiss: () => void;
   highlight: (path?: RailPath | null) => void;
-  update: (fleet: FleetSnapshot | null, selection: TrainSelection) => void;
+  update: (
+    fleet: FleetSnapshot | null,
+    selection: TrainSelection,
+    headings: ReadonlyMap<string, number>,
+  ) => void;
 };
 
 function bindDismissal(source: GeoJSONSource, dismiss: () => void, cancel: () => void): void {
@@ -231,13 +235,13 @@ export function createTrainLayer(
     if (pointer) void preview.show(pointer, reports);
   });
 
-  function update(fleet: FleetSnapshot | null, selection: TrainSelection): void {
+  const update: TrainLayer["update"] = (fleet, selection, headings): void => {
     picker.invalidate();
     preview.invalidate();
     refreshing = true;
     reports = new Map(fleet?.trains.map((train) => [train.id, train]));
-    source.setData(trainPoints(fleet, selection));
-  }
+    source.setData(trainPoints(fleet, selection, headings));
+  };
 
   const reset = homeAction(source, dismiss, picker.cancel, onSelect);
   return { ...mapActions(source, cardArea), select, update, dismiss, reset };

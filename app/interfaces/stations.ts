@@ -1,8 +1,10 @@
 import type { TrainPosition } from "./fleet";
+import type { StopOrders } from "./stop-order";
 import type { Coordinate } from "./rail-path";
 import { serviceDay } from "./journey";
 
 export type Station = { code: string; name: string; point?: Coordinate };
+export type StationMap = StopOrders & { stations: Station[] };
 export type Call = {
   key: string;
   origin: string;
