@@ -1,7 +1,7 @@
 import { expect, test } from "vite-plus/test";
 import { exampleFleet } from "./example-fleet";
 import { executeMapCommands, mapControls, type MapTarget } from "./map-commands";
-import { runningLate } from "./network";
+import { filtered, runningLate } from "./network";
 
 const trains = exampleFleet(2).trains.map((train, index) => ({
   ...train,
@@ -90,4 +90,23 @@ test("reset before selection restores the full fleet for that batch", () => {
     ok: true,
   });
   expect(actions).toEqual(["reset", "train ld-13087"]);
+});
+
+test("chat replaces the prior view and excludes unknown delays from on-time trains", () => {
+  const { target } = tab();
+  const fleet = [
+    ...trains,
+    { ...trains[0], id: "early", delayMinutes: -2 },
+    { ...trains[0], id: "unknown", delayMinutes: null },
+  ];
+  const seen: string[][] = [];
+  const ui = mapControls({
+    ...target,
+    trains: fleet,
+    apply: (filters) => seen.push(filtered(fleet, filters).map((t) => t.id)),
+  });
+  ui.showView("late");
+  ui.showView("on_time");
+  ui.showView("all");
+  expect(seen).toEqual([["ld-18030"], ["ld-13087", "early"], fleet.map((t) => t.id)]);
 });

@@ -7,7 +7,7 @@ import { references } from "../pure/guide";
 export const passengerTools = [
   Tool.make("set_map_view", {
     description:
-      "Only when explicitly asked to change the map. Replace the current filters with late trains or clear filters to show all. Applies on successful reply.",
+      "Only when explicitly asked to change the map. Replace filters with late (positive delay), on_time (on time or early, excluding unknown), or all (clear filters only when requested). Applies on successful reply.",
     parameters: Schema.Struct({ view: mapView }),
     success: mapView,
   }),

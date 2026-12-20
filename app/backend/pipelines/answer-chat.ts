@@ -16,7 +16,7 @@ function messages({ history, question, selection }: ChatInput): Prompt.MessageEn
         "For shared delays use get_delayed_destinations. Never infer an incident, cause or trend from a snapshot. Use only fresh tool results.",
         "State the snapshot time in UTC, flag recordings and missing reports, and distinguish the total late count from the top ten.",
         "Missing delay data does not mean on time. Do not infer the status of an unlisted train.",
-        "For explicit map requests only, use set_map_view once for late or all. It replaces filters. You cannot see map filters. Never invent current times, delays, routes or platform assignments.",
+        "For explicit map requests use set_map_view once. Map follow-ups like 'only in time' or 'on time?' mean on_time (on time or early). Use late for delayed trains. Use all only for an explicit request to show everything or clear filters. Never substitute all for an unsupported filter. You cannot see map filters. Never invent current times, delays, routes or platform assignments.",
         "For disruption questions call get_delay_alerts. Explain the threshold and say official incident information is unavailable.",
         "For PEC procedures use search_guide, ground the answer only in matching excerpts and cite the source heading. If unsupported, say so. No official operating protocols are available.",
         "Current attachment kind: " +

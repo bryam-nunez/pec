@@ -52,9 +52,7 @@ export function ControlCenter(props: ControlCenterProps): React.JSX.Element {
         )}
       </RailwayMap>
       <Assistant
-        map={(view) =>
-          ui.apply(view === "late" ? [{ field: "Status", value: "Running late" }] : [])
-        }
+        map={ui.showView}
         focus={{ train: active, station, line: selectedLine(ui) }}
         open={ui.assistant}
         close={close}

@@ -2,7 +2,16 @@ import { Option, Schema } from "effect";
 import type { TrainPosition } from "@/app/interfaces/fleet";
 import { MapCommands, type MapCommand } from "@/app/interfaces/map-command";
 import type { Station } from "@/app/interfaces/stations";
-import { filtered, reportedStations, type Filter, type Result, type Trains } from "./network";
+import type { MapView } from "@/app/interfaces/chat-map";
+import {
+  bands,
+  runningLate,
+  filtered,
+  reportedStations,
+  type Filter,
+  type Result,
+  type Trains,
+} from "./network";
 
 export type MapTarget = {
   trains: Trains;
@@ -83,7 +92,14 @@ function searchCommands(item: Result, visible: Trains): MapCommand[] {
   return [{ type: "setFilters", filters: [] }, select];
 }
 
+const views: Record<MapView, readonly Filter[]> = {
+  late: [runningLate],
+  on_time: [{ field: "Delay", value: bands[0][0] }],
+  all: [],
+};
+
 export type MapControls = {
+  showView: (view: MapView) => void;
   dispatch: Dispatch;
   choose: (item: Result) => void;
   apply: MapTarget["apply"];
@@ -94,6 +110,9 @@ export function mapControls(target: MapTarget): MapControls {
   const dispatch: Dispatch = (commands) => executeMapCommands(target, commands);
   return {
     dispatch,
+    showView: (view): void => {
+      dispatch([{ type: "setFilters", filters: views[view] }]);
+    },
     apply: (filters): void => {
       dispatch([{ type: "setFilters", filters }]);
     },

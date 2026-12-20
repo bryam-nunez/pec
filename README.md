@@ -30,7 +30,7 @@ For UI-only configuration, set `PEC_AI_ALLOWED_URLS` to a comma-separated list o
 
 ## Chat with the configured model
 
-Click or tap anywhere in the conversation to start typing. Drag across a message to select text. Press Enter or click the arrow to send. Shift+Enter adds a line. A visible chip includes its label in the question. For a train, station or line, the tab also sends its identifier to PEC for this request. Remove the chip to omit both. Earlier messages may still mention it. Ask **“Show only late trains on the map”** or **“Show all trains”** to replace the filters in this tab after a completed answer.
+Click or tap anywhere in the conversation to start typing. Drag across a message to select text. Press Enter or click the arrow to send. Shift+Enter adds a line. A visible chip includes its label in the question. For a train, station or line, the tab also sends its identifier to PEC for this request. Remove the chip to omit both. Earlier messages may still mention it. Ask **“Show only late trains on the map”**, **“Only on time”** (includes early trains and excludes missing delays), or **“Show all trains”** to replace the filters in this tab after a completed answer.
 
 Try **“Which trains are running late?”** with a model that supports streaming tool calls. PEC can send the provider a network-wide [delay summary](docs/railway-data.md#why-does-the-assistant-use-local-tools-instead-of-mcp) from its latest snapshot, independent of your map filters. It includes the report time, counts and up to ten most delayed trains with service, train number, endpoints and delay. A missing train in this list could still be late. Recorded data describes the replay.
 
