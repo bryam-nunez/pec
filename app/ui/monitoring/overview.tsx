@@ -8,23 +8,7 @@ import {
 } from "../../interfaces/monitoring";
 import { Health } from "./health";
 
-const madrid = new Intl.DateTimeFormat("en-GB", {
-  timeZone: "Europe/Madrid",
-  hour: "2-digit",
-  minute: "2-digit",
-  second: "2-digit",
-});
-function time(value: number | string): string {
-  return madrid.format(new Date(value));
-}
-function duration(ms: number | null): string {
-  if (ms === null) return "—";
-  if (ms > 120000) return ">120 s";
-  return ms < 1000 ? ms + " ms" : ms / 1000 + " s";
-}
-function number(n: number | null | undefined): string {
-  return n?.toLocaleString("en-GB") ?? "—";
-}
+import { useFormats } from "./formats";
 function useOverview(hours: number): { data?: Dashboard; failed: boolean } {
   const [data, setData] = useState<Dashboard>();
   const [failed, setFailed] = useState(false);
@@ -64,6 +48,7 @@ type ChartProps = {
   field: "requests" | "errors" | "calls" | "latency";
 };
 function Chart({ title, value, points, field }: ChartProps): JSX.Element {
+  const { t, time, duration, number } = useFormats();
   const peak = Math.max(1, ...points.map((p) => p[field] ?? 0));
   const color = field === "errors" ? "bg-amber-500" : "bg-foreground";
   return (
@@ -92,13 +77,14 @@ function Chart({ title, value, points, field }: ChartProps): JSX.Element {
       </div>
       <div className="mt-2 flex justify-between text-xs text-muted-foreground">
         <span>{time(points[0].at)}</span>
-        <span>Now</span>
+        <span>{t("Now", "Ahora")}</span>
       </div>
     </section>
   );
 }
 type Detail = [string, string | number];
 function Panel({ title, items }: { title: string; items: Detail[] }): JSX.Element {
+  const { number } = useFormats();
   return (
     <section className="rounded-2xl border bg-card p-5">
       <h2 className="mb-3 text-lg font-semibold">{title}</h2>
@@ -106,7 +92,9 @@ function Panel({ title, items }: { title: string; items: Detail[] }): JSX.Elemen
         {items.map(([label, value]) => (
           <div key={label} className="flex items-center justify-between gap-3 py-2 text-sm">
             <dt className="text-muted-foreground">{label}</dt>
-            <dd className="text-right font-medium">{value}</dd>
+            <dd className="text-right font-medium">
+              {typeof value === "number" ? number(value) : value}
+            </dd>
           </div>
         ))}
       </dl>
@@ -114,57 +102,80 @@ function Panel({ title, items }: { title: string; items: Detail[] }): JSX.Elemen
   );
 }
 function Details({ data: d }: { data: Dashboard }): JSX.Element {
-  const { traffic: t, ai } = d;
+  const { traffic, ai } = d;
+  const { t, time, duration, number, percent } = useFormats();
   return (
     <div className="grid gap-4 @min-[820px]:grid-cols-3">
       <Panel
-        title="System"
+        title={t("System", "Sistema")}
         items={[
-          ["Median response", duration(t.p50)],
-          ["P95 response", duration(t.p95)],
-          ["Error rate", t.requests ? ((t.errors / t.requests) * 100).toFixed(1) + "%" : "—"],
-          ["Resident memory", mib(d.host.rss)],
-          ["Heap used", mib(d.host.heapUsed)],
-          ["Heap allocated", mib(d.host.heapTotal)],
-          ["Monitoring since", time(d.started)],
+          [t("Median response", "Mediana de respuesta"), duration(traffic.p50)],
+          [t("P95 response", "P95 de respuesta"), duration(traffic.p95)],
+          [
+            t("Error rate", "Tasa de errores"),
+            traffic.requests ? percent(traffic.errors / traffic.requests) : "—",
+          ],
+          [t("Resident memory", "Memoria residente"), mib(d.host.rss)],
+          [t("Heap used", "Memoria dinámica usada"), mib(d.host.heapUsed)],
+          [t("Heap allocated", "Memoria dinámica asignada"), mib(d.host.heapTotal)],
+          [t("Monitoring since", "Inicio de la monitorización"), time(d.started)],
         ]}
       />
       <Panel
-        title="AI assistant"
+        title={t("AI assistant", "Asistente de IA")}
         items={[
-          ["Active answers", ai.active],
-          ["Completed", ai.completed],
-          ["Failed", ai.failed],
-          ["Cancelled", ai.cancelled],
-          ["Median first text", duration(ai.firstText)],
-          ["Median completion", duration(ai.duration)],
-          ["Reported tokens", ai.usage ? number(ai.tokens) : "—"],
-          ["Usage reports", ai.usage],
+          [t("Active answers", "Respuestas en curso"), ai.active],
+          [t("Completed", "Completadas"), ai.completed],
+          [t("Failed", "Fallidas"), ai.failed],
+          [t("Cancelled", "Canceladas"), ai.cancelled],
+          [t("Median first text", "Mediana hasta el primer texto"), duration(ai.firstText)],
+          [t("Median completion", "Mediana hasta finalizar"), duration(ai.duration)],
+          [t("Reported tokens", "Tokens declarados"), ai.usage ? number(ai.tokens) : "—"],
+          [t("Usage reports", "Informes de uso"), ai.usage],
         ]}
       />
-      <Panel
-        title="Connections"
-        items={[
-          ["Fleet streams opened", d.streams],
-          ["Connected now", d.connections],
-          ["Upstream interruptions", d.disconnects],
-          ["Snapshots received", d.snapshots],
-          ["Feed update", d.railway ? time(d.railway.at) : "Waiting"],
-          ["Alert source", d.notices?.status ?? "Waiting"],
-          ["Alert retry interval", d.notices?.retrySeconds ? d.notices.retrySeconds + " s" : "—"],
-        ]}
-      />
+      <Connections data={d} />
     </div>
   );
 }
+function Connections({ data: d }: { data: Dashboard }): JSX.Element {
+  const { t, time, status } = useFormats();
+  return (
+    <Panel
+      title={t("Connections", "Conexiones")}
+      items={[
+        [t("Fleet streams opened", "Flujos de flota abiertos"), d.streams],
+        [t("Connected now", "Conexiones activas"), d.connections],
+        [t("Upstream interruptions", "Cortes del proveedor"), d.disconnects],
+        [t("Snapshots received", "Instantáneas recibidas"), d.snapshots],
+        [
+          t("Feed update", "Actualización de la flota"),
+          d.railway ? time(d.railway.at) : t("Waiting", "En espera"),
+        ],
+        [t("Alert source", "Fuente de alertas"), status(d.notices?.status)],
+        [
+          t("Alert retry interval", "Reintento de alertas"),
+          d.notices?.retrySeconds ? d.notices.retrySeconds + " s" : "—",
+        ],
+      ]}
+    />
+  );
+}
 function Routes({ data }: { data: Dashboard }): JSX.Element {
+  const { t, number, duration } = useFormats();
   return (
     <section className="overflow-auto rounded-2xl border bg-card p-5">
-      <h2 className="text-lg font-semibold">API traffic</h2>
+      <h2 className="text-lg font-semibold">{t("API traffic", "Tráfico de la API")}</h2>
       <table className="mt-3 w-full whitespace-nowrap text-right text-sm">
         <thead className="text-muted-foreground">
           <tr>
-            {["Route", "Requests", "Errors", "Median", "P95"].map((label) => (
+            {[
+              t("Route", "Ruta"),
+              t("Requests", "Solicitudes"),
+              t("Errors", "Errores"),
+              t("Median", "Mediana"),
+              "P95",
+            ].map((label) => (
               <th key={label} className="py-2 pl-4 font-medium first:pl-0 first:text-left">
                 {label}
               </th>
@@ -176,7 +187,7 @@ function Routes({ data }: { data: Dashboard }): JSX.Element {
             <tr key={row.name} className="border-t">
               <th className="py-2 text-left font-mono font-normal">/api/{row.name}</th>
               <td>{number(row.requests)}</td>
-              <td>{row.errors}</td>
+              <td>{number(row.errors)}</td>
               <td>{duration(row.p50)}</td>
               <td>{duration(row.p95)}</td>
             </tr>
@@ -187,43 +198,54 @@ function Routes({ data }: { data: Dashboard }): JSX.Element {
   );
 }
 function Summary({ data: d }: { data: Dashboard }): JSX.Element {
+  const { t, number, duration } = useFormats();
   return (
     <>
       <div className="grid gap-4 @min-[420px]:grid-cols-2 @min-[830px]:grid-cols-4">
         <Chart
-          title="API requests"
+          title={t("API requests", "Solicitudes a la API")}
           value={number(d.traffic.requests)}
           points={d.points}
           field="requests"
         />
         <Chart
-          title="HTTP errors"
+          title={t("HTTP errors", "Errores HTTP")}
           value={number(d.traffic.errors)}
           points={d.points}
           field="errors"
         />
-        <Chart title="Model calls" value={number(d.ai.calls)} points={d.points} field="calls" />
         <Chart
-          title="P95 response"
+          title={t("Model calls", "Llamadas al modelo")}
+          value={number(d.ai.calls)}
+          points={d.points}
+          field="calls"
+        />
+        <Chart
+          title={t("P95 response", "P95 de respuesta")}
           value={duration(d.traffic.p95)}
           points={d.points}
           field="latency"
         />
       </div>
       <p className="text-xs text-muted-foreground">
-        Each bar covers {d.hours} min. Response time gaps indicate no requests.
+        {t(
+          `Each bar covers ${d.hours} min. Response time gaps indicate no requests.`,
+          `Cada barra representa ${d.hours} min. Los huecos en la gráfica de tiempos indican que no hubo solicitudes.`,
+        )}
       </p>
       <Details data={d} />
       <Routes data={d} />
       <p className="text-xs leading-relaxed text-muted-foreground">
-        Response times measure time to response headers. Percentiles use approximate upper bounds.
-        Token totals include only reported usage. This server keeps up to 24 hours in memory and
-        clears metrics on restart.
+        {t(
+          "Response times measure time to response headers. Percentiles use approximate upper bounds. Token totals include only reported usage. This server keeps up to 24 hours in memory and clears metrics on restart.",
+          "Los tiempos miden la espera hasta recibir las cabeceras de respuesta. Los percentiles usan límites superiores aproximados. Solo se cuentan los tokens declarados. El servidor conserva hasta 24 horas de métricas en memoria y las borra al reiniciarse.",
+        )}
       </p>
     </>
   );
 }
 export function OverviewPanel(): JSX.Element {
+  const { t, time } = useFormats();
   const [hours, setHours] = useState(1);
   const { data, failed } = useOverview(hours);
   return (
@@ -231,11 +253,13 @@ export function OverviewPanel(): JSX.Element {
       <header className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">
-            PEC <span className="text-muted-foreground">/</span> Monitoring
+            PEC <span className="text-muted-foreground">/</span> {t("Monitoring", "Monitorización")}
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            {data ? "Updated " + time(data.now) + " · Madrid" : "Waiting for data"} · Refresh every
-            30 s
+            {data
+              ? t("Updated ", "Actualizado a las ") + time(data.now) + " · Madrid"
+              : t("Waiting for data", "Esperando datos")}{" "}
+            · {t("Refresh every 30 s", "Actualización cada 30 s")}
           </p>
         </div>
         <div className="flex rounded-full border bg-card p-1">
@@ -253,7 +277,12 @@ export function OverviewPanel(): JSX.Element {
         </div>
       </header>
       {failed && (
-        <p role="alert">Refresh failed. Displayed readings may be stale. Retrying automatically.</p>
+        <p role="alert">
+          {t(
+            "Refresh failed. Displayed readings may be stale. Retrying automatically.",
+            "No se pudo actualizar. Los datos pueden estar desactualizados. Se volverá a intentar automáticamente.",
+          )}
+        </p>
       )}
       {data && (
         <>

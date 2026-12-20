@@ -15,7 +15,12 @@ export function attachment({ notice, train, station, line }: Focus): ChatInput["
   return line ? { kind: "line", key: line } : undefined;
 }
 
-export function contextLabel({ notice, train, station, line }: Focus): string | undefined {
-  if (notice) return "Renfe alert " + notice;
-  return train ? "Train " + train.trainCode : station?.name || (line && "Line " + line);
+export function contextLabel(
+  { notice, train, station, line }: Focus,
+  t: (en: string, es: string) => string,
+): string | undefined {
+  if (notice) return t("Renfe alert ", "Aviso de Renfe ") + notice;
+  return train
+    ? t("Train ", "Tren ") + train.trainCode
+    : station?.name || (line && t("Line ", "Línea ") + line);
 }

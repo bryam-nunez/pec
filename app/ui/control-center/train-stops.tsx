@@ -1,3 +1,4 @@
+import { useLanguage } from "../language";
 import { type JSX, useEffect, useState } from "react";
 import type { Station } from "@/app/interfaces/stations";
 import type { MapControls } from "./map-commands";
@@ -6,6 +7,7 @@ import { matchingStops, type Trains } from "./network";
 type Props = Pick<MapControls, "choose"> & { stations: Station[]; trains: Trains };
 
 export function TrainStops({ stations, trains, choose }: Props): JSX.Element {
+  const { t } = useLanguage();
   const [query, setQuery] = useState("");
   const [index, setIndex] = useState(0);
   const term = query.trim();
@@ -40,7 +42,7 @@ export function TrainStops({ stations, trains, choose }: Props): JSX.Element {
         role="combobox"
         type="search"
         autoComplete="off"
-        placeholder="Station name or code…"
+        placeholder={t("Station name or code…", "Nombre o código de estación…")}
         className="w-full rounded-lg border bg-muted p-2 text-base focus:outline-ring md:text-sm"
         aria-expanded={Boolean(term)}
         aria-controls={term ? "stop-options" : undefined}
@@ -56,6 +58,7 @@ export function TrainStops({ stations, trains, choose }: Props): JSX.Element {
 
 type MatchesProps = { items: Station[]; active: number; select: (station: Station) => void };
 function Matches({ items, active, select }: MatchesProps): JSX.Element {
+  const { t } = useLanguage();
   useEffect(() => {
     document.getElementById("stop-" + active)?.scrollIntoView({ block: "nearest" });
   }, [active]);
@@ -64,7 +67,7 @@ function Matches({ items, active, select }: MatchesProps): JSX.Element {
       <div
         id="stop-options"
         role="listbox"
-        aria-label="Matching stops"
+        aria-label={t("Matching stops", "Paradas coincidentes")}
         className="mt-1 max-h-44 overflow-y-auto"
       >
         {items.map((station, i) => (
@@ -85,7 +88,7 @@ function Matches({ items, active, select }: MatchesProps): JSX.Element {
       </div>
       {!items.length && (
         <p role="status" className="py-2 text-muted-foreground">
-          No matching stops
+          {t("No matching stops", "No se encontraron paradas")}
         </p>
       )}
     </>

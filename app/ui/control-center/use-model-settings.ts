@@ -9,12 +9,25 @@ import {
   type ModelOptions,
 } from "@/app/interfaces/model";
 
-const messages: Record<CheckResult, string> = {
-  connected: "Connected",
-  unauthorized: "Token rejected. Check provider access.",
-  limited: "Provider rate limit reached. Try later.",
-  invalid: "Check the approved URL, model ID, display name and token.",
-  unavailable: "No usable reply. Check the URL, model and provider.",
+export const messages: Record<CheckResult | "testing", [string, string]> = {
+  testing: ["Testing…", "Probando…"],
+  connected: ["Connected", "Conexión establecida"],
+  unauthorized: [
+    "Token rejected. Check provider access.",
+    "Token rechazado. Comprueba el acceso al proveedor.",
+  ],
+  limited: [
+    "Provider rate limit reached. Try later.",
+    "Se alcanzó el límite de solicitudes. Inténtalo más tarde.",
+  ],
+  invalid: [
+    "Check the approved URL, model ID, display name and token.",
+    "Comprueba la URL autorizada, el ID del modelo, el nombre visible y el token.",
+  ],
+  unavailable: [
+    "No usable reply. Check the URL, model and provider.",
+    "Respuesta no válida. Comprueba la URL, el modelo y el proveedor.",
+  ],
 };
 
 async function load(): Promise<ModelOptions> {
@@ -25,14 +38,14 @@ async function load(): Promise<ModelOptions> {
   return data;
 }
 
-async function verify(input: Connection | "server"): Promise<string> {
+async function verify(input: Connection | "server"): Promise<CheckResult> {
   const response = await fetch("/api/model", {
     method: "POST",
     headers: { "Content-Type": "application/json", "X-PEC-Action": "test-model" },
     body: JSON.stringify(input),
   });
   const result: unknown = await response.json();
-  return Schema.is(checkResponse)(result) ? messages[result.status] : messages.unavailable;
+  return Schema.is(checkResponse)(result) ? result.status : "unavailable";
 }
 
 export type ModelState = {
@@ -84,7 +97,7 @@ export type SettingsState = {
   revision: number;
   custom: boolean;
   switchSource: (tab: boolean) => void;
-  status: string;
+  status: keyof typeof messages | "";
   connection: Connection;
   update: (patch: Partial<Connection>) => void;
   test: () => void;
@@ -94,7 +107,7 @@ function useSettings(options: ModelOptions): SettingsState {
   const [revision, setRevision] = useState(0);
   const [tabSelected, setCustom] = useState(false);
   const custom = tabSelected || !server;
-  const [status, setStatus] = useState("");
+  const [status, setStatus] = useState<SettingsState["status"]>("");
   const [edited, setConnection] = useState<Connection>();
   const connection: Connection = edited ?? {
     provider: server?.provider ?? "openai",
@@ -112,10 +125,10 @@ function useSettings(options: ModelOptions): SettingsState {
   }
   function test(): void {
     if (!complete) return;
-    setStatus("Testing…");
+    setStatus("testing");
     void verify(custom ? connection : "server")
       .then(setStatus)
-      .catch(() => setStatus(messages.unavailable));
+      .catch(() => setStatus("unavailable"));
   }
   function switchSource(tab: boolean): void {
     setRevision((n) => n + 1);

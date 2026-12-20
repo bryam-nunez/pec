@@ -1,3 +1,4 @@
+import { useLanguage } from "../language";
 import type { JSX } from "react";
 export { FilterPanel } from "./filter-panel";
 const icon = {
@@ -26,12 +27,13 @@ export function FilterButton({
   menu: boolean;
   toggleMenu: () => void;
 }): JSX.Element {
+  const { t } = useLanguage();
   return (
     <button
       id="filters"
-      aria-label="Filters"
+      aria-label={t("Filters", "Filtros")}
       aria-keyshortcuts="F"
-      title="Filters (F)"
+      title={t("Filters (F)", "Filtros (F)")}
       aria-controls={menu ? "filter-panel" : undefined}
       className="absolute top-2 left-2 z-2 grid size-11 place-items-center rounded-xl border bg-background shadow-md aria-[expanded=false]:hover:bg-muted aria-expanded:bg-primary aria-expanded:text-primary-foreground @min-[660px]:top-3 @min-[660px]:left-4"
       aria-expanded={menu}

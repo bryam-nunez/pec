@@ -1,5 +1,5 @@
 import { Details, hasDetails } from "./map-details";
-import { Header, useTheme } from "./network-header";
+import { Header, useTheme, LanguageProvider, useLanguage } from "./network-header";
 import type { FleetSnapshot } from "@/app/interfaces/fleet";
 import { RailwayMap } from "./railway-map/railway-map";
 import { useRailPath } from "./use-journey";
@@ -13,6 +13,13 @@ import "./workspace.css";
 type ControlCenterProps = { fleet: FleetSnapshot | null; warning?: string; source?: string };
 
 export function ControlCenter(props: ControlCenterProps): React.JSX.Element {
+  return (
+    <LanguageProvider>
+      <Workspace {...props} />
+    </LanguageProvider>
+  );
+}
+function Workspace(props: ControlCenterProps): React.JSX.Element {
   const { fleet, warning, source = "Preview" } = props;
   const live = warning ? null : fleet;
   const ui = useExplorer(live, source === "Live feed");
@@ -97,9 +104,14 @@ function networkCounts(
 }
 
 function MonitoringView({ active }: { active: boolean }): React.JSX.Element | null {
+  const { t } = useLanguage();
   if (!active) return null;
   return (
-    <main id="monitoring-view" aria-label="Application monitoring" tabIndex={0}>
+    <main
+      id="monitoring-view"
+      aria-label={t("Application monitoring", "Monitorización de la aplicación")}
+      tabIndex={0}
+    >
       <OverviewPanel />
     </main>
   );

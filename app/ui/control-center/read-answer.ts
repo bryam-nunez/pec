@@ -25,7 +25,7 @@ function parseEvent(line: string): ChatEvent {
   return event;
 }
 
-export type Actions = { map?: ApplyView; usage?: (count: number) => void };
+export type Actions = { language?: "en" | "es"; map?: ApplyView; usage?: (count: number) => void };
 
 export async function readAnswer(
   body: ReadableStream<Uint8Array>,
@@ -65,8 +65,9 @@ function complete(
   actions: Actions,
 ): string {
   if (!Schema.is(chatAnswer)({ answer })) throw new Error("Empty reply");
+  const heading = actions.language === "es" ? "Referencias" : "References";
   const cited = sources.size
-    ? answer + "\n\n**References**\n" + Array.from(sources, (name) => "- " + name).join("\n")
+    ? answer + "\n\n**" + heading + "**\n" + Array.from(sources, (name) => "- " + name).join("\n")
     : answer;
   const result = map && actions.map?.(map);
   if (result) return result.slice(0, answerLimit);

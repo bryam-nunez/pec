@@ -1,3 +1,4 @@
+import { mapLabel } from "./map-language";
 import { centralStations } from "@/app/interfaces/railway-directory";
 import type { MapView, LocalAction } from "@/app/interfaces/chat-map";
 import type { Station } from "@/app/interfaces/stations";
@@ -27,9 +28,14 @@ function center(place: string, target: MapTarget): Station | string {
     const points = matches.flatMap((s) => (s.point ? [s.point] : []));
     const mean = (axis: 0 | 1): number =>
       points.reduce((sum, p) => sum + p[axis], 0) / points.length;
-    return { code: key, name: place + " station center", point: [mean(0), mean(1)] };
+    return {
+      code: key,
+      name:
+        target.language === "es" ? "Centro de estaciones de " + place : place + " station center",
+      point: [mean(0), mean(1)],
+    };
   }
-  return stationChoice(place, target.stations, target.trains);
+  return stationChoice(place, target.stations, target.trains, target.language);
 }
 
 type LocationQuery = Extract<MapView, { place: string }>;
@@ -48,8 +54,15 @@ function display(heading: string, rows: Row[], local?: LocalAction): string {
   return heading + "\n\n" + items.map((item) => "- " + item.text + " · " + item.detail).join("\n");
 }
 
-function choices(query: LocationQuery, stations: Station[], local?: LocalAction): string {
-  const heading = "Which Madrid station should I measure from?";
+function choices(
+  query: LocationQuery,
+  stations: Station[],
+  es: boolean,
+  local?: LocalAction,
+): string {
+  const heading = es
+    ? "¿Desde qué estación de Madrid quieres medir la distancia?"
+    : "Which Madrid station should I measure from?";
   const items = stations.map(({ name, code }) => ({ text: name, view: { ...query, place: code } }));
   local?.list?.({ heading, items });
   return heading + "\n\n" + items.map((item) => "- " + item.text).join("\n");
@@ -57,13 +70,22 @@ function choices(query: LocationQuery, stations: Station[], local?: LocalAction)
 
 function ranking(
   rows: Row[],
-  station: string,
+  { station, es }: { station: string; es: boolean },
   query: Extract<LocationQuery, { order: string }>,
   local?: LocalAction,
 ): string {
-  if (!rows.length) return "There are no reported trains to compare.";
+  if (!rows.length)
+    return es ? "No hay trenes para comparar." : "There are no reported trains to compare.";
   const ranked = query.order === "furthest" ? rows.reverse() : rows;
   const results = ranked.slice(0, query.count);
+  if (es) {
+    const label = query.order === "furthest" ? "Mayor distancia" : "Menor distancia";
+    return display(
+      label + " en línea recta desde " + station + " · " + rows.length + " trenes registrados.",
+      results,
+      local,
+    );
+  }
   const kind = query.order === "furthest" ? "Furthest" : "Nearest";
   const noun = results.length === 1 ? "train" : "trains";
   return display(
@@ -81,18 +103,37 @@ function ranking(
 }
 
 export function nearby(query: LocationQuery, target: MapTarget, local?: LocalAction): string {
-  if (target.available === false) return "Fleet positions are unavailable. The map is unchanged.";
+  const es = target.language === "es";
+  if (target.available === false)
+    return es
+      ? "No hay posiciones disponibles. El mapa no ha cambiado."
+      : "Fleet positions are unavailable. The map is unchanged.";
   const candidates = centralStations(query.place, target.stations);
-  if (candidates.length) return choices(query, candidates, local);
+  if (candidates.length) return choices(query, candidates, es, local);
   const station = center(query.place, target);
   if (typeof station === "string") return station;
   const point = station.point;
-  if (!point) return "No local coordinates are available for " + station.name + ".";
+  if (!point)
+    return es
+      ? "No hay coordenadas locales para " + station.name + "."
+      : "No local coordinates are available for " + station.name + ".";
   const rows = target.trains
     .map((train) => ({ train, km: kilometres(point, [train.longitude, train.latitude]) }))
     .sort((a, b) => a.km - b.km);
-  if ("order" in query) return ranking(rows, station.name, query, local);
-  const { radiusKm } = query;
+  if ("order" in query) return ranking(rows, { station: station.name, es }, query, local);
+  return applyArea(target, { point, station, rows, radiusKm: query.radiusKm }, local);
+}
+function applyArea(
+  target: MapTarget,
+  {
+    point,
+    station,
+    rows,
+    radiusKm,
+  }: { point: NonNullable<Station["point"]>; station: Station; rows: Row[]; radiusKm: number },
+  local?: LocalAction,
+): string {
+  const es = target.language === "es";
   const label = radiusKm + " km around " + station.name;
   const filter: Filter = { field: "Nearby", value: label, area: { point, radiusKm } };
   target.apply([filter]);
@@ -100,9 +141,18 @@ export function nearby(query: LocationQuery, target: MapTarget, local?: LocalAct
     target.panel.setVisibility({ ...target.panel.visibility, Trains: true });
   target.fitArea?.(point, radiusKm);
   const matches = rows.filter((row) => row.km <= radiusKm);
-  return nearbyList(matches, label, local);
+  return nearbyList(matches, label, es, local);
 }
-function nearbyList(matches: Row[], label: string, local?: LocalAction): string {
+function nearbyList(matches: Row[], label: string, es: boolean, local?: LocalAction): string {
+  if (es) {
+    const count = matches.length === 1 ? "1 tren" : matches.length + " trenes";
+    const note = matches.length > 10 ? " Se muestran los 10 más cercanos." : "";
+    return display(
+      count + " en un radio de " + mapLabel(label, "es") + "." + note,
+      matches.slice(0, 10),
+      local,
+    );
+  }
   const note = matches.length > 10 ? " Nearest 10 shown." : "";
   return display(
     matches.length +

@@ -1,3 +1,4 @@
+import { useLanguage } from "../../language";
 import type { JSX } from "react";
 import type { FleetSnapshot } from "@/app/interfaces/fleet";
 import { selectedTrains, type ClusterChoices, type TrainSelection } from "../train-selection";
@@ -11,6 +12,7 @@ type Props = {
 };
 
 export function TrainChoices({ fleet, choices, onSelect, dismiss }: Props): JSX.Element | null {
+  const { t, language } = useLanguage();
   const trains = selectedTrains(fleet, choices.ids);
   if (!trains.length) return null;
   const counts = new Map<string, number>();
@@ -19,7 +21,7 @@ export function TrainChoices({ fleet, choices, onSelect, dismiss }: Props): JSX.
   return (
     <ul
       data-train-choices
-      aria-label="Trains at this position"
+      aria-label={t("Trains at this position", "Trenes en esta ubicación")}
       onMouseLeave={dismiss}
       className="absolute z-10 max-h-[45%] w-80 max-w-full -translate-x-1/2 divide-y overflow-y-auto overscroll-contain rounded-lg bg-background text-sm tabular-nums shadow-lg ring-1 ring-black/10"
       style={{
@@ -31,7 +33,7 @@ export function TrainChoices({ fleet, choices, onSelect, dismiss }: Props): JSX.
     >
       {trains.map((train) => {
         const { id, trainCode } = train;
-        const label = trainLabel(train);
+        const label = trainLabel(train, language);
         return (
           <li key={id}>
             <button

@@ -1,4 +1,6 @@
-import { bands, runningLate, normalize, options, type Filter, type Trains } from "./network";
+import type { MapTarget } from "./map-commands";
+import { mapLabel } from "./map-language";
+import { bands, runningLate, normalize, options, type Filter } from "./network";
 import type { MapChange, QuickView } from "@/app/interfaces/chat-map";
 
 export const views: Record<QuickView, Filter[]> = {
@@ -15,7 +17,7 @@ export const views: Record<QuickView, Filter[]> = {
 
 type Choice = "Service" | "Line" | "Origin" | "Destination" | "Delay";
 export function choice(
-  trains: Trains,
+  target: MapTarget,
   field: Choice,
   value: string,
   current: Filter[],
@@ -27,13 +29,22 @@ export function choice(
     if (delay) return delay;
   }
   const list = new Set([
-    ...options(trains, field),
+    ...options(target.trains, field),
     ...current.filter((f) => f.field === field).map((f) => f.value),
   ]);
   const key = normalize(value);
   const matches = [...list].filter((item) => normalize(item) === key);
   if (matches.length === 1) return { field, value: matches[0] };
   const nearby = [...list].filter((item) => normalize(item).includes(key)).slice(0, 5);
+  if (target.language === "es")
+    return (
+      "No hay una coincidencia única para " +
+      value +
+      " en " +
+      mapLabel(field, "es") +
+      "." +
+      (nearby.length ? " Prueba con " + nearby.join(", ") + "." : "")
+    );
   return (
     "No unique " +
     field.toLowerCase() +

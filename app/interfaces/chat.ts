@@ -14,6 +14,7 @@ export const chatAnswer = Schema.Struct({
 });
 const turn = Schema.Struct({ question, ...chatAnswer.fields });
 export const chatInput = Schema.Struct({
+  language: Schema.optional(Schema.Literals(["en", "es"])),
   selection: Schema.optional(
     Schema.Struct({
       kind: Schema.Literals(["train", "station", "line", "notice"]),

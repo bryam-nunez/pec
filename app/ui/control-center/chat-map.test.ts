@@ -143,3 +143,14 @@ test("confirmation reflects the actual replacement and excludes prior delays", (
     "**Active filters** · Line · C2",
   );
 });
+
+test("changing language keeps the same delay filter and translates map feedback", () => {
+  const { target, panel } = workspace();
+  target.language = "es";
+  const chat = mapControls(target);
+  expect(chat.showView("on_time")).toContain("Puntual o adelantado");
+  expect(filtered(trains, panel.filters).map((t) => t.delayMinutes)).toEqual([-1, 0]);
+  expect(chat.showView({ inspect: "Active" })).toContain("Filtros activos");
+  target.language = "en";
+  expect(chat.showView({ inspect: "Active" })).toContain("On time or early");
+});

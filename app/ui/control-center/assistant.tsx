@@ -1,4 +1,5 @@
-import type { FleetSnapshot } from "@/app/interfaces/fleet";
+import { useLanguage } from "../language";
+
 import { ChatHeader } from "./chat-header";
 import type { ApplyView } from "@/app/interfaces/chat-map";
 import { Answer, TrainLinks, ResultList } from "./answer";
@@ -6,8 +7,8 @@ import { ModelSettings } from "./model-settings";
 import { useModelSettings, type ModelState } from "./use-model-settings";
 import { type JSX, useState, useRef, useEffect } from "react";
 import { type Focus, focusKey, contextLabel, attachment } from "./chat-focus";
-import { useChat, useNewChatShortcut, type Chat } from "./use-chat";
-import { questionLimit } from "@/app/interfaces/chat";
+import { questionLimit, useChat, useNewChatShortcut, type Chat } from "./use-chat";
+import type { FleetSnapshot } from "@/app/interfaces/fleet";
 
 type AssistantProps = {
   focus: Focus;
@@ -18,20 +19,21 @@ type AssistantProps = {
 };
 
 export function Assistant({ focus, open, close, map, fleet }: AssistantProps): JSX.Element {
+  const { t } = useLanguage();
   const model = useModelSettings();
   const [draft, setDraft] = useState("");
   return (
     <>
       {open && (
         <button
-          aria-label="Dismiss AI assistant"
+          aria-label={t("Dismiss AI assistant", "Cerrar asistente de IA")}
           className="fixed inset-0 z-[9] md:hidden"
           onClick={close}
         />
       )}
       <aside
         id="passenger-panel"
-        aria-label="AI assistant"
+        aria-label={t("AI assistant", "Asistente de IA")}
         className={`assistant ${open ? "shown" : ""}`}
         onKeyDown={(event) => {
           if (event.key === "Escape" && open) {
@@ -57,20 +59,25 @@ export function Assistant({ focus, open, close, map, fleet }: AssistantProps): J
 }
 
 function SetupNotice({ model }: { model: ModelState }): JSX.Element {
+  const { t } = useLanguage();
   if (model.state === "checking")
     return (
       <p role="status" className="px-4 text-sm text-muted-foreground">
-        Checking AI configuration…
+        {t("Checking AI configuration…", "Comprobando la configuración de IA…")}
       </p>
     );
   return (
     <div role="status" className="mx-4 rounded-xl border bg-muted p-4 text-sm">
       <strong>
-        {model.state === "unavailable" ? "Couldn’t load AI settings" : "AI not configured"}
+        {model.state === "unavailable"
+          ? t("Couldn’t load AI settings", "No se pudo cargar la configuración de IA")
+          : t("AI not configured", "IA sin configurar")}
       </strong>
       <p className="mt-1 text-muted-foreground">
-        Click the <strong>Model settings</strong> gear beside <strong>AI assistant</strong> to
-        configure AI.
+        {t("Click the", "Pulsa el icono de")}{" "}
+        <strong>{t("Model settings", "Ajustes del modelo")}</strong> {t("gear beside", "junto a")}{" "}
+        <strong>{t("AI assistant", "Asistente de IA")}</strong>{" "}
+        {t("to configure AI.", "para configurar la IA.")}
       </p>
     </div>
   );
@@ -86,6 +93,7 @@ type ConversationProps = {
   setDraft: (value: string) => void;
 };
 function Conversation(props: ConversationProps): JSX.Element {
+  const { t } = useLanguage();
   const { close, focus, model, draft, setDraft, map } = props;
   const { custom, connection } = model.settings;
   const chat = useChat(custom ? connection : "server", () => setDraft(""), map);
@@ -100,13 +108,13 @@ function Conversation(props: ConversationProps): JSX.Element {
           role="status"
           className="mx-3 mt-3 flex items-center justify-between rounded-xl bg-muted px-3 text-sm"
         >
-          Conversation cleared
+          {t("Conversation cleared", "Conversación borrada")}
           <button
             type="button"
             className="py-2 pl-3 font-semibold hover:underline"
             onClick={chat.undo}
           >
-            Undo
+            {t("Undo", "Deshacer")}
           </button>
         </div>
       )}
@@ -132,6 +140,7 @@ function Conversation(props: ConversationProps): JSX.Element {
 }
 
 function Transcript({ chat }: { chat: Chat }): JSX.Element {
+  const { t } = useLanguage();
   const log = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const panel = log.current;
@@ -141,7 +150,7 @@ function Transcript({ chat }: { chat: Chat }): JSX.Element {
     <div
       ref={log}
       role="log"
-      aria-label="Conversation"
+      aria-label={t("Conversation", "Conversación")}
       onClick={(event) => {
         if (chat.pending || !window.getSelection()?.isCollapsed) return;
         const panel = event.currentTarget.closest("aside");
@@ -162,12 +171,19 @@ function Transcript({ chat }: { chat: Chat }): JSX.Element {
             <Answer text={chat.partial} streaming />
           ) : (
             <p role="status" className="text-muted-foreground">
-              Waiting for a reply…
+              {t("Waiting for a reply…", "Esperando respuesta…")}
             </p>
           )}
         </>
       )}
-      {chat.error && <p role="alert">Couldn’t get a reply. Check model settings or try again.</p>}
+      {chat.error && (
+        <p role="alert">
+          {t(
+            "Couldn’t get a reply. Check model settings or try again.",
+            "No se recibió respuesta. Revisa los ajustes del modelo o inténtalo de nuevo.",
+          )}
+        </p>
+      )}
     </div>
   );
 }
@@ -178,9 +194,10 @@ function Question({ text }: { text: string }): JSX.Element {
 
 type DraftProps = Omit<ConversationProps, "model" | "close"> & { modelName?: string; chat: Chat };
 function Draft({ focus, modelName, chat, draft, setDraft }: DraftProps): JSX.Element {
-  const label = contextLabel(focus);
-  const [removed, setRemoved] = useState<string>();
-  const selection = label !== removed ? label : undefined;
+  const { t } = useLanguage();
+  const label = contextLabel(focus, t);
+  const [removed, setRemoved] = useState(false);
+  const selection = removed ? undefined : label;
   const prefix = selection ? selection + "\n\n" : "";
   const disabled =
     !modelName || !!chat.pending || !draft.trim() || prefix.length + draft.length > questionLimit;
@@ -193,8 +210,8 @@ function Draft({ focus, modelName, chat, draft, setDraft }: DraftProps): JSX.Ele
         {selection && (
           <button
             className="chip mb-2"
-            aria-label={"Remove context " + selection}
-            onClick={() => setRemoved(selection)}
+            aria-label={t("Remove context ", "Quitar contexto ") + selection}
+            onClick={() => setRemoved(true)}
           >
             {selection} ×
           </button>
@@ -202,8 +219,8 @@ function Draft({ focus, modelName, chat, draft, setDraft }: DraftProps): JSX.Ele
         <div className="composer flex items-end gap-2 rounded-2xl border bg-muted pl-3 pr-1 focus-within:ring-2 focus-within:ring-ring">
           <textarea
             id="question"
-            aria-label="Question for the assistant"
-            placeholder="Ask a question…"
+            aria-label={t("Question for the assistant", "Pregunta para el asistente")}
+            placeholder={t("Ask a question…", "Haz una pregunta…")}
             rows={1}
             className="my-auto max-h-36 min-w-0 flex-1 resize-none py-1.5 text-[15px] leading-5 outline-none [field-sizing:content]"
             maxLength={questionLimit - prefix.length}
@@ -225,9 +242,10 @@ function Draft({ focus, modelName, chat, draft, setDraft }: DraftProps): JSX.Ele
 }
 
 function Caption({ modelName }: { modelName?: string }): JSX.Element {
+  const { t } = useLanguage();
   return (
     <div className="flex h-(--model-caption-height) items-center justify-between gap-2 overflow-hidden px-2 text-[11px] leading-3 text-muted-foreground">
-      <span className="shrink-0">AI can make mistakes.</span>
+      <span className="shrink-0">{t("AI can make mistakes.", "La IA puede equivocarse.")}</span>
       {modelName && (
         <span title={modelName} className="truncate font-medium text-foreground">
           {modelName}
@@ -238,12 +256,13 @@ function Caption({ modelName }: { modelName?: string }): JSX.Element {
 }
 
 function SendButton({ disabled, submit }: { disabled: boolean; submit: () => void }): JSX.Element {
+  const { t } = useLanguage();
   return (
     <button
       disabled={disabled}
       onClick={submit}
       type="button"
-      aria-label="Send message"
+      aria-label={t("Send message", "Enviar mensaje")}
       className="mb-1 grid size-[26px] shrink-0 place-items-center rounded-full bg-primary text-primary-foreground disabled:cursor-not-allowed"
     >
       <svg

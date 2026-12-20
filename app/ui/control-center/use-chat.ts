@@ -1,8 +1,10 @@
+import { useLanguage } from "../language";
 import type { LocalList } from "@/app/interfaces/chat-map";
 import { readAnswer, type Actions } from "./read-answer";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { historyLimit, questionLimit, type ChatInput, type Turn } from "@/app/interfaces/chat";
 
+export { questionLimit };
 type LocalTurn = Turn & { list?: LocalList };
 function publicHistory(turns: LocalTurn[]): Turn[] {
   return turns.slice(-historyLimit).map(({ question, answer }) => ({ question, answer }));
@@ -22,7 +24,7 @@ async function requestAnswer(
     signal,
   });
   if (!response.ok || !response.body) throw new Error("Chat unavailable");
-  return readAnswer(response.body, update, actions);
+  return readAnswer(response.body, update, { ...actions, language: input.language });
 }
 
 export type Chat = {
@@ -88,6 +90,7 @@ export function useChat(
   clearDraft: () => void,
   map: Actions["map"],
 ): Chat {
+  const { language } = useLanguage();
   const view = useCurrentMap(map);
   const history = useChatHistory();
   const [pending, setPending] = useState<string>();
@@ -111,7 +114,8 @@ export function useChat(
     setError(false);
     setPending(question);
     setPartial("");
-    const input = { question, history: publicHistory(history.turns), connection, selection };
+    const previousTurns = publicHistory(history.turns);
+    const input = { language, question, history: previousTurns, connection, selection };
     const local: { list?: LocalList } = {};
     const ui = { map: collectList(view, local), update: setPartial };
     void streamReply(input, controller.signal, ui)

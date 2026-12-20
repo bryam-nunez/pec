@@ -1,3 +1,4 @@
+import { translate, type Language } from "../language";
 import type { JSX } from "react";
 import type { TrainPosition } from "@/app/interfaces/fleet";
 import { formatDelay } from "./railway-map/train-preview";
@@ -33,17 +34,19 @@ function reference(train: TrainPosition, number: string): string {
   return number;
 }
 
-export function trainLabel(train: TrainPosition): Label {
+export function trainLabel(train: TrainPosition, language: Language): Label {
   const service = train.line || train.productName;
   const destination = train.destinationName || train.destinationCode;
   const next = train.nextStationName || train.nextStationCode;
-  const number = "Train " + train.trainCode;
+  const number = translate(language, "Train ", "Tren ") + train.trainCode;
   return {
     badge: service || "",
     style: badgeStyle(train.productColor),
-    destination: destination || (service ? "Destination unknown" : number),
-    next: next ? "Next · " + next : "",
-    delay: formatDelay(train.delayMinutes),
+    destination:
+      destination ||
+      (service ? translate(language, "Destination unknown", "Destino desconocido") : number),
+    next: next ? translate(language, "Next · ", "Próxima · ") + next : "",
+    delay: formatDelay(train.delayMinutes, language),
     reference: service || destination ? reference(train, number) : "",
   };
 }

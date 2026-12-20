@@ -2,6 +2,8 @@
 
 PEC is a self-hosted railway map for exploring live trains, stations and delays across Spain.
 
+Use **ES** beside the theme button for Spanish or **EN** to return to English. PEC remembers the choice in this browser. Switching updates controls, monitoring and future assistant replies while keeping the map, filters, draft and previous messages in place. Station names, official notices and provider attribution retain their original wording.
+
 ## Deployment model
 
 [Run PEC with Docker Compose](docs/containers.md)

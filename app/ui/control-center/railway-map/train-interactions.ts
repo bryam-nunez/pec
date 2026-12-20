@@ -47,7 +47,10 @@ async function memberIds(source: GeoJSONSource, marker: Marker): Promise<string[
 }
 
 function trainPreview(train: TrainPosition): HTMLElement {
-  const { badge, style, destination, next, delay, reference } = trainLabel(train);
+  const { badge, style, destination, next, delay, reference } = trainLabel(
+    train,
+    document.documentElement.lang === "es" ? "es" : "en",
+  );
   const card = document.createElement("div");
   const heading = document.createElement("strong");
   if (badge) {
@@ -84,9 +87,14 @@ async function previewContent(
   const delays = ids.map((id) => reports.get(id)?.delayMinutes ?? null);
   const { total, late, worstDelay } = summarizeDelays(delays);
   const runningLate = late === null ? "Running late Unknown" : `${late} running late`;
-  const worst = worstDelay === null ? "Unknown" : `${worstDelay} min`;
+  const spanish = document.documentElement.lang === "es";
+  const unknown = spanish ? "Sin datos" : "Unknown";
+  const worst = worstDelay === null ? unknown : `${worstDelay} min`;
   const summary = document.createElement("div");
-  summary.textContent = `${total} trains\n${runningLate}\nWorst delay ${worst}`;
+  const retrasos = late === null ? "Retrasos sin datos" : `${late} con retraso`;
+  summary.textContent = spanish
+    ? `${total} trenes\n${retrasos}\nRetraso máximo ${worst}`
+    : `${total} trains\n${runningLate}\nWorst delay ${worst}`;
   return { element: summary };
 }
 

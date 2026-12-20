@@ -1,14 +1,16 @@
+import { useLanguage } from "../language";
 import { SettingsButton } from "./model-settings";
 import type { Chat } from "./use-chat";
 import type { JSX } from "react";
 
 function ClearButton({ clear }: { clear: () => void }): JSX.Element {
+  const { t } = useLanguage();
   return (
     <button
       type="button"
-      title="Clear conversation (Ctrl+Shift+O)"
+      title={t("Clear conversation (Ctrl+Shift+O)", "Borrar conversación (Ctrl+Mayús+O)")}
       aria-keyshortcuts="Control+Shift+O"
-      aria-label="Clear conversation"
+      aria-label={t("Clear conversation", "Borrar conversación")}
       onClick={clear}
       className="grid size-10 place-items-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground"
     >
@@ -38,12 +40,17 @@ export function ChatHeader({
   close: () => void;
   open: () => void;
 }): JSX.Element {
+  const { t } = useLanguage();
   return (
     <div className="assistant-header flex items-center gap-1 border-b px-4 py-3">
-      <h2 className="mr-auto font-semibold">AI assistant</h2>
+      <h2 className="mr-auto font-semibold">{t("AI assistant", "Asistente de IA")}</h2>
       {(chat.turns.length > 0 || chat.pending) && <ClearButton clear={chat.clear} />}
       <SettingsButton open={open} />
-      <button className="size-9 md:hidden" aria-label="Close AI assistant" onClick={close}>
+      <button
+        className="size-9 md:hidden"
+        aria-label={t("Close AI assistant", "Cerrar asistente de IA")}
+        onClick={close}
+      >
         ✕
       </button>
     </div>

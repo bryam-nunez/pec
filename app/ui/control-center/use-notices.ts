@@ -1,3 +1,4 @@
+import { useLanguage } from "../language";
 import { useCallback, useEffect, useState } from "react";
 import { subscribe } from "./subscribe";
 import { Option, Schema } from "effect";
@@ -45,6 +46,7 @@ function useBoard(enabled: boolean): Board | undefined {
   return enabled ? data : { status: "recording" };
 }
 function useCoverage(item: BoardItem | undefined, layer?: TrainLayer): string {
+  const { t } = useLanguage();
   const [result, set] = useState<Coverage>();
   const id = item?.id;
   useEffect(() => {
@@ -67,13 +69,18 @@ function useCoverage(item: BoardItem | undefined, layer?: TrainLayer): string {
   useEffect(() => {
     if (layer && result && result.id === id) return paintNotice(layer.map, result);
   }, [layer, result, id]);
-  if (!layer || !result || result.id !== id) return "Locating affected stations and lines…";
-  if (!result.paths.length && !result.points.length) return "No verified map location.";
+  if (!layer || !result || result.id !== id)
+    return t("Locating affected stations and lines…", "Localizando estaciones y líneas afectadas…");
+  if (!result.paths.length && !result.points.length)
+    return t("No verified map location.", "Ubicación sin verificar.");
   return result.missing
-    ? "Some locations could not be mapped."
+    ? t("Some locations could not be mapped.", "No se han podido localizar algunas ubicaciones.")
     : result.paths.length
-      ? "Highlighted lines show service coverage."
-      : "Affected stations highlighted.";
+      ? t(
+          "Highlighted lines show service coverage.",
+          "Las líneas resaltadas muestran la cobertura del servicio.",
+        )
+      : t("Affected stations highlighted.", "Estaciones afectadas resaltadas.");
 }
 export type Alerts = {
   data?: Board;

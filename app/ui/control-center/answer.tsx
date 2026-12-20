@@ -1,3 +1,4 @@
+import { useLanguage } from "../language";
 import { TrainText, TrainLinks, ResultList } from "./train-links";
 import { guideLinks } from "./guide-links";
 import { memo, type JSX, type ReactNode } from "react";
@@ -15,6 +16,10 @@ function withTrains(Tag: Inline): (props: { children?: ReactNode }) => JSX.Eleme
       </Tag>
     );
   };
+}
+function Fallback({ image = false }: { image?: boolean }): JSX.Element {
+  const { t } = useLanguage();
+  return <>{image ? t("Image", "Imagen") : t("Code", "Código")}</>;
 }
 const components: Components = {
   p: withTrains("p"),
@@ -34,7 +39,7 @@ const components: Components = {
     return <li>{references ?? <TrainText>{children}</TrainText>}</li>;
   },
   // Model links and remote media stay inert.
-  img: ({ alt }) => <span>{alt || "Image"}</span>,
+  img: ({ alt }) => <span>{alt || <Fallback image />}</span>,
   a: ({ children, href }) => (
     <span>
       {children}
@@ -49,7 +54,7 @@ const components: Components = {
       : "";
     return (
       <div className="source-block">
-        <div className="source-label">{language || "Code"}</div>
+        <div className="source-label">{language || <Fallback />}</div>
         <pre>{children}</pre>
       </div>
     );

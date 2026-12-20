@@ -54,3 +54,11 @@ test("map confirmations come from the applied filters, even if the model mention
   expect(updates).toEqual([]);
   expect(answer).toBe("Delay · 1–5 min");
 });
+
+test("Spanish replies keep their sources and use the selected language for references", async () => {
+  const body = new Response('{"delta":"Cádiz"}\n{"sources":["Renfe"]}\n{"done":true}\n').body;
+  if (!body) throw new Error("Missing stream");
+  expect(await readAnswer(body, () => undefined, { language: "es" })).toBe(
+    "Cádiz\n\n**Referencias**\n- Renfe",
+  );
+});

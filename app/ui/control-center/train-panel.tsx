@@ -1,3 +1,4 @@
+import { useLanguage } from "../language";
 import { type JSX } from "react";
 import type { TrainPosition } from "@/app/interfaces/fleet";
 import type { RailPath } from "@/app/interfaces/rail-path";
@@ -16,6 +17,7 @@ type PanelProps = {
 };
 
 export function TrainPanel(props: PanelProps): JSX.Element {
+  const { t, language } = useLanguage();
   const { onSelect, train } = props;
 
   return (
@@ -25,12 +27,12 @@ export function TrainPanel(props: PanelProps): JSX.Element {
     >
       <div className="flex min-h-14 shrink-0 items-center justify-between gap-2 border-b py-2 pr-3 pl-5">
         <h2 id="trains-heading" className="min-w-0 text-sm font-semibold">
-          <TrainHeading label={trainLabel(train)} />
+          <TrainHeading label={trainLabel(train, language)} />
         </h2>
         <Button
           variant="ghost"
           size="icon"
-          aria-label="Close train details"
+          aria-label={t("Close train details", "Cerrar detalles del tren")}
           onClick={() => onSelect(null)}
         >
           <span aria-hidden="true" className="text-xl font-normal">

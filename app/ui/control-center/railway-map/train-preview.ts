@@ -1,3 +1,4 @@
+import { translate, type Language } from "../../language";
 type DelaySummary =
   | { total: number; late: number; worstDelay: number }
   | { total: number; late: null; worstDelay: null };
@@ -11,9 +12,10 @@ export function summarizeDelays(delays: readonly (number | null)[]): DelaySummar
   return { total, late: late.length, worstDelay: Math.max(0, ...late) };
 }
 
-export function formatDelay(minutes: number | null): string {
-  if (minutes === null) return "Unknown";
-  if (minutes === 0) return "On time";
-  if (minutes < 0) return `${-minutes} min early`;
-  return `${minutes} min late`;
+export function formatDelay(minutes: number | null, language: Language = "en"): string {
+  if (minutes === null) return translate(language, "Unknown", "Sin datos");
+  if (minutes === 0) return translate(language, "On time", "En hora");
+  if (minutes < 0)
+    return translate(language, `${-minutes} min early`, `${-minutes} min de adelanto`);
+  return translate(language, `${minutes} min late`, `${minutes} min de retraso`);
 }

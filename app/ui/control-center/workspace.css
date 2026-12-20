@@ -336,7 +336,7 @@
 .header-action:hover {
   background: var(--muted);
 }
-@media (max-width: 520px) {
+@media (max-width: 610px), (min-width: 768px) and (max-width: 960px) {
   .feed-separator {
     display: none;
   }
@@ -428,4 +428,19 @@
 #monitor-toggle[aria-pressed="true"] {
   background: var(--foreground);
   color: var(--background);
+}
+
+@media (max-width: 385px) {
+  .network-header {
+    gap: 4px;
+    padding-inline: 5px;
+  }
+  .network-header .header-action {
+    width: 28px;
+  }
+  .network-header .feed-status time {
+    max-width: 100px;
+    white-space: normal;
+    line-height: 1.05;
+  }
 }

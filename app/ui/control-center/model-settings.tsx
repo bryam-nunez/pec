@@ -1,13 +1,15 @@
+import { useLanguage } from "../language";
 import type { JSX } from "react";
 import type { Connection, ModelOptions } from "@/app/interfaces/model";
-import type { ModelState, SettingsState } from "./use-model-settings";
+import { messages, type ModelState, type SettingsState } from "./use-model-settings";
 
 export function SettingsButton({ open }: { open: () => void }): JSX.Element {
+  const { t } = useLanguage();
   return (
     <button
       type="button"
-      aria-label="Model settings"
-      title="Model settings"
+      aria-label={t("Model settings", "Ajustes del modelo")}
+      title={t("Model settings", "Ajustes del modelo")}
       aria-haspopup="dialog"
       className="grid size-10 place-items-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground"
       onClick={open}
@@ -30,6 +32,7 @@ export function SettingsButton({ open }: { open: () => void }): JSX.Element {
 }
 
 export function ModelSettings({ model }: { model: ModelState }): JSX.Element {
+  const { t } = useLanguage();
   const { dialog, options, settings, state } = model;
   return (
     <dialog
@@ -40,11 +43,11 @@ export function ModelSettings({ model }: { model: ModelState }): JSX.Element {
     >
       <div className="mb-3 flex items-center justify-between">
         <h2 id="model-title" className="text-base font-semibold">
-          Model settings
+          {t("Model settings", "Ajustes del modelo")}
         </h2>
         <button
           type="button"
-          aria-label="Close model settings"
+          aria-label={t("Close model settings", "Cerrar ajustes del modelo")}
           className="size-9 rounded-lg hover:bg-muted"
           onClick={() => dialog.current?.close()}
         >
@@ -55,10 +58,13 @@ export function ModelSettings({ model }: { model: ModelState }): JSX.Element {
         <Settings options={options} settings={settings} />
       ) : state === "unavailable" ? (
         <p role="status">
-          Settings are unavailable. Check your connection, then reopen Model settings.
+          {t(
+            "Settings are unavailable. Check your connection, then reopen Model settings.",
+            "Ajustes no disponibles. Revisa la conexión y vuelve a abrir los ajustes del modelo.",
+          )}
         </p>
       ) : (
-        <p>Loading…</p>
+        <p>{t("Loading…", "Cargando…")}</p>
       )}
     </dialog>
   );
@@ -67,9 +73,18 @@ export function ModelSettings({ model }: { model: ModelState }): JSX.Element {
 const field = "block w-full min-w-0 rounded-lg border p-2 text-sm";
 type SettingsProps = { options: ModelOptions; settings: SettingsState };
 function Settings({ options, settings }: SettingsProps): JSX.Element {
-  const { server, endpoints } = options;
-  const { custom, switchSource, status, connection, update, test } = settings;
-  if (!endpoints.length) return <p>Set PEC_AI_URL or PEC_AI_ALLOWED_URLS on the server first.</p>;
+  const { t } = useLanguage();
+  const { endpoints } = options;
+  const { status, test } = settings;
+  if (!endpoints.length)
+    return (
+      <p>
+        {t(
+          "Set PEC_AI_URL or PEC_AI_ALLOWED_URLS on the server first.",
+          "Primero configura PEC_AI_URL o PEC_AI_ALLOWED_URLS en el servidor.",
+        )}
+      </p>
+    );
   return (
     <form
       className="mt-3"
@@ -79,39 +94,23 @@ function Settings({ options, settings }: SettingsProps): JSX.Element {
         test();
       }}
     >
-      <fieldset disabled={status === "Testing…"} className="grid min-w-0 gap-3">
-        {server && (
-          <select
-            aria-label="Configuration source"
-            className={field}
-            value={custom ? "tab" : "server"}
-            onChange={(event) => switchSource(event.target.value === "tab")}
-          >
-            <option value="server">Server · {server.name}</option>
-            <option value="tab">This tab · own token</option>
-          </select>
-        )}
-        {custom ? (
-          <Fields value={connection} endpoints={endpoints} update={update} />
-        ) : (
-          <p className="break-all text-xs">
-            {server?.provider} · {server?.model}
-            <br />
-            {server?.url}
-          </p>
-        )}
+      <fieldset disabled={status === "testing"} className="grid min-w-0 gap-3">
+        <ConnectionFields options={options} settings={settings} />
         <p className="text-xs text-muted-foreground">
-          Sends only “Reply with OK.” to the provider. Your draft stays here.
+          {t(
+            "Sends only “Reply with OK.” to the provider. Your draft stays here.",
+            "Solo se envía «Reply with OK.» al proveedor. El borrador se queda aquí.",
+          )}
         </p>
         <button
           disabled={!settings.complete}
           className="rounded-lg bg-primary p-2 font-semibold text-primary-foreground disabled:opacity-60"
         >
-          Test connection
+          {t("Test connection", "Probar conexión")}
         </button>
       </fieldset>
       <p role="status" className="mt-1 text-xs">
-        {status}
+        {status && t(...messages[status])}
       </p>
     </form>
   );
@@ -123,11 +122,12 @@ type FieldsProps = {
   update: (patch: Partial<Connection>) => void;
 };
 function Fields({ value, endpoints, update }: FieldsProps): JSX.Element {
+  const { t } = useLanguage();
   return (
     <>
       <Endpoint value={value} endpoints={endpoints} update={update} />
       <label>
-        Model ID
+        {t("Model ID", "ID del modelo")}
         <input
           className={field}
           required
@@ -136,7 +136,7 @@ function Fields({ value, endpoints, update }: FieldsProps): JSX.Element {
         />
       </label>
       <label>
-        Display name
+        {t("Display name", "Nombre visible")}
         <input
           className={field}
           required
@@ -161,13 +161,16 @@ function Fields({ value, endpoints, update }: FieldsProps): JSX.Element {
         className="justify-self-start text-xs underline"
         onClick={() => update({ token: "" })}
       >
-        Clear token
+        {t("Clear token", "Borrar token")}
       </button>
-      <p className="text-xs">Only in this tab until reload.</p>
+      <p className="text-xs">
+        {t("Only in this tab until reload.", "Solo en esta pestaña hasta que se recargue.")}
+      </p>
     </>
   );
 }
 function Endpoint({ value, endpoints, update }: FieldsProps): JSX.Element {
+  const { t } = useLanguage();
   return (
     <>
       <label>
@@ -184,7 +187,7 @@ function Endpoint({ value, endpoints, update }: FieldsProps): JSX.Element {
         </select>
       </label>
       <label>
-        Base URL
+        {t("Base URL", "URL base")}
         <select
           className={field}
           value={value.url}
@@ -195,6 +198,38 @@ function Endpoint({ value, endpoints, update }: FieldsProps): JSX.Element {
           ))}
         </select>
       </label>
+    </>
+  );
+}
+
+function ConnectionFields({ options, settings }: SettingsProps): JSX.Element {
+  const { t } = useLanguage();
+  const { server, endpoints } = options;
+  const { custom, switchSource, connection, update } = settings;
+  return (
+    <>
+      {server && (
+        <select
+          aria-label={t("Configuration source", "Origen de la configuración")}
+          className={field}
+          value={custom ? "tab" : "server"}
+          onChange={(event) => switchSource(event.target.value === "tab")}
+        >
+          <option value="server">
+            {t("Server", "Servidor")} · {server.name}
+          </option>
+          <option value="tab">{t("This tab · own token", "Esta pestaña · token propio")}</option>
+        </select>
+      )}
+      {custom ? (
+        <Fields value={connection} endpoints={endpoints} update={update} />
+      ) : (
+        <p className="break-all text-xs">
+          {server?.provider} · {server?.model}
+          <br />
+          {server?.url}
+        </p>
+      )}
     </>
   );
 }

@@ -1,3 +1,4 @@
+import { useLanguage } from "../../language";
 import { type JSX, useEffect, useState } from "react";
 import type { Station, StationMap } from "@/app/interfaces/stations";
 import { bands, band, toggle } from "../network";
@@ -94,6 +95,7 @@ export function Sheet({
   children: React.ReactNode;
   area: React.RefObject<HTMLDivElement | null>;
 }): JSX.Element {
+  const { t } = useLanguage();
   const [expanded, setExpanded] = useState(false);
   const [start, setStart] = useState(0);
   useEffect(() => {
@@ -104,7 +106,7 @@ export function Sheet({
   return (
     <>
       <button
-        aria-label="Resize details"
+        aria-label={t("Resize details", "Ajustar tamaño de los detalles")}
         aria-expanded={expanded}
         className="pointer-events-auto mx-auto grid h-6 w-20 shrink-0 touch-none place-items-center rounded-t-xl bg-background @min-[660px]:hidden"
         onPointerDown={(e) => {
@@ -125,22 +127,30 @@ export function Sheet({
   );
 }
 
-function delayDescription(label: string, count?: number): string {
+type Translate = ReturnType<typeof useLanguage>["t"];
+function delayDescription(t: Translate, label: string, count?: number): string {
   const range =
-    label === "Unknown" ? "Unknown delay" : label.endsWith("min") ? label + " late" : label;
+    label === "Unknown"
+      ? t("Unknown delay", "Retraso desconocido")
+      : label.endsWith("min")
+        ? t(label + " late", label.replace("Over", "Más de") + " de retraso")
+        : t(label, "En hora o con adelanto");
   const total =
-    count === undefined ? "Waiting for trains" : count + (count === 1 ? " train" : " trains");
+    count === undefined
+      ? t("Waiting for trains", "Esperando trenes")
+      : count + (count === 1 ? t(" train", " tren") : t(" trains", " trenes"));
   return range + " · " + total;
 }
 
-function delayIndicator(minutes: number | null): string {
-  if (minutes === null) return "Delay unknown";
-  if (minutes === 0) return "On time";
+function delayIndicator(t: Translate, minutes: number | null): string {
+  if (minutes === null) return t("Delay unknown", "Retraso desconocido");
+  if (minutes === 0) return t("On time", "En hora");
   return (minutes > 0 ? "+" : "−") + Math.abs(minutes) + " min";
 }
 
 type LegendProps = { controls: Controls; previewDelay?: number | null };
 export function Legend({ controls, previewDelay }: LegendProps): JSX.Element {
+  const { t } = useLanguage();
   const { filters, apply, delayTotals } = controls;
   const preview = previewDelay === undefined ? undefined : band(previewDelay);
   const [hover, setHover] = useState<number>();
@@ -149,7 +159,7 @@ export function Legend({ controls, previewDelay }: LegendProps): JSX.Element {
   return (
     <div
       role="group"
-      aria-label="Filter trains by delay"
+      aria-label={t("Filter trains by delay", "Filtrar trenes por retraso")}
       className="delay-strip absolute bottom-[15px] left-0 z-2 flex"
     >
       {bands.map(([label, color], index) => (
@@ -157,7 +167,7 @@ export function Legend({ controls, previewDelay }: LegendProps): JSX.Element {
           key={label}
           type="button"
           className="delay-band flex h-7 flex-1 cursor-pointer items-end"
-          aria-label={delayDescription(label, delayTotals?.[index])}
+          aria-label={delayDescription(t, label, delayTotals?.[index])}
           aria-pressed={filters.some((f) => f.field === "Delay" && f.value === label)}
           data-preview={preview === index || undefined}
           onPointerEnter={() => setHover(index)}
@@ -171,7 +181,7 @@ export function Legend({ controls, previewDelay }: LegendProps): JSX.Element {
           <span className="relative h-1.5 w-full" style={{ backgroundColor: color }}>
             {preview === index && previewDelay !== undefined && hint === undefined && (
               <strong className="delay-indicator" aria-hidden="true">
-                {delayIndicator(previewDelay)}
+                {delayIndicator(t, previewDelay)}
               </strong>
             )}
           </span>
@@ -182,7 +192,7 @@ export function Legend({ controls, previewDelay }: LegendProps): JSX.Element {
           aria-hidden="true"
           className="pointer-events-none absolute bottom-full left-2 rounded-md bg-background px-3 py-2 text-xs font-medium shadow-md"
         >
-          {delayDescription(bands[hint][0], delayTotals?.[hint])}
+          {delayDescription(t, bands[hint][0], delayTotals?.[hint])}
         </span>
       )}
     </div>

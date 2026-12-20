@@ -1,3 +1,4 @@
+import { useLanguage } from "../language";
 import { type JSX, useState, useEffect } from "react";
 import { liveService, type Call, type StationMap, type Station } from "@/app/interfaces/stations";
 import type { Trains } from "./network";
@@ -45,15 +46,9 @@ type Board = {
 };
 type Direction = "departure" | "arrival";
 
-function Service({
-  call,
-  board,
-  mode,
-}: {
-  call: Call;
-  board: Board;
-  mode: Direction;
-}): JSX.Element {
+type ServiceProps = { call: Call; board: Board; mode: Direction };
+function Service({ call, board, mode }: ServiceProps): JSX.Element {
+  const { t, language } = useLanguage();
   const train = liveService(call, board.trains, board.date);
   const time = call[mode];
   const hour = Number(time.slice(0, 2));
@@ -77,13 +72,15 @@ function Service({
               ? [
                   train.line || train.productName,
                   train.trainCode,
-                  "Live",
-                  formatDelay(train.delayMinutes),
+                  t("Live", "En directo"),
+                  formatDelay(train.delayMinutes, language),
                 ]
                   .filter(Boolean)
                   .join(" · ")
-              : "Scheduled · " +
-                (call.key.startsWith("commuter:") ? "Commuter" : call.key.split(":")[1])}
+              : t("Scheduled · ", "Horario · ") +
+                (call.key.startsWith("commuter:")
+                  ? t("Commuter", "Cercanías")
+                  : call.key.split(":")[1])}
           </small>
         </span>
         {train && (
@@ -97,6 +94,7 @@ function Service({
 }
 
 export function StationPanel(board: Board): JSX.Element {
+  const { t, language } = useLanguage();
   const { station, date, select } = board;
   const direct = board.trains.filter((t) => t.nextStationCode === station.code);
   return (
@@ -108,24 +106,29 @@ export function StationPanel(board: Board): JSX.Element {
         <h2 className="font-semibold">{station.name}</h2>
         <button
           className="ml-auto p-2"
-          aria-label="Close station details"
+          aria-label={t("Close station details", "Cerrar detalles de la estación")}
           onClick={() => select(null)}
         >
           ✕
         </button>
       </div>
       <div className="overflow-y-auto overscroll-contain px-4 pb-4">
-        <p className="my-3 text-xs text-muted-foreground">Renfe schedule · {date} · Madrid time</p>
+        <p className="my-3 text-xs text-muted-foreground">
+          {t("Renfe schedule", "Horario de Renfe")} · {date} · {t("Madrid time", "hora de Madrid")}
+        </p>
         {direct.length > 0 && (
           <details className="mb-3">
-            <summary>Next stop here · {direct.length} live</summary>
+            <summary>
+              {t("Next stop here", "Próxima parada aquí")} · {direct.length}{" "}
+              {t("live", "en directo")}
+            </summary>
             {direct.map((t) => (
               <button
                 className="block py-2 text-left font-medium hover:underline"
                 key={t.id}
                 onClick={() => select(t.id)}
               >
-                {t.trainCode} · {t.destinationName} · {formatDelay(t.delayMinutes)}
+                {t.trainCode} · {t.destinationName} · {formatDelay(t.delayMinutes, language)}
               </button>
             ))}
           </details>
@@ -137,6 +140,7 @@ export function StationPanel(board: Board): JSX.Element {
 }
 
 function BoardRows(board: Board): JSX.Element {
+  const { t } = useLanguage();
   const { date, clock, station } = board;
   const [mode, setMode] = useState<Direction>("departure");
   const [all, setAll] = useState(false);
@@ -154,16 +158,18 @@ function BoardRows(board: Board): JSX.Element {
             className="py-2 capitalize aria-pressed:border-b-2 aria-pressed:border-primary"
             onClick={() => setMode(d)}
           >
-            {d}s
+            {d === "departure" ? t("departures", "Salidas") : t("arrivals", "Llegadas")}
           </button>
         ))}
       </div>
       {rows ? (
         <>
           <button className="py-2 text-xs underline" onClick={() => setAll(!all)}>
-            {all ? "From " + clock : "Show whole service day"}
+            {all
+              ? t("From ", "Desde las ") + clock
+              : t("Show whole service day", "Ver todo el día")}
           </button>
-          {!rows.length && <p>No {mode}s scheduled in this window.</p>}
+          {!rows.length && <EmptyBoard mode={mode} />}
           <ol>
             {rows.map((call, i) => (
               <Service key={i} board={board} mode={mode} call={call} />
@@ -171,8 +177,26 @@ function BoardRows(board: Board): JSX.Element {
           </ol>
         </>
       ) : (
-        <p role="status">{calls === null ? "Station schedule unavailable" : "Loading schedule…"}</p>
+        <p role="status">
+          {calls === null
+            ? t("Station schedule unavailable", "Horario de la estación no disponible")
+            : t("Loading schedule…", "Cargando horario…")}
+        </p>
       )}
     </>
+  );
+}
+
+function EmptyBoard({ mode }: { mode: Direction }): JSX.Element {
+  const { t } = useLanguage();
+  return (
+    <p>
+      {t(
+        `No ${mode}s scheduled in this window.`,
+        mode === "departure"
+          ? "No hay salidas previstas en este intervalo."
+          : "No hay llegadas previstas en este intervalo.",
+      )}
+    </p>
   );
 }

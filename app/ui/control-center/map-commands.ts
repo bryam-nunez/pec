@@ -1,3 +1,4 @@
+import type { Language } from "../language";
 import { Option, Schema } from "effect";
 import type { TrainPosition } from "@/app/interfaces/fleet";
 import { MapCommands, type MapCommand } from "@/app/interfaces/map-command";
@@ -8,6 +9,7 @@ import type { ApplyView } from "@/app/interfaces/chat-map";
 import { filtered, reportedStations, type Filter, type Result, type Trains } from "./network";
 
 export type MapTarget = {
+  language?: Language;
   panel?: Pick<PanelState, "visibility" | "setVisibility" | "filters" | "resetFilters">;
   available?: boolean;
   trains: Trains;

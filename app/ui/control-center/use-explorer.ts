@@ -1,3 +1,4 @@
+import { useLanguage } from "../language";
 import { useNotices, type Alerts } from "./use-notices";
 import { useState, useCallback, useEffect } from "react";
 import type { FleetSnapshot, TrainPosition } from "@/app/interfaces/fleet";
@@ -128,6 +129,7 @@ export function useExplorer(fleet: FleetSnapshot | null, live: boolean): Explore
   }
   const stations = schedule?.stations ?? empty;
   const controls = mapControls({
+    language: useLanguage().language,
     panel,
     available: !!fleet,
     trains: fleet?.trains ?? [],

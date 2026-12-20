@@ -1,8 +1,9 @@
 "use client";
+import { useLanguage } from "../../language";
 import { type Controls, Legend, Sheet, useStations } from "./map-controls";
 
 import "maplibre-gl/dist/maplibre-gl.css";
-import type { GeoJSONSource } from "maplibre-gl";
+
 import { type JSX, type ReactNode, type RefObject, useEffect, useRef, useState } from "react";
 import type { FleetSnapshot } from "@/app/interfaces/fleet";
 import type { RailPath } from "@/app/interfaces/rail-path";
@@ -64,7 +65,7 @@ function useRailwayMap(
       });
       map.on("load", ({ target }) => {
         if (disposed || !cardArea.current) return;
-        const source = target.getSource<GeoJSONSource>("trains");
+        const source = target.getSource<import("maplibre-gl").GeoJSONSource>("trains");
         if (!source) return unavailable();
         const handlers = { offer: setChoices, highlightDelay };
         const trains = createTrainLayer(source, onSelect, handlers, cardArea.current);
@@ -84,12 +85,13 @@ function useRailwayMap(
 }
 
 function HomeButton({ reset }: { reset: () => void }): JSX.Element {
+  const { t } = useLanguage();
   return (
     <div className="maplibregl-ctrl maplibregl-ctrl-group absolute right-[10px] bottom-[46px] @min-[370px]:bottom-[10px]">
       <button
         type="button"
-        aria-label="Reset map to Spain overview"
-        title="Reset map to Spain overview"
+        aria-label={t("Reset map to Spain overview", "Volver a la vista general de España")}
+        title={t("Reset map to Spain overview", "Volver a la vista general de España")}
         onClick={reset}
       >
         <svg
@@ -118,6 +120,7 @@ export function RailwayMap(props: MapProps): JSX.Element {
   const { container, cardArea, status, missingOverview, layer } = view;
   useEffect(() => layer?.setTheme(props.dark), [layer, props.dark]);
   useStations(layer, props.controls);
+  const label = useMapLabels(layer);
   const { fleet, selection, path } = props;
   // The map and the first fleet message can arrive in either order.
   const [track] = useState(createHeadingTracker);
@@ -129,7 +132,7 @@ export function RailwayMap(props: MapProps): JSX.Element {
   useEffect(() => layer?.highlight(path), [layer, path]);
 
   return (
-    <main aria-label="Railway map" className="@container relative min-w-0 bg-muted">
+    <main aria-label={label} className="@container relative min-w-0 bg-muted">
       <div ref={container} className="absolute! inset-0" />
       {props.toolbar}
       {/* Measure the available card space even before a train is selected. */}
@@ -162,6 +165,7 @@ function MapStatus({
   status,
   missingOverview,
 }: Pick<RailwayMapState, "status" | "missingOverview">): JSX.Element {
+  const { t } = useLanguage();
   return (
     <>
       {missingOverview && status === "ready" && (
@@ -169,7 +173,7 @@ function MapStatus({
           role="status"
           className="pointer-events-none absolute top-3 left-16 rounded bg-background px-3 py-2 text-xs"
         >
-          Railway overview unavailable
+          {t("Railway overview unavailable", "Vista general de la red no disponible")}
         </p>
       )}
       {status !== "ready" && (
@@ -178,10 +182,35 @@ function MapStatus({
           className="absolute inset-0 grid place-items-center bg-muted p-6 text-center text-sm text-muted-foreground"
         >
           {status === "loading"
-            ? "Loading map…"
-            : "Map unavailable. Check the local archive and WebGL support."}
+            ? t("Loading map…", "Cargando mapa…")
+            : t(
+                "Map unavailable. Check the local archive and WebGL support.",
+                "Mapa no disponible. Comprueba el archivo local y la compatibilidad con WebGL.",
+              )}
         </p>
       )}
     </>
   );
+}
+
+// MapLibre creates these DOM nodes once. Keep the existing map and camera when switching languages.
+function useMapLabels(layer?: TrainLayer): string {
+  const { t } = useLanguage();
+  useEffect(() => {
+    if (!layer) return;
+    const container = layer.map.getContainer();
+    layer.map.getCanvas().setAttribute("aria-label", t("Map", "Mapa"));
+    function label(selector: string, title: string): void {
+      const control = container.querySelector(selector);
+      control?.setAttribute("aria-label", title);
+      control?.setAttribute("title", title);
+    }
+    label(".maplibregl-ctrl-zoom-in", t("Zoom in", "Acercar"));
+    label(".maplibregl-ctrl-zoom-out", t("Zoom out", "Alejar"));
+    label(
+      ".maplibregl-ctrl-attrib-button",
+      t("Toggle attribution", "Mostrar u ocultar atribución"),
+    );
+  }, [layer, t]);
+  return t("Railway map", "Mapa ferroviario");
 }

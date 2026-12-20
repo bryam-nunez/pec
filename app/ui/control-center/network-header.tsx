@@ -1,11 +1,15 @@
+import { useLanguage } from "../language";
+import { mapLabel } from "./map-language";
 import { type JSX, useEffect, useState } from "react";
 import type { useExplorer } from "./use-explorer";
 
-const madrid = new Intl.DateTimeFormat("en-GB", {
-  timeZone: "Europe/Madrid",
-  dateStyle: "medium",
-  timeStyle: "medium",
-});
+export { LanguageProvider, useLanguage } from "../language";
+const madrid = (locale: string): Intl.DateTimeFormat =>
+  new Intl.DateTimeFormat(locale, {
+    timeZone: "Europe/Madrid",
+    dateStyle: "medium",
+    timeStyle: "medium",
+  });
 const preference = "pec.theme";
 
 export function useTheme(): { dark: boolean; toggle: () => void } {
@@ -40,7 +44,10 @@ export function useTheme(): { dark: boolean; toggle: () => void } {
 }
 
 function ThemeButton({ dark, toggle }: ReturnType<typeof useTheme>): JSX.Element {
-  const label = dark ? "Switch to light mode" : "Switch to dark mode";
+  const { t } = useLanguage();
+  const label = dark
+    ? t("Switch to light mode", "Cambiar a modo claro")
+    : t("Switch to dark mode", "Cambiar a modo oscuro");
   return (
     <button
       type="button"
@@ -74,11 +81,12 @@ function ThemeButton({ dark, toggle }: ReturnType<typeof useTheme>): JSX.Element
 }
 
 function RepositoryLink(): JSX.Element {
+  const { t } = useLanguage();
   return (
     <a
       className="header-action"
-      aria-label="PEC on GitHub"
-      title="PEC on GitHub"
+      aria-label={t("PEC on GitHub", "PEC en GitHub")}
+      title={t("PEC on GitHub", "PEC en GitHub")}
       href="https://github.com/bryam-nunez/pec"
       target="_blank"
       rel="noopener noreferrer"
@@ -115,6 +123,7 @@ function FeedStatus({
   updatedAt,
   warning,
 }: Pick<HeaderProps, "source" | "updatedAt" | "warning">): JSX.Element {
+  const { t, language } = useLanguage();
   const [offline, setOffline] = useState(false);
   useEffect(() => {
     function sync(): void {
@@ -133,7 +142,7 @@ function FeedStatus({
     <div className="feed-status text-xs">
       <span className={`size-2 shrink-0 rounded-full ${color}`} aria-hidden="true" />
       <span>
-        {label}
+        {mapLabel(label, language)}
         {updatedAt && (
           <span className="feed-separator" aria-hidden="true">
             {" "}
@@ -144,10 +153,13 @@ function FeedStatus({
       {updatedAt && (
         <time
           dateTime={updatedAt}
-          title="Last fleet update · Madrid time"
+          title={t(
+            "Last fleet update · Madrid time",
+            "Última actualización de la flota · Hora de Madrid",
+          )}
           className="text-muted-foreground tabular-nums"
         >
-          {madrid.format(new Date(updatedAt))}
+          {madrid(t("en-GB", "es-ES")).format(new Date(updatedAt))}
         </time>
       )}
     </div>
@@ -155,6 +167,8 @@ function FeedStatus({
 }
 
 export function Header({ ui, theme, ...feed }: HeaderProps): JSX.Element {
+  const { language, t, toggle } = useLanguage();
+  const switchLabel = t("Cambiar a español", "Switch to English");
   function open(): void {
     ui.monitor(false);
     ui.setMenu(false);
@@ -163,10 +177,20 @@ export function Header({ ui, theme, ...feed }: HeaderProps): JSX.Element {
   return (
     <header className="network-header">
       <span className="text-lg font-bold tracking-tight">PEC</span>
-      <h1 className="sr-only">Rail control center</h1>
+      <h1 className="sr-only">{t("Rail control center", "Centro de control ferroviario")}</h1>
       <FeedStatus {...feed} />
       <div className="ml-auto flex items-center gap-1">
         <MonitoringButton ui={ui} />
+        <button
+          type="button"
+          className="header-action text-xs font-semibold"
+          aria-label={switchLabel}
+          title={switchLabel}
+          lang={t("es", "en")}
+          onClick={toggle}
+        >
+          {language === "en" ? "ES" : "EN"}
+        </button>
         <ThemeButton {...theme} />
         <span aria-hidden="true" className="header-divider h-4" />
         <RepositoryLink />
@@ -174,11 +198,12 @@ export function Header({ ui, theme, ...feed }: HeaderProps): JSX.Element {
           id="open-panel"
           aria-expanded={ui.assistant}
           aria-controls="passenger-panel"
-          aria-label="Open AI assistant"
+          aria-label={t("Open AI assistant", "Abrir asistente de IA")}
           className="whitespace-nowrap text-sm font-semibold md:hidden"
           onClick={open}
         >
-          AI<span className="max-[370px]:hidden"> assistant</span>
+          {t("AI", "IA")}
+          <span className="max-[610px]:hidden">{t(" assistant", " · Asistente")}</span>
         </button>
       </div>
     </header>
@@ -186,6 +211,7 @@ export function Header({ ui, theme, ...feed }: HeaderProps): JSX.Element {
 }
 
 function MonitoringButton({ ui }: Pick<HeaderProps, "ui">): JSX.Element {
+  const { t } = useLanguage();
   return (
     <button
       type="button"
@@ -193,8 +219,12 @@ function MonitoringButton({ ui }: Pick<HeaderProps, "ui">): JSX.Element {
       id="monitor-toggle"
       aria-pressed={ui.monitoring}
       onClick={() => ui.monitor(!ui.monitoring)}
-      aria-label="Monitoring"
-      title={ui.monitoring ? "Return to map" : "Show monitoring"}
+      aria-label={t("Monitoring", "Monitorización")}
+      title={
+        ui.monitoring
+          ? t("Return to map", "Volver al mapa")
+          : t("Show monitoring", "Ver monitorización")
+      }
     >
       <svg
         width="18"

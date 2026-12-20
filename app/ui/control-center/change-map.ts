@@ -7,9 +7,13 @@ import { choice, combine, views } from "./chat-filters";
 import { stationChoice } from "./chat-station";
 import type { MapTarget } from "./map-commands";
 import type { MapChange, MapView, LocalAction } from "@/app/interfaces/chat-map";
-import type { Station } from "@/app/interfaces/stations";
+import { mapLabel } from "./map-language";
 
-type Plan = { filters: Filter[]; station?: Station; visibility: Partial<PanelState["visibility"]> };
+type Plan = {
+  filters: Filter[];
+  station?: MapTarget["stations"][number];
+  visibility: Partial<PanelState["visibility"]>;
+};
 function current(target: MapTarget): Filter[] {
   return target.panel?.filters ?? [];
 }
@@ -21,18 +25,21 @@ function prepare(
   const { field, value } = item;
   if (field === "Show" || field === "Hide") {
     const layer = layers.find((name) => normalize(name) === normalize(value));
-    if (!layer) return "Choose a map layer from " + layers.join(", ") + ".";
+    if (!layer)
+      return target.language === "es"
+        ? "Elige una capa del mapa."
+        : "Choose a map layer from " + layers.join(", ") + ".";
     plan.visibility[layer] = field === "Show";
     return;
   }
   if (field === "Station" || field === "OpenStation") {
-    const station = stationChoice(value, target.stations, target.trains);
+    const station = stationChoice(value, target.stations, target.trains, target.language);
     if (typeof station === "string") return station;
     if (field === "Station") plan.filters.push({ field, value: station.code, label: station.name });
     else plan.station = station;
     return;
   }
-  const match = choice(target.trains, field, value, current(target));
+  const match = choice(target, field, value, current(target));
   if (typeof match === "string") return match;
   plan.filters.push(match);
 }
@@ -46,27 +53,41 @@ export function changeMap(
   const panel = target.panel;
   if (view === "reset" && panel) {
     panel.resetFilters();
-    return "Cleared all filters and restored every map layer.";
+    return target.language === "es"
+      ? "Se han quitado todos los filtros y restaurado todas las capas."
+      : "Cleared all filters and restored every map layer.";
   }
   if (typeof view === "string") {
     apply(views[view]);
-    return describe(views[view]);
+    return describe(views[view], target.language);
   }
   if ("inspect" in view) return inspectMap(view, target);
   if ("place" in view) return nearby(view, target, local);
   if ("trainCode" in view) return selectPublicTrain(view.trainCode, target, local?.id);
+  return configure(view, target, apply);
+}
+function configure(view: MapChange, target: MapTarget, apply: (filters: Filter[]) => void): string {
   const plan: Plan = { filters: [], visibility: {} };
   for (const item of view.items) {
     const problem = prepare(item, target, plan);
-    if (problem) return problem + " The map is unchanged.";
+    if (problem)
+      return (
+        problem + (target.language === "es" ? " El mapa no ha cambiado." : " The map is unchanged.")
+      );
   }
   return commitPlan(plan, view, target, apply);
 }
 
-function describe(filters: Filter[]): string {
-  if (!filters.length) return "Cleared all train filters.";
+function describe(filters: Filter[], language: MapTarget["language"]): string {
+  if (!filters.length)
+    return language === "es"
+      ? "Se han quitado todos los filtros de trenes."
+      : "Cleared all train filters.";
   return (
-    "**Active filters** · " + filters.map((f) => f.field + " · " + (f.label ?? f.value)).join(", ")
+    (language === "es" ? "**Filtros activos** · " : "**Active filters** · ") +
+    filters
+      .map((f) => mapLabel(f.field, language) + " · " + mapLabel(f.label ?? f.value, language))
+      .join(", ")
   );
 }
 function commitPlan(
@@ -79,12 +100,19 @@ function commitPlan(
   if (plan.filters.length) {
     const filters = combine(current(target), plan.filters, view.mode);
     apply(filters);
-    lines.push(describe(filters));
+    lines.push(describe(filters, target.language));
   }
   applyExtras(plan, target);
-  if (plan.station) lines.push("Opened " + plan.station.name + ".");
+  if (plan.station)
+    lines.push(
+      (target.language === "es" ? "Estación abierta · " : "Opened ") + plan.station.name + ".",
+    );
   for (const [name, shown] of Object.entries(plan.visibility))
-    lines.push(name + (shown ? " shown." : " hidden."));
+    lines.push(
+      target.language === "es"
+        ? mapLabel(name, target.language) + (shown ? " · visible" : " · oculta")
+        : name + (shown ? " shown." : " hidden."),
+    );
   return lines.join("\n\n");
 }
 function applyExtras(plan: Plan, target: MapTarget): void {

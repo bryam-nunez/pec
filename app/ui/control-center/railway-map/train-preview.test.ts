@@ -26,3 +26,12 @@ test.each([
 ] as const)("formats an individual delay of %s minutes", (delay, label) => {
   expect(formatDelay(delay)).toBe(label);
 });
+
+test("Spanish train previews distinguish early, on time, late and unreported delays", () => {
+  expect([-3, 0, 12, null].map((minutes) => formatDelay(minutes, "es"))).toEqual([
+    "3 min de adelanto",
+    "En hora",
+    "12 min de retraso",
+    "Sin datos",
+  ]);
+});
