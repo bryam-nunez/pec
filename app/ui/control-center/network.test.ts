@@ -64,3 +64,12 @@ test("station filters combine direct reports and scheduled matches without relax
     fleet.slice(0, 2),
   );
 });
+
+test("an exact train number beats a fuzzy station code without losing the station", () => {
+  const train = { ...trains[0], trainCode: "18014" };
+  const station = { code: "18015", name: "Near match" };
+  expect(search("18014", [station], [train])).toEqual([
+    { group: "Trains", train },
+    { group: "Stations", station },
+  ]);
+});

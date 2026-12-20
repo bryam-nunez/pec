@@ -45,10 +45,16 @@ test("passengers can draft questions locally while sending stays disabled", () =
   expect(page).toMatch(/<button disabled=""[^>]*>Send/);
 });
 
-test("search and filters belong to the header and late trains have a footer toggle", () => {
+test("search and AI share a panel while filters and the late toggle stay available", () => {
   const page = renderToStaticMarkup(<ControlCenter fleet={exampleFleet(3)} />);
   const header = page.slice(0, page.indexOf("</header>"));
-  expect(header).toContain('role="combobox"');
+  const panel = page.slice(page.indexOf("<aside"), page.indexOf("<footer"));
+  expect(header).not.toContain('role="combobox"');
+  expect(panel).toContain('role="combobox"');
+  expect(panel).toContain('aria-label="Question for the assistant"');
+  expect(panel).toContain('id="search-mode"');
+  expect(panel).toContain('id="ai-mode"');
+  expect(panel).toContain("Journey");
   expect(header).toContain('id="filters"');
   expect(page.slice(page.indexOf("<footer"))).toContain('aria-pressed="false"');
 });

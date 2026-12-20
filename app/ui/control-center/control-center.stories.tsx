@@ -18,10 +18,10 @@ export const Preview: Story = {
   play: async ({ canvas }) => {
     const map = canvas.getByRole("main", { name: "Railway map" });
     if (!window.matchMedia("(min-width: 48rem)").matches) {
-      await expect(canvas.getByRole("button", { name: "Open assistant" })).toBeVisible();
+      await expect(canvas.getByRole("button", { name: "Open search and AI" })).toBeVisible();
       return;
     }
-    const assistant = canvas.getByRole("complementary", { name: "Assistant" });
+    const assistant = canvas.getByRole("complementary", { name: "Search and AI" });
     const header = canvas.getByRole("banner");
     const footer = canvas.getByRole("contentinfo");
     await expect(header).toHaveTextContent("Rail control center");
@@ -44,6 +44,23 @@ export const Preview: Story = {
 export const Phone: Story = {
   ...Preview,
   globals: { viewport: { value: "mobile1", isRotated: false } },
+};
+
+export const SearchAndDraft: Story = {
+  args: { fleet: exampleFleet(2) },
+  play: async ({ canvas, userEvent }) => {
+    const trigger = canvas.queryByRole("button", { name: "Open search and AI" });
+    if (trigger) await userEvent.click(trigger);
+    const field = canvas.getByRole("combobox");
+    await userEvent.type(field, "00002");
+    await userEvent.click(canvas.getByRole("button", { name: "AI" }));
+    const draft = canvas.getByRole("textbox", { name: "Question for the assistant" });
+    await userEvent.type(draft, "Is this train on time?");
+    await userEvent.click(canvas.getByRole("button", { name: "Search" }));
+    await expect(field).toHaveValue("00002");
+    await userEvent.click(canvas.getByRole("button", { name: "AI" }));
+    await expect(draft).toHaveValue("Is this train on time?");
+  },
 };
 
 export const EmptyFleet: Story = {
@@ -164,7 +181,7 @@ export const TrainClusters: Story = {
       await step("Open a train card while keeping the assistant visible", async () => {
         await openStationChoices(map);
         const list = await canvas.findByRole("list", { name: "Trains at this position" });
-        const assistant = canvas.getByRole("complementary", { name: "Assistant" });
+        const assistant = canvas.getByRole("complementary", { name: "Search and AI" });
         const train = within(list).getByRole("button", { name: /00002/ });
         await expect(train).toHaveTextContent(/C2.*Guadalajara.*Meco.*7 min late/);
         await userEvent.click(train);

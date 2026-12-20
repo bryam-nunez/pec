@@ -12,12 +12,16 @@ import {
 } from "./network";
 import { type PanelState, layers } from "./use-filters";
 
-type Props = PanelState & { stations: Station[]; trains: Trains };
+export type ChoicesProps = Pick<PanelState, "filters" | "apply" | "status"> & {
+  stations: Station[];
+  trains: Trains;
+};
+type Props = PanelState & ChoicesProps;
 type Field = Exclude<Filter["field"], "Status">;
-const sections = ["Journey", "Service", "Line", "Delay", "Map visibility"] as const;
+const sections = ["Service", "Line", "Delay", "Map visibility"] as const;
 type Section = (typeof sections)[number];
 
-function candidates(field: Field, props: Props): Filter[] {
+function candidates(field: Field, props: ChoicesProps): Filter[] {
   if (field !== "Station") return options(props.trains, field).map((value) => ({ field, value }));
   const stations = props.stations.length ? props.stations : reportedStations(props.trains);
   return stations.map(({ code, name }) => ({ field, value: code, label: name }));
@@ -96,7 +100,12 @@ function FieldSearch({ label, selection, query, search, remove }: SearchProps): 
   );
 }
 
-function matches(field: Field, panel: Props, query: string | undefined, places: boolean): Filter[] {
+function matches(
+  field: Field,
+  panel: ChoicesProps,
+  query: string | undefined,
+  places: boolean,
+): Filter[] {
   if (places && query === undefined) return [];
   const items = candidates(field, panel);
   const needle = normalize(query ?? "");
@@ -105,7 +114,7 @@ function matches(field: Field, panel: Props, query: string | undefined, places: 
   return items.filter((item) => normalize(item.value).includes(needle));
 }
 
-function Choices({ field, panel }: { field: Field; panel: Props }): JSX.Element {
+function Choices({ field, panel }: { field: Field; panel: ChoicesProps }): JSX.Element {
   const [query, setQuery] = useState<string>();
   const label = field === "Station" ? "Stops at" : field;
   const selection = panel.filters.filter((f) => f.field === field);
@@ -180,14 +189,18 @@ function Layers({ panel }: { panel: Props }): JSX.Element {
 
 function Content({ section, panel }: { section: Section; panel: Props }): JSX.Element {
   if (section === "Map visibility") return <Layers panel={panel} />;
-  if (section !== "Journey") return <Choices field={section} panel={panel} />;
+  return <Choices field={section} panel={panel} />;
+}
+
+export function JourneyFields({ panel }: { panel: ChoicesProps }): JSX.Element {
   return (
     <>
+      <h3 className="mb-3 font-semibold">Journey</h3>
       <Choices field="Origin" panel={panel} />
       <Choices field="Destination" panel={panel} />
       <Choices field="Station" panel={panel} />
       <p className="text-xs text-muted-foreground">
-        Includes origins, destinations, next stops and verified timetable stops.
+        {panel.status || "Includes origins, destinations, next stops and verified timetable stops."}
       </p>
     </>
   );

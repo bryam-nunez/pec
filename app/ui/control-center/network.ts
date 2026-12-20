@@ -92,9 +92,17 @@ function score(text: string, q: string): number {
   return text.split(/[\s-]/).some((word) => near(normalize(word), q)) ? 3 : 4;
 }
 
-export function ranked<T>(items: readonly T[], q: string, labels: (item: T) => string[]): T[] {
+export function ranked<T>(
+  items: readonly T[],
+  q: string,
+  labels: (item: T) => string[],
+  priority?: (item: T) => boolean,
+): T[] {
   return items
-    .map((item) => ({ item, rank: Math.min(...labels(item).map((name) => score(name, q))) }))
+    .map((item) => ({
+      item,
+      rank: priority?.(item) ? -1 : Math.min(...labels(item).map((name) => score(name, q))),
+    }))
     .filter((match) => match.rank < 4)
     .sort((a, b) => a.rank - b.rank)
     .slice(0, 8)
@@ -104,17 +112,27 @@ export function ranked<T>(items: readonly T[], q: string, labels: (item: T) => s
 export function search(query: string, stations: Station[], trains: Trains): Result[] {
   const q = normalize(query);
   if (!q) return [];
-  const results: Result[] = [];
-  for (const station of ranked(stations, q, (s) => [s.code, s.name]))
-    results.push({ group: "Stations", station });
-  for (const train of ranked(trains, q, (t) => [
-    t.trainCode,
-    t.line ?? "",
-    t.productName ?? "",
-    t.destinationName ?? "",
-    [t.line, t.destinationName].join(" "),
-  ]))
-    results.push({ group: "Trains", train });
+  const stationsFound = ranked(stations, q, (s) => [s.code, s.name]).map((station): Result => ({
+    group: "Stations",
+    station,
+  }));
+  const exact = (train: TrainPosition): boolean => normalize(train.trainCode) === q;
+  const trainsFound = ranked(
+    trains,
+    q,
+    (t) => [
+      t.trainCode,
+      t.line ?? "",
+      t.productName ?? "",
+      t.destinationName ?? "",
+      [t.line, t.destinationName].join(" "),
+    ],
+    exact,
+  );
+  const matches = trainsFound.map((train): Result => ({ group: "Trains", train }));
+  const results = trainsFound.some(exact)
+    ? [...matches, ...stationsFound]
+    : [...stationsFound, ...matches];
   for (const field of ["Line", "Service", "Destination"] as const) {
     for (const value of ranked(options(trains, field), q, (item) => [item]))
       results.push({ group: `${field}s`, filter: { field, value } });

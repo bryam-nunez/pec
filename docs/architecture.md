@@ -1,8 +1,8 @@
 # PEC architecture
 
-PEC is a deployable [proof of concept](../assignment.md) for monitoring Spain’s railway network. The map is the main workspace. A right-hand assistant panel supports investigation without covering the map. Show a quiet network summary by default and reveal detail when the operator selects a train or incident.
+PEC is a deployable [proof of concept](../assignment.md) for monitoring Spain’s railway network. The map is the main workspace. Passengers can search the network and draft a question in the same panel.
 
-**Current checkout.** The [control center](../app/ui/control-center/control-center.tsx) shows an interactive [map](../app/ui/control-center/railway-map/railway-map.tsx) of mainland Spain with railway lines. The assistant stays mounted while train details appear over the map. It occupies the full right column on desktop and opens in a drawer on phones. See the [passenger walkthrough](development.md#passenger-walkthrough). The [page](../app/page.tsx) reads the [current fleet](../app/backend/runtime/fleet.ts) on each request. Before the first valid snapshot the footer says “Waiting for fleet data…” and leaves the map available. An empty snapshot reports zero trains.
+**Current checkout.** The [control center](../app/ui/control-center/control-center.tsx) shows an interactive [map](../app/ui/control-center/railway-map/railway-map.tsx) of mainland Spain with railway lines. The [panel](../app/ui/control-center/assistant.tsx) opens in [Search](../app/ui/control-center/search.tsx) mode in the right column on desktop or a drawer on phones. Switching modes keeps both inputs mounted so the query and AI draft survive independently in this tab. Search selections use the same map commands as direct interaction. See the [passenger walkthrough](development.md#passenger-walkthrough). The [page](../app/page.tsx) reads the [current fleet](../app/backend/runtime/fleet.ts) on each request. Before the first valid snapshot the footer says “Waiting for fleet data…” and leaves the map available. An empty snapshot reports zero trains.
 
 One server process shares the latest validated snapshot in memory. A failed publish never stores invalid input. When the live reader disconnects it clears the shared snapshot. A restart clears it. [Server startup](../instrumentation.ts) starts one [fleet source](../app/backend/runtime/fleet-source.ts) per process. Development uses Vinext registration. The production start script sets `PEC_SERVE=1` to start at entry load before the first request. The source and state survive module reloads. Restart the server to change source settings or ingestion code.
 
@@ -100,10 +100,11 @@ app/
 └── ui/
     ├── shared/               Reusable controls, including shadcn/ui
     └── control-center/
-        ├── header/
+        ├── toolbar.tsx
         ├── railway-map/
-        ├── assistant/
-        └── network-status/
+        ├── assistant.tsx
+        ├── search.tsx
+        └── summary.tsx
 ```
 
 Start at the route to see what the passenger requested. Follow its runtime import to see which dependencies are supplied. Open the pipeline to read the behavior, then an operator for the details.

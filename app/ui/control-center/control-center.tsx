@@ -7,7 +7,7 @@ import { useExplorer } from "./use-explorer";
 import { StationPanel } from "./station-panel";
 import { Summary } from "./summary";
 import { Assistant } from "./assistant";
-import { Toolbar, FilterPanel } from "./toolbar";
+import { FilterButton, FilterPanel } from "./toolbar";
 import "./workspace.css";
 
 type ControlCenterProps = { fleet: FleetSnapshot | null; warning?: string; source?: string };
@@ -25,13 +25,14 @@ export function ControlCenter(props: ControlCenterProps): JSX.Element {
     else select(null);
   }
   const data = networkCounts(ui, live);
-  const toolbar = <Toolbar key={ui.version} {...ui} trains={trains} />;
+  function close(): void {
+    ui.show(false);
+    if (ui.assistant) document.getElementById("open-panel")?.focus();
+  }
 
   return (
     <div className="workspace">
-      <Header source={source} open={() => ui.show(true)}>
-        {toolbar}
-      </Header>
+      <Header source={source} ui={ui} />
       <RailwayMap
         controls={ui}
         path={path}
@@ -45,17 +46,11 @@ export function ControlCenter(props: ControlCenterProps): JSX.Element {
           (active || station) && <Details ui={ui} path={path} pick={pick} trains={trains} />
         )}
       </RailwayMap>
-      {ui.assistant && (
-        <button
-          aria-label="Dismiss assistant"
-          className="fixed inset-0 z-[9] md:hidden"
-          onClick={() => ui.show(false)}
-        />
-      )}
       <Assistant
         focus={{ train: active, station, line: selectedLine(ui) }}
         open={ui.assistant}
-        close={() => ui.show(false)}
+        version={ui.version}
+        search={{ ...ui, trains, close }}
       />
       <Summary filters={ui.filters} {...data} warning={warning} apply={ui.apply} select={pick} />
     </div>
@@ -64,27 +59,32 @@ export function ControlCenter(props: ControlCenterProps): JSX.Element {
 
 function Header({
   source,
-  open,
-  children,
+  ui,
 }: {
   source: string;
-  open: () => void;
-  children: JSX.Element;
+  ui: ReturnType<typeof useExplorer>;
 }): JSX.Element {
+  function open(): void {
+    ui.setMenu(false);
+    ui.show(true);
+  }
   return (
     <header className="network-header">
       <span className="text-lg font-bold tracking-tight">PEC</span>
       <h1 className="sr-only">Rail control center</h1>
-      {children}
+      <FilterButton menu={ui.menu} toggleMenu={() => ui.setMenu(!ui.menu)} />
       <span className="ml-auto whitespace-nowrap text-xs tabular-nums text-muted-foreground">
         {source}
       </span>
       <button
-        aria-label="Open assistant"
+        id="open-panel"
+        aria-expanded={ui.assistant}
+        aria-controls="passenger-panel"
+        aria-label="Open search and AI"
         className="text-sm font-semibold md:hidden"
         onClick={open}
       >
-        Assistant
+        Search / AI
       </button>
     </header>
   );

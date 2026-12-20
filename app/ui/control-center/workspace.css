@@ -33,14 +33,16 @@
 .assistant {
   display: none;
   flex-direction: column;
-  overflow: auto;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
   background: var(--background);
 }
 .assistant.shown {
   display: flex;
   position: fixed;
   inset: auto 0 0;
-  max-height: 85dvh;
+  height: 85dvh;
   z-index: 10;
   border-radius: 20px 20px 0 0;
   box-shadow: 0 0 0 100vh #0004;
@@ -54,7 +56,7 @@
     display: flex;
     grid-area: 1/2/4/3;
     position: static;
-    max-height: none;
+    height: auto;
     box-shadow: none;
     border-left: 1px solid var(--border);
     border-radius: 0;
@@ -71,17 +73,9 @@
   position: relative;
   z-index: 6;
 }
-.tools {
-  position: relative;
-  flex: 1;
-  min-width: 0;
-  max-width: 32rem;
-  margin-inline: auto;
-  font-size: 14px;
-}
 .search-bar {
   display: flex;
-  height: 38px;
+  height: 42px;
   align-items: center;
   border: 1px solid var(--border);
   border-radius: 10px;
@@ -131,18 +125,17 @@
 @media (max-width: 767px) {
   .network-header {
     flex-wrap: wrap;
-    gap: 8px 14px;
-    padding: 8px 12px;
-  }
-  .tools {
-    order: 1;
-    flex-basis: 100%;
-    max-width: none;
+    gap: 8px;
+    padding: 8px;
   }
   .search-bar kbd {
     display: none;
   }
-  .search-bar input {
+  #filters {
+    padding-inline: 8px;
+  }
+  .assistant input,
+  .assistant textarea {
     font-size: 16px;
   }
 }
@@ -163,20 +156,6 @@
     padding-inline: 5px;
     gap: 3px;
   }
-}
-.tools .menu {
-  position: absolute;
-  left: 0;
-  top: 44px;
-  width: 100%;
-  background: var(--background);
-  padding: 4px;
-  box-shadow: 0 5px 20px #0002;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  max-height: calc(100dvh - 190px);
-  overflow: auto;
-  overscroll-behavior: contain;
 }
 .chip {
   display: block;
@@ -237,9 +216,6 @@
     right: 50px;
     bottom: 30px;
   }
-}
-.workspace .tools:focus-within .menu {
-  z-index: 1;
 }
 .assistant textarea {
   min-height: 3rem;

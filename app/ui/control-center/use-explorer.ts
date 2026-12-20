@@ -48,7 +48,11 @@ function useKeys(layer: TrainLayer | undefined, reset: () => void, escape: () =>
       )
         return;
       const actions: Record<string, () => void> = {
-        "/": () => document.getElementById("find")?.focus(),
+        "/": () => {
+          if (!window.matchMedia("(min-width: 48rem)").matches)
+            document.querySelector<HTMLButtonElement>("#open-panel")?.click();
+          document.getElementById("search-mode")?.click();
+        },
         f: () => document.getElementById("filters")?.click(),
         home: reset,
         "+": () => layer?.map.zoomIn(),
