@@ -52,30 +52,29 @@ function Choice({
 }
 type SearchProps = {
   label: string;
-  selection?: Filter[];
+  selection: Filter[];
   query: string | undefined;
   remove: (item: Filter) => void;
   search: (value: string) => void;
 };
 function FieldSearch({ label, selection, query, search, remove }: SearchProps): JSX.Element {
-  const names =
-    selection
-      ?.toReversed()
-      .map((item) => item.label ?? item.value)
-      .join(", ") ?? "";
-  const latest = selection?.at(-1);
+  const names = selection
+    .toReversed()
+    .map((item) => item.label ?? item.value)
+    .join(", ");
+  const latest = selection.at(-1);
   const collapsed = Boolean(names && query === undefined);
   function selectNames(input: HTMLInputElement): void {
     if (collapsed) input.select();
   }
   return (
     <label className="block">
-      {selection && <span className="text-xs font-semibold text-muted-foreground">{label}</span>}
+      <span className="text-xs font-semibold text-muted-foreground">{label}</span>
       <input
         type={collapsed ? "text" : "search"}
         aria-label={label}
         title={names || undefined}
-        placeholder={selection ? "Find a station…" : "Search " + label.toLowerCase() + "…"}
+        placeholder="Find a station…"
         className="my-1 w-full truncate rounded-lg border bg-muted px-3 py-2 focus:outline-teal-700"
         value={query ?? names}
         onFocus={(e) => selectNames(e.currentTarget)}
@@ -109,9 +108,7 @@ function matches(
   if (places && query === undefined) return [];
   const items = candidates(field, panel);
   const needle = normalize(query ?? "");
-  if (!needle) return items;
-  if (places) return ranked(items, needle, (item) => [item.value, item.label ?? ""]);
-  return items.filter((item) => normalize(item.value).includes(needle));
+  return needle ? ranked(items, needle, (item) => [item.value, item.label ?? ""]) : items;
 }
 
 function Choices({ field, panel }: { field: Field; panel: ChoicesProps }): JSX.Element {
@@ -128,10 +125,10 @@ function Choices({ field, panel }: { field: Field; panel: ChoicesProps }): JSX.E
   }
   return (
     <div className="mb-2" onBlur={places ? leave : undefined}>
-      {field !== "Delay" && (
+      {places && (
         <FieldSearch
           label={label}
-          selection={places ? selection : undefined}
+          selection={selection}
           query={query}
           search={setQuery}
           remove={(item) => {

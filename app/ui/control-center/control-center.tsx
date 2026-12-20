@@ -35,6 +35,7 @@ export function ControlCenter(props: ControlCenterProps): JSX.Element {
       <Header source={source} ui={ui} />
       <RailwayMap
         controls={ui}
+        toolbar={<FilterButton menu={ui.menu} toggleMenu={() => ui.setMenu(!ui.menu)} />}
         path={path}
         fleet={visible}
         selection={active?.id ?? null}
@@ -72,7 +73,6 @@ function Header({
     <header className="network-header">
       <span className="text-lg font-bold tracking-tight">PEC</span>
       <h1 className="sr-only">Rail control center</h1>
-      <FilterButton menu={ui.menu} toggleMenu={() => ui.setMenu(!ui.menu)} />
       <span className="ml-auto whitespace-nowrap text-xs tabular-nums text-muted-foreground">
         {source}
       </span>

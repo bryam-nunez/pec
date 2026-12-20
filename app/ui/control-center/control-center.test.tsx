@@ -55,7 +55,9 @@ test("search and AI share a panel while filters and the late toggle stay availab
   expect(panel).toContain('id="search-mode"');
   expect(panel).toContain('id="ai-mode"');
   expect(panel).toContain("Journey");
-  expect(header).toContain('id="filters"');
+  expect(header).not.toContain('id="filters"');
+  const map = page.slice(page.indexOf("<main"), page.indexOf("</main>"));
+  expect(map).toMatch(/<button[^>]*id="filters"[^>]*aria-label="Filters"/);
   expect(page.slice(page.indexOf("<footer"))).toContain('aria-pressed="false"');
 });
 

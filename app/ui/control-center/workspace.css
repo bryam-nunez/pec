@@ -95,15 +95,6 @@
   font-size: 12px;
   margin-right: 10px;
 }
-#filters {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 26px;
-}
-#filters[aria-expanded="true"] {
-  color: #00716a;
-}
 .workspace footer .late-toggle {
   display: inline-flex;
   align-items: center;
@@ -130,9 +121,6 @@
   }
   .search-bar kbd {
     display: none;
-  }
-  #filters {
-    padding-inline: 8px;
   }
   .assistant input,
   .assistant textarea {

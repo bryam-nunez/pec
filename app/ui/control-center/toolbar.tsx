@@ -2,8 +2,8 @@ import type { JSX } from "react";
 export { FilterPanel } from "./filter-panel";
 const icon = {
   "aria-hidden": true,
-  width: 16,
-  height: 16,
+  width: 20,
+  height: 20,
   viewBox: "0 0 24 24",
   fill: "none",
   stroke: "currentColor",
@@ -29,12 +29,15 @@ export function FilterButton({
   return (
     <button
       id="filters"
+      aria-label="Filters"
+      aria-keyshortcuts="F"
+      title="Filters (F)"
       aria-controls={menu ? "filter-panel" : undefined}
-      className="rounded-lg border px-3 py-2 text-sm font-medium hover:bg-muted"
+      className="absolute top-2 left-2 z-2 grid size-11 place-items-center rounded-xl border bg-background shadow-md hover:bg-muted aria-expanded:bg-teal-800 aria-expanded:text-white @min-[660px]:top-3 @min-[660px]:left-4"
       aria-expanded={menu}
-      onClick={() => toggleMenu()}
+      onClick={toggleMenu}
     >
-      <FilterIcon /> Filters
+      <FilterIcon />
     </button>
   );
 }
