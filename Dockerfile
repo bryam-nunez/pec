@@ -17,6 +17,7 @@ ENV NODE_ENV=production PEC_SERVE=1
 COPY --from=build /pec/package.json ./
 COPY --from=build /pec/node_modules ./node_modules
 COPY --from=build /pec/.vinext/build ./.vinext/build
+COPY LICENSE ./
 USER 1000:1000
 EXPOSE 3000
 CMD ["./node_modules/.bin/vinext", "start", "--outDir", ".vinext/build", "--hostname", "0.0.0.0", "--port", "3000"]

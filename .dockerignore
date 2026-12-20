@@ -5,6 +5,7 @@
 !rules/**
 !docs/
 !docs/railway-data.md
+!LICENSE
 !package.json
 !pnpm-lock.yaml
 !pnpm-workspace.yaml

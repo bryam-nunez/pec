@@ -119,3 +119,7 @@ The server keeps 1,440 one-minute buckets in memory. Restarting clears them.
 The current minute is partial. Bars group 1, 6 or 24 minutes each. Timing percentiles
 use histogram upper bounds. Metrics retain counts and timings only, without chat
 text, train identifiers, credentials or per-tab histories.
+
+## License
+
+PEC is available under the [MIT License](LICENSE). Third-party software, map tiles and railway data retain their respective licenses and attribution requirements.
