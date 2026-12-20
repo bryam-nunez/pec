@@ -24,35 +24,82 @@ export type Chat = {
   pending?: string;
   partial: string;
   error: boolean;
+  clear: () => void;
+  undo?: () => void;
   send: (question: string) => void;
 };
 
-export function useChat(connection: ChatInput["connection"], clearDraft: () => void): Chat {
+function useChatHistory(): {
+  turns: Turn[];
+  setTurns: (turns: Turn[]) => void;
+  clear: () => void;
+  undo?: () => void;
+  discard: () => void;
+} {
   const [turns, setTurns] = useState<Turn[]>([]);
+  const [previous, setPrevious] = useState<Turn[]>();
+  useEffect(() => {
+    if (!previous) return;
+    const timer = window.setTimeout(() => setPrevious(undefined), 5000);
+    return (): void => window.clearTimeout(timer);
+  }, [previous]);
+  function clear(): void {
+    setPrevious(turns.length ? turns : undefined);
+    setTurns([]);
+  }
+  function undo(): void {
+    if (previous) setTurns(previous);
+    setPrevious(undefined);
+  }
+  return {
+    turns,
+    setTurns,
+    clear,
+    undo: previous ? undo : undefined,
+    discard: () => setPrevious(undefined),
+  };
+}
+
+export function useChat(connection: ChatInput["connection"], clearDraft: () => void): Chat {
+  const history = useChatHistory();
   const [pending, setPending] = useState<string>();
   const [partial, setPartial] = useState("");
   const [error, setError] = useState(false);
   const active = useRef<AbortController | null>(null);
   useEffect(() => (): void => active.current?.abort(), []);
+  function clear(): void {
+    active.current?.abort();
+    active.current = null;
+    setPending(undefined);
+    setPartial("");
+    setError(false);
+    history.clear();
+  }
   function send(question: string): void {
     if (active.current || !question.trim() || question.length > questionLimit) return;
+    history.discard();
     const controller = new AbortController();
     active.current = controller;
     setError(false);
     setPending(question);
     setPartial("");
-    const history = turns.slice(-historyLimit);
-    void requestAnswer({ question, history, connection }, controller.signal, setPartial)
+    const turns = history.turns.slice(-historyLimit);
+    void requestAnswer({ question, history: turns, connection }, controller.signal, (text) => {
+      if (!controller.signal.aborted) setPartial(text);
+    })
       .then((answer) => {
         if (controller.signal.aborted) return;
-        setTurns([...turns, { question, answer }]);
+        history.setTurns([...history.turns, { question, answer }]);
         clearDraft();
       })
-      .catch(() => setError(true))
+      .catch(() => {
+        if (!controller.signal.aborted) setError(true);
+      })
       .finally(() => {
+        if (active.current !== controller) return;
         active.current = null;
         setPending(undefined);
       });
   }
-  return { turns, pending, partial, error, send };
+  return { turns: history.turns, pending, partial, error, send, clear, undo: history.undo };
 }

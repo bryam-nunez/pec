@@ -34,6 +34,8 @@ Press Enter or click the arrow to send. Shift+Enter adds a line. A visible selec
 
 Replies appear as the model generates them. Only completed answers enter conversation history. If the stream is interrupted, PEC removes the partial reply and restores your question for editing or retry. A question including its label can contain up to 4,000 characters. Each request includes up to eight previous question and answer pairs from this tab.
 
+Click the trash icon beside **Model settings** to clear this tab’s conversation and stop any reply in progress. Your draft, settings and map selection stay in place. **Undo** restores completed turns for five seconds. Sending another message ends that window immediately. Clearing the tab cannot recall messages already sent to the provider.
+
 ## Assistant privacy requirements
 
 Each tab keeps its conversation in memory. Reloading, closing the tab, switching configuration sources or editing connection settings clears that conversation. An unsent draft survives settings changes. Review it before sending to a different provider.

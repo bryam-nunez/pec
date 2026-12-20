@@ -2,7 +2,7 @@ import type { JSX } from "react";
 import type { Connection, ModelOptions } from "@/app/interfaces/model";
 import type { ModelState, SettingsState } from "./use-model-settings";
 
-function SettingsButton({ open }: { open: () => void }): JSX.Element {
+export function SettingsButton({ open }: { open: () => void }): JSX.Element {
   return (
     <button
       type="button"
@@ -30,40 +30,37 @@ function SettingsButton({ open }: { open: () => void }): JSX.Element {
 }
 
 export function ModelSettings({ model }: { model: ModelState }): JSX.Element {
-  const { dialog, open, options, settings, state } = model;
+  const { dialog, options, settings, state } = model;
   return (
-    <>
-      <SettingsButton open={open} />
-      <dialog
-        ref={dialog}
-        aria-labelledby="model-title"
-        onKeyDown={(event) => event.stopPropagation()}
-        className="m-auto max-h-[90dvh] w-[min(26rem,92vw)] overflow-y-auto rounded-2xl border bg-background p-5 text-sm text-foreground shadow-xl backdrop:bg-black/35"
-      >
-        <div className="mb-3 flex items-center justify-between">
-          <h2 id="model-title" className="text-base font-semibold">
-            Model settings
-          </h2>
-          <button
-            type="button"
-            aria-label="Close model settings"
-            className="size-9 rounded-lg hover:bg-muted"
-            onClick={() => dialog.current?.close()}
-          >
-            ✕
-          </button>
-        </div>
-        {options ? (
-          <Settings options={options} settings={settings} />
-        ) : state === "unavailable" ? (
-          <p role="status">
-            Settings are unavailable. Check your connection, then reopen Model settings.
-          </p>
-        ) : (
-          <p>Loading…</p>
-        )}
-      </dialog>
-    </>
+    <dialog
+      ref={dialog}
+      aria-labelledby="model-title"
+      onKeyDown={(event) => event.stopPropagation()}
+      className="m-auto max-h-[90dvh] w-[min(26rem,92vw)] overflow-y-auto rounded-2xl border bg-background p-5 text-sm text-foreground shadow-xl backdrop:bg-black/35"
+    >
+      <div className="mb-3 flex items-center justify-between">
+        <h2 id="model-title" className="text-base font-semibold">
+          Model settings
+        </h2>
+        <button
+          type="button"
+          aria-label="Close model settings"
+          className="size-9 rounded-lg hover:bg-muted"
+          onClick={() => dialog.current?.close()}
+        >
+          ✕
+        </button>
+      </div>
+      {options ? (
+        <Settings options={options} settings={settings} />
+      ) : state === "unavailable" ? (
+        <p role="status">
+          Settings are unavailable. Check your connection, then reopen Model settings.
+        </p>
+      ) : (
+        <p>Loading…</p>
+      )}
+    </dialog>
   );
 }
 
