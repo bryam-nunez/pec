@@ -2,9 +2,9 @@
 
 PEC is a deployable [proof of concept](../assignment.md) for monitoring Spain’s railway network. The map is the main workspace. A right-hand assistant panel supports investigation without covering the map. Show a quiet network summary by default and reveal detail when the operator selects a train or incident.
 
-**Current checkout.** The [control center](../app/ui/control-center/control-center.tsx) shows an interactive [map](../app/ui/control-center/railway-map/railway-map.tsx) of mainland Spain with railway lines. The assistant stays mounted while train details appear over the map. It occupies the full right column on desktop and opens in a drawer on phones. See the [passenger walkthrough](development.md#passenger-walkthrough). The [page](../app/page.tsx) reads the [current fleet](../app/backend/pipelines/current-fleet.ts) on each request. Before the first valid snapshot the footer says “Waiting for fleet data…” and leaves the map available. An empty snapshot reports zero trains.
+**Current checkout.** The [control center](../app/ui/control-center/control-center.tsx) shows an interactive [map](../app/ui/control-center/railway-map/railway-map.tsx) of mainland Spain with railway lines. The assistant stays mounted while train details appear over the map. It occupies the full right column on desktop and opens in a drawer on phones. See the [passenger walkthrough](development.md#passenger-walkthrough). The [page](../app/page.tsx) reads the [current fleet](../app/backend/runtime/fleet.ts) on each request. Before the first valid snapshot the footer says “Waiting for fleet data…” and leaves the map available. An empty snapshot reports zero trains.
 
-One server process shares the latest validated snapshot in memory. A failed publish never stores invalid input. When the live reader disconnects it clears the shared snapshot. A restart clears it. [Server startup](../instrumentation.ts) starts one [fleet source](../app/backend/pipelines/fleet-source.ts) per process. Development uses Vinext registration. The production start script sets `PEC_SERVE=1` to start at entry load before the first request. The source and state survive module reloads. Restart the server to change source settings or ingestion code.
+One server process shares the latest validated snapshot in memory. A failed publish never stores invalid input. When the live reader disconnects it clears the shared snapshot. A restart clears it. [Server startup](../instrumentation.ts) starts one [fleet source](../app/backend/runtime/fleet-source.ts) per process. Development uses Vinext registration. The production start script sets `PEC_SERVE=1` to start at entry load before the first request. The source and state survive module reloads. Restart the server to change source settings or ingestion code.
 
 Live mode shares the recorder’s SSE parser. It treats blank origin, destination and next station codes as missing so one unknown stop cannot block a fleet update. A dropped connection, invalid event or 90 seconds without a valid snapshot triggers a reconnect. Retries start at five seconds and double up to a minute, respecting longer provider rate limits. A valid snapshot resets the delay. The header shows the last publication time. During upstream outages the server emits the JSON string `"unavailable"` to current and new subscribers and clears the timestamp. Recorded mode uses the existing replay clock instead. The assistant supports local drafts only.
 
@@ -42,7 +42,7 @@ The panel displays the current SSE report immediately. `GET /api/trains/{id}` re
 
 The [browser](../app/ui/control-center/use-journey.ts) uses the returned live report to verify the selection. Only SSE updates the displayed train. A change to ID, service type, train code, trip ID, endpoints, next station or Madrid service day cancels obsolete requests. Movement and delay updates keep the existing evidence. Stops and missing paths refresh after a minute. A partial schedule identifies the limit of known stops. Stop times remain outside this view.
 
-The [timetable resolver](../app/backend/ingestion/timetable.ts) tries a local Renfe schedule first. Only verified rail services with unresolved stops use the provider cache and queue. A missing rail index, a bus or a mixed block leaves the fleet report visible without a stop list. A scheduled stop list carries its service date while the fleet remains the source for current delay and next station. The [passenger journey study](passenger-journeys.md) checks which selected trains can be linked to scheduled stops and a route on the map.
+The [timetable resolver](../app/backend/operators/railway/effectful/timetable.ts) tries a local Renfe schedule first. Only verified rail services with unresolved stops use the provider cache and queue. A missing rail index, a bus or a mixed block leaves the fleet report visible without a stop list. A scheduled stop list carries its service date while the fleet remains the source for current delay and next station. The [passenger journey study](passenger-journeys.md) checks which selected trains can be linked to scheduled stops and a route on the map.
 
 Selecting a train also requests `GET /api/trains/{id}?view=path` independently of stops. [useRailPath](../app/ui/control-center/use-journey.ts) cancels obsolete requests and keys results to the journey. MapLibre draws known sections as solid lines below markers and labels. Sparse timetable shapes retain their usable sections. Both timetable and provider paths can return a separate [estimated link](railway-data.md#estimated-railway-links) between adjacent sections. The browser draws estimates as dashed lines, falling back to a straight link between distinct endpoints. Estimates never change the confirmed sections or the cached provider response. Switching trains or clearing selection removes the old line. The panel reports full, partial or unavailable coverage because small breaks can disappear at overview zoom.
 
@@ -56,9 +56,29 @@ app/
 ├── api/                      HTTP routes
 ├── interfaces/               Data shared across the network boundary
 ├── backend/
-│   ├── ingestion/            Connect, validate and normalize provider data
-│   ├── operators/            Composable processing steps
-│   └── pipelines/            Order steps and coordinate their execution
+│   ├── runtime/              Assemble services and execute Effects
+│   ├── pipelines/            Compose workflows against contracts
+│   └── operators/
+│       ├── ingestion/
+│       │   ├── pure/         Parse incoming reports
+│       │   └── effectful/
+│       │       ├── settings/       Environment settings
+│       │       ├── current-fleet/  Shared snapshot
+│       │       └── fleet-source/
+│       │           ├── service.ts
+│       │           └── implementations/
+│       │               ├── live.ts
+│       │               ├── recording.ts
+│       │               └── replay-fleet.ts
+│       └── railway/
+│           ├── pure/         Calculate distances and station calls
+│           └── effectful/
+│               ├── provider/       HTTP
+│               ├── queue/          Request scheduling
+│               ├── cache/          Cached journey evidence
+│               ├── timetable/      Daily files
+│               ├── track-network/  Railway map files
+│               └── railway-data.ts Compose the services
 └── ui/
     ├── shared/               Reusable controls, including shadcn/ui
     └── control-center/
@@ -68,20 +88,37 @@ app/
         └── network-status/
 ```
 
-Vinext keeps the React page and HTTP handlers in one Vite+ project. Keep the route files thin. A route translates an HTTP request into a pipeline call and returns the result. If an event needs dispatching inside a pipeline, keep that decision there until several pipelines need the same routing logic.
+Start at the route to see what the passenger requested. Follow its runtime import to see which dependencies are supplied. Open the pipeline to read the behavior, then an operator for the details.
+
+- [Fleet startup](../app/backend/runtime/fleet-source.ts) chooses the live feed or a completed recording. Both implement [FleetSource](../app/backend/operators/ingestion/effectful/fleet-source/service.ts). A Layer supplies that service to [ingestFleet](../app/backend/pipelines/ingest-fleet.ts). Adding a source changes the runtime selection and adds an implementation. The pipeline still receives reports.
+- [Passenger requests](../app/backend/runtime/railway.ts) supply [JourneyReader](../app/backend/operators/railway/effectful/journey-reader.ts) with the latest fleet and a lookup backed by the shared queue. [readJourney](../app/backend/pipelines/read-journey.ts) checks the train again after the wait. A changed delay keeps the path, a changed journey drops the old path and a departed train returns no result.
+
+### When does an operator need a service?
+
+| Responsibility                                                     | Location under `operators/<category>/`                     |
+| ------------------------------------------------------------------ | ---------------------------------------------------------- |
+| Calculate a result from explicit inputs                            | `pure/`                                                    |
+| Validate, fail or combine Effects using declared dependencies      | `effectful/`                                               |
+| Access files, network, configuration, time or shared mutable state | `effectful/<capability>/service.ts` and `implementations/` |
+
+Use a service for an external capability even when there is one implementation. Keep the contract independent of the adapter. A temporary set of visited vertices inside a calculation can stay local. A cache that carries results between requests needs a service.
+
+The [railway service](../app/backend/operators/railway/effectful/railway-data.ts) asks for `RequestQueue`, `JourneyCache`, `TimetableStore` and `TrackNetwork`. The [runtime](../app/backend/runtime/railway-services.ts) supplies the four Layers. The queue also requires `RailwayProvider`. It shares a request budget across passengers and chat. The runtime builds these services once for the server. An isolated test can supply a simulated provider and timetable.
+
+The [settings implementation](../app/backend/operators/ingestion/effectful/settings/implementations/environment.ts) reads the environment at startup. The [runtime](../app/backend/runtime/settings.ts) supplies those settings. Browser code only receives a flag indicating recorded mode. Keep shared browser data in `interfaces/`.
 
 ## Follow one fleet update
 
 ```text
-Provider → ingestion → fleet pipeline → API → browser state → map
-                            │                     │
-                      calls operators       selected train ID
+Provider → live parser ─┐
+                        ├→ ingestFleet → current fleet → SSE → map
+Recording → replay ─────┘
 ```
 
 Suppose train 03112 is selected. Its delay changes from 5 to 17 minutes.
 
 1. **Ingestion** validates the provider snapshot and converts the delay to the agreed unit. The server owns the upstream connection, retry policy and provider limits. Opening another browser tab should reuse the feed.
-2. **The pipeline** runs operators in order. A pure operator calculates a delay from supplied times. An effectful operator can persist an observation. Use Effect to make external dependencies and possible failures explicit. Pass the observation time into pure calculations.
+2. **The pipeline** publishes each valid report to the shared fleet. A disconnect clears it and signals unavailability to subscribers.
 3. **The API** sends the updated snapshot using the shared interface. The browser keeps the latest snapshot separately from the selected ID.
 4. **The UI** looks up 03112 in the new snapshot. The details now show 17 minutes without a second click. If the feed stops, remove live information and display the error. An unavailable feed and a valid empty fleet need distinct displays.
 
@@ -97,16 +134,16 @@ Replay and live ingestion share [FleetSnapshot](../app/interfaces/fleet.ts). Eff
 
 These are the intended import directions between areas. Each area can also use its own files.
 
-| Area          | May import from           |
-| ------------- | ------------------------- |
-| `api/`        | `backend/`, `interfaces/` |
-| `backend/`    | `interfaces/`             |
-| `ui/`         | `interfaces/`             |
-| `interfaces/` | No other PEC area         |
+| Area          | May import from                   |
+| ------------- | --------------------------------- |
+| `api/`        | `backend/runtime/`, `interfaces/` |
+| `backend/`    | `interfaces/`                     |
+| `ui/`         | `interfaces/`                     |
+| `interfaces/` | No other PEC area                 |
 
 The browser talks to routes over HTTP. Keep provider clients, credentials and model integrations on the server. Shared schemas must be safe to load in the browser.
 
-**Enforcement today.** Oxlint checks the table against direct import paths. Put deterministic steps in `backend/operators/pure/` and steps that perform I/O in `backend/operators/effectful/`. A pipeline can call both. The [boundary checks](rules.md#application-boundaries) catch specific imports and calls. Review indirect dependencies and changes to the meaning of shared fields separately.
+Oxlint checks direct imports. The runtime can call a single operator directly for simple reads such as a station catalog. The [boundary checks](rules.md#application-boundaries) catch specific imports and calls. Review indirect dependencies and changes to the meaning of shared fields separately.
 
 ## Grow the UI through examples
 

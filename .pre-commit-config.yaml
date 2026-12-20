@@ -25,6 +25,13 @@ repos:
         files: '^(sgconfig\.yaml|(rules/ast-grep|tests/rules)/.*\.yaml)$'
         pass_filenames: false
 
+      - id: application-tests
+        name: Run application tests
+        entry: vp test --run
+        language: system
+        pass_filenames: false
+        always_run: true
+
       - id: gitmessage-exists
         name: Commit message draft exists
         entry: bash -c 'test -f "$(git rev-parse --git-dir)/.gitmessage"'

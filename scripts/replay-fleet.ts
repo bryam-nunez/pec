@@ -1,7 +1,7 @@
 import { readFile, readdir } from "node:fs/promises";
 import { parseArgs } from "node:util";
 import { Console, Effect, Stream } from "effect";
-import { replayFleet } from "../app/backend/pipelines/replay-fleet.ts";
+import { replayFleet } from "../app/backend/operators/ingestion/effectful/fleet-source/implementations/replay-fleet.ts";
 
 async function latestRecording(): Promise<string> {
   const files = await readdir("recordings");

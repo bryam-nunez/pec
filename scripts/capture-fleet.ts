@@ -1,11 +1,11 @@
 import { appendFileSync, mkdirSync, renameSync, writeFileSync } from "node:fs";
 import { parseArgs } from "node:util";
-import { fleetParser } from "../app/backend/ingestion/fleet-parser.ts";
-import { railwayData } from "../app/backend/ingestion/railway-data.ts";
+import { fleetParser } from "../app/backend/operators/ingestion/pure/fleet-parser.ts";
+import { openFleetStream } from "../app/backend/operators/railway/effectful/provider/implementations/http.ts";
 
 async function capture(minutes: number): Promise<void> {
   const signal = AbortSignal.timeout(minutes * 60_000);
-  const stream = await railwayData.openFleetStream(signal);
+  const stream = await openFleetStream(signal);
   mkdirSync("recordings", { recursive: true });
   const path = `recordings/fleet-${minutes}m-${Date.now()}.ndjson`;
   const partial = path + ".partial";

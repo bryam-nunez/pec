@@ -1,0 +1,33 @@
+id: effect-runtime-only-ts
+valid:
+  - "Stream.runForEach(reports, publish)"
+  - "Effect.flatMap(decode)"
+  - "const program = Effect.succeed(train)"
+invalid:
+  - "Effect.runSync(program)"
+  - "E.runPromiseExitWith(context)(effect)"
+  - "const execute = runtime.runFork"
+  - "Effect['runCallback'](program)"
+  - "import { runPromise as start } from 'effect/Effect'"
+  - "const { runSync: start } = Effect"
+  - "ManagedRuntime.make(layer)"
+  - "Layer.provideMerge(other)"
+  - "Stream.toReadableStreamWith(events, context)"
+  - "program.pipe(Effect.provide(layer))"
+---
+id: effect-runtime-only-tsx
+valid:
+  - "Stream.runForEach(reports, publish)"
+  - "Effect.flatMap(decode)"
+  - "const program = Effect.succeed(train)"
+invalid:
+  - "Effect.runSync(program)"
+  - "E.runPromiseExitWith(context)(effect)"
+  - "const execute = runtime.runFork"
+  - "Effect['runCallback'](program)"
+  - "import { runPromise as start } from 'effect/Effect'"
+  - "const { runSync: start } = Effect"
+  - "ManagedRuntime.make(layer)"
+  - "Layer.provideMerge(other)"
+  - "Stream.toReadableStreamWith(events, context)"
+  - "program.pipe(Effect.provide(layer))"

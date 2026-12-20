@@ -1,7 +1,7 @@
 import { Effect } from "effect";
 import { expect, test, vi } from "vite-plus/test";
-import { railwayData } from "@/app/backend/ingestion/railway-data";
-import { currentFleet } from "@/app/backend/pipelines/current-fleet";
+import { railwayData } from "@/app/backend/runtime/railway";
+import { currentFleet } from "@/app/backend/runtime/fleet";
 import { GET } from "./route";
 
 function load(id: string): Promise<Response> {

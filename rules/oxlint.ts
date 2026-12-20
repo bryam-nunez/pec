@@ -1,106 +1,7 @@
 import { recommended as effect } from "@effect/tsgo/oxlint-presets";
 import type { OxlintConfig } from "vite-plus/lint";
 
-const pureImports = {
-  // Allow deterministic crypto helpers such as createHash.
-  paths: ["crypto", "node:crypto"].map((name) => ({
-    name,
-    importNames: [
-      "randomUUID",
-      "randomInt",
-      "randomBytes",
-      "randomFill",
-      "randomFillSync",
-      "getRandomValues",
-    ],
-    message: "Generate randomness outside the domain and pass it in.",
-  })),
-  // Load files, network responses and database records in adapters.
-  patterns: [
-    "fs",
-    "fs/*",
-    "node:fs",
-    "node:fs/*",
-    "http",
-    "node:http",
-    "https",
-    "node:https",
-    "http2",
-    "node:http2",
-    "net",
-    "node:net",
-    "tls",
-    "node:tls",
-    "dgram",
-    "node:dgram",
-    "dns",
-    "dns/*",
-    "node:dns",
-    "node:dns/*",
-    "node:sqlite",
-    "sqlite3",
-    "better-sqlite3",
-    "pg",
-    "mysql2",
-    "mysql2/*",
-    "mongodb",
-    "@prisma/client",
-    "@prisma/client/*",
-    "axios",
-    "node-fetch",
-    "undici",
-    "react",
-    "react/*",
-    "react-dom",
-    "react-dom/*",
-    // Pure steps receive data as arguments, including configuration.
-    { regex: "^(?:@/app/|/app/|[.]{1,2}/)(?:.*/)?(?:config|ingestion|pipelines|effectful)(?:/|$)" },
-    "**/ui",
-    "**/ui/**",
-    "**/infrastructure",
-    "**/infrastructure/**",
-  ],
-};
-
-const pureRules = {
-  "node/no-process-env": "error",
-  "typescript/no-require-imports": "error",
-  "no-restricted-imports": ["error", pureImports],
-} satisfies NonNullable<OxlintConfig["rules"]>;
-
-// Match local import paths, including the repository's @/app alias.
-// Keep package names such as @vendor/ui out of this check.
-function area(name: string, ...forbidden: string[]): NonNullable<OxlintConfig["overrides"]> {
-  const boundary = {
-    regex: `^(?:@/app/|/app/|(?:[.][.]/)+(?:app/)?)(?:${forbidden.join("|")})(?:/|$)`,
-    message: `Keep app/${name} independent of ${forbidden.join(", ")}. Share data through app/interfaces.`,
-  };
-  return [
-    {
-      files: [`app/${name}/**`],
-      rules: {
-        "typescript/no-require-imports": "error",
-        "no-restricted-imports": ["error", { patterns: [boundary] }],
-      },
-    },
-    {
-      files: [
-        `app/${name}/**/domain/**`,
-        ...(name === "backend" ? ["app/backend/operators/pure/**"] : []),
-      ],
-      rules: {
-        ...pureRules,
-        "no-restricted-imports": [
-          "error",
-          {
-            ...pureImports,
-            patterns: [...pureImports.patterns, boundary],
-          },
-        ],
-      },
-    },
-  ];
-}
+import { area, pureRules, externalIO } from "./boundaries.ts";
 
 const lint: OxlintConfig = {
   // Listing plugins replaces the defaults. Keep the original three.
@@ -182,7 +83,7 @@ const lint: OxlintConfig = {
   },
   overrides: [
     {
-      files: ["app/**/*.{js,jsx,ts,tsx,mjs,cjs,mts,cts}"],
+      files: ["app/**/*.{js,jsx,ts,tsx,mjs,cjs,mts,cts}", "instrumentation.ts"],
       rules: {
         // Application code should let its caller decide when to exit.
         "no-restricted-properties": [
@@ -198,13 +99,22 @@ const lint: OxlintConfig = {
     },
     {
       // Keep environment reads at one boundary.
-      files: ["app/config/**"],
+      files: ["app/backend/operators/ingestion/effectful/settings/implementations/environment.ts"],
       rules: { "node/no-process-env": "off" },
     },
     // A later no-restricted-imports override replaces the entire previous rule.
     // Combine restrictions for nested domain files so both policies survive.
     { files: ["app/**/domain/**"], rules: pureRules },
-    ...area("api", "ui"),
+    ...area("api", "ui", "backend/(?:operators|pipelines)"),
+    {
+      files: ["app/page.tsx", "instrumentation.ts"],
+      rules: {
+        "no-restricted-imports": [
+          "error",
+          { patterns: [...externalIO, "**/backend/operators/**", "**/backend/pipelines/**"] },
+        ],
+      },
+    },
     ...area("backend", "api", "ui"),
     ...area("ui", "api", "backend", "config"),
     ...area("interfaces", "api", "backend", "ui", "config"),

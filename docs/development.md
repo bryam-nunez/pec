@@ -1,6 +1,8 @@
 # Development
 
-PEC uses the Node starter from `create-vinext-app@1.4.9`. Vinext provides React App Router routes through the existing Vite+ toolchain. Tailwind CSS runs through PostCSS. Keep the root README empty until the project description is ready.
+For a server change, follow the [runtime, pipeline and operator guide](architecture.md#where-does-a-change-belong). Run `vp test --run app/backend app/api` for focused coverage and `ast-grep scan` for execution boundaries.
+
+PEC uses the Node starter from `create-vinext-app@1.4.9`. Vinext provides React App Router routes through the existing Vite+ toolchain. Tailwind CSS runs through PostCSS.
 
 ## Working together
 
@@ -10,7 +12,7 @@ At each meaningful checkpoint, the assistant includes a short terminal sketch of
 
 The [show-me examples](../.agents/skills/show-me/SKILL.md#worked-examples) illustrate how to explain a problem. The assistant can consult one when needed and use the facts from your task. The [pairing walkthrough](../.agents/skills/show-me/examples/pairing.md) follows one boundary case from a decision to a test and review.
 
-For example, should processing a snapshot push back the next one? Here's how the [replay test](../app/backend/pipelines/replay-fleet.test.ts) checks that at 10× speed.
+For example, should processing a snapshot push back the next one? Here's how the [replay test](../app/backend/operators/ingestion/effectful/replay-fleet.test.ts) checks that at 10× speed.
 
 ```text
 2.0 s          2.1 s                         2.5 s
@@ -18,7 +20,7 @@ Snapshot 2 ───▶ Done processing ────────────▶ 
        100 ms                   400 ms wait
 ```
 
-The [replay engine](../app/backend/pipelines/replay-fleet.ts) measures from the start. Processing used 100 ms of the 500 ms gap, so only 400 ms remain. The test verifies this on a simulated clock. Browser rendering is a separate question.
+The [replay engine](../app/backend/operators/ingestion/effectful/fleet-source/implementations/replay-fleet.ts) measures from the start. Processing used 100 ms of the 500 ms gap, so only 400 ms remain. The test verifies this on a simulated clock. Browser rendering is a separate question.
 
 If you're comfortable combining steps, the assistant can propose **Extended Pairing**. It must name the scope, checks and stopping point and ask for your approval. You can interrupt at any time. The next increment starts in Pair Programming again. Both modes use the same checks and leave the commit to you.
 
@@ -232,7 +234,7 @@ recording by start time and prints each update's original UTC time and train
 count. It skips `.partial` files. Run it again after a longer capture finishes
 to use that file. Pass `--file recordings/<filename>.ndjson` to choose a file.
 
-The [pipeline](../app/backend/pipelines/replay-fleet.ts) loads the recording
+The [replay operator](../app/backend/operators/ingestion/effectful/fleet-source/implementations/replay-fleet.ts) loads the recording
 into memory and validates every snapshot before emitting the first one.
 It rejects empty files and backwards timestamps. Playback runs once, offline.
 The first snapshot arrives immediately. At the default speed of 1, each gap
@@ -274,7 +276,7 @@ During installation, `prepare` patches the local TypeScript, Oxlint and TSRS too
 | `vp test --run`                       | Run the application test suite once. Use `vp test` for watch mode in a terminal. |
 | `vp build`                            | Build the application in `.vinext/build/`.                                       |
 
-See [engineering rules](rules.md) for limits and examples. Run the tests and build separately. The commit hooks check staged files, rule examples when relevant, and the message.
+See [engineering rules](rules.md) for limits and examples. The hooks check staged files, rule examples when relevant, all application tests and the message. Run `pre-commit run application-tests --all-files` to try the test hook on the working tree. Run the production build separately.
 
 ## Review and commit
 

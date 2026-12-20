@@ -1,6 +1,6 @@
 import { Effect } from "effect";
 import { expect, test } from "vite-plus/test";
-import { currentFleet } from "@/app/backend/pipelines/current-fleet";
+import { currentFleet } from "@/app/backend/runtime/fleet";
 import { GET } from "./route";
 
 const updatedAt = "2026-12-16T22:00:20Z";

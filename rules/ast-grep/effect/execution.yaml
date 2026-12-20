@@ -1,0 +1,57 @@
+id: effect-runtime-only-ts
+language: TypeScript
+severity: error
+files: ["app/**", "instrumentation.ts"]
+ignores: ["app/backend/runtime/**", "**/*.test.*", "**/*.spec.*"]
+message: Supply dependencies and execute Effects in app/backend/runtime/.
+rule:
+  any:
+    - kind: member_expression
+      has: { field: property, matches: boundary }
+    - kind: subscript_expression
+      has:
+        field: index
+        kind: string
+        has: { matches: boundary }
+    - kind: import_specifier
+      has: { field: name, matches: boundary }
+    - kind: object_pattern
+      has:
+        any:
+          - kind: shorthand_property_identifier_pattern
+            matches: boundary
+          - kind: pair_pattern
+            has: { field: key, matches: boundary }
+    - pattern: ManagedRuntime.make
+utils:
+  boundary:
+    regex: "^(run(Sync|Promise|Fork|Callback)(Exit)?(With)?|toReadableStream(With)?|provide(Merge|Context|Service(Effect)?)?)$"
+---
+id: effect-runtime-only-tsx
+language: Tsx
+severity: error
+files: ["app/**", "instrumentation.ts"]
+ignores: ["app/backend/runtime/**", "**/*.test.*", "**/*.spec.*"]
+message: Supply dependencies and execute Effects in app/backend/runtime/.
+rule:
+  any:
+    - kind: member_expression
+      has: { field: property, matches: boundary }
+    - kind: subscript_expression
+      has:
+        field: index
+        kind: string
+        has: { matches: boundary }
+    - kind: import_specifier
+      has: { field: name, matches: boundary }
+    - kind: object_pattern
+      has:
+        any:
+          - kind: shorthand_property_identifier_pattern
+            matches: boundary
+          - kind: pair_pattern
+            has: { field: key, matches: boundary }
+    - pattern: ManagedRuntime.make
+utils:
+  boundary:
+    regex: "^(run(Sync|Promise|Fork|Callback)(Exit)?(With)?|toReadableStream(With)?|provide(Merge|Context|Service(Effect)?)?)$"

@@ -6,7 +6,8 @@ Follow the [checkout and commit guide](development.md) to install the hooks in [
 
 1. `pre-commit` runs `vp check --fix` on staged files. The `require_serial` setting keeps pre-commit from launching several Vite+ processes in parallel. Vite+ still uses multiple threads. Review and stage any automatic fixes before retrying.
 2. The same stage runs `ast-grep scan` on staged TypeScript and TSX files. Editing the YAML rules, examples or configuration also runs the rule examples.
-3. `commit-msg` runs Commitlint with the Conventional Commits preset. For example, `fix: handle an empty input` describes the change and its type.
+3. The `application-tests` hook runs `vp test --run` once for every commit, including documentation changes. It receives no list of filenames. A failing suite blocks the commit.
+4. `commit-msg` runs Commitlint with the Conventional Commits preset. For example, `fix: handle an empty input` describes the change and its type.
 
 Pre-commit downloads and caches Node 24.15.0 for Commitlint on first use. We pinned this version because it started Commitlint faster than the system Node 22 in our local comparison. Run `pre-commit install-hooks` to prepare the environment before your first commit.
 
@@ -36,7 +37,7 @@ For example, `Effect.log("ready")` describes work. Discarding it does nothing an
 
 ### Effect pipelines
 
-Read a pipeline from its input down to the Effect it returns. In [the fleet publisher](../app/backend/pipelines/current-fleet.ts), `Effect.succeed` introduces the raw input. The first step validates it. If that fails, the second step never runs and the last valid fleet stays available.
+Read a pipeline from its input down to the Effect it returns. In [the fleet publisher](../app/backend/operators/ingestion/effectful/current-fleet/implementations/memory.ts), `Effect.succeed` introduces the raw input. The first step validates it. If that fails, the second step never runs and the last valid fleet stays available.
 
 ```ts
 function publish(input: unknown): Effect.Effect<void, Schema.SchemaError> {
@@ -104,37 +105,50 @@ Four separate `if` statements give a simple function a complexity of 5 and a dep
 | `no-duplicate-imports`     | Combine compatible imports from the same module.                                                                              |
 | `import/no-cycle`          | Break circular imports such as A importing B while B imports A.                                                               |
 | `no-restricted-properties` | In `app/`, return or throw an error so the caller can decide whether to exit. Calling `process.exit()` ends the host process. |
-| `node/no-process-env`      | Read `process.env` only in `app/config/` within the source tree. Even there, keep it out of `domain/`.                        |
+| `node/no-process-env`      | Only the fleet settings environment implementation reads `process.env` in the application.                                    |
 | `no-restricted-imports`    | Check imports between application areas and restrict dependencies of pure operators and domain code.                          |
 
 ## Application boundaries
 
-The [architecture table](architecture.md#keep-the-interface-stable) lists allowed imports. Each `area(...)` in [Oxlint](../rules/oxlint.ts) names the importing directory first, then the directories it must avoid. For example, `area("ui", "api", "backend", "config")` keeps a map component from importing the server pipeline or environment configuration. Import the shared definition from `@/app/interfaces/...` and request the data over HTTP.
+The [architecture table](architecture.md#keep-the-interface-stable) lists allowed imports. Each `area(...)` in the [Oxlint boundary configuration](../rules/boundaries.ts) names the importing directory first, then the directories it must avoid. For example, `area("ui", "api", "backend", "config")` keeps a map component from importing the server pipeline or environment configuration. Import the shared definition from `@/app/interfaces/...` and request the data over HTTP.
 
 - `no-restricted-imports` checks conventional parent-relative paths such as `../../backend/fleet` and aliases such as `@/app/backend/fleet`. The restrictions include type imports, re-exports and literal dynamic imports. `typescript/no-require-imports` rejects CommonJS calls in the four areas.
-- `import/no-nodejs-modules` flags Node built-ins in `app/ui/` and `app/interfaces/`. Keep server configuration in `app/config/`.
+- `import/no-nodejs-modules` flags Node built-ins in `app/ui/` and `app/interfaces/`. Read server configuration through [runtime settings](../app/backend/runtime/settings.ts).
 - Oxlint replaces a rule when overrides overlap. The configuration combines area and purity restrictions for nested files so one cannot replace the other.
 
 These checks match the written path. A nested folder with a reserved area name can also match. Computed paths, alternative aliases or a re-export through a file outside the four areas can escape detection. Review the browser dependency chain before introducing a server integration.
 
+### Runtime and dependency injection
+
+In application code, [the execution rules](../rules/ast-grep/effect/execution.yaml) reserve Effect runners, dependency provisioning and stream conversion to a web response for `app/backend/runtime/`. Tests and standalone scripts can run isolated programs. The rules cover TypeScript and TSX in `app/` plus `instrumentation.ts`.
+
+- In a pipeline, return an Effect with its requirements visible in the third type parameter. For example, [readJourney](../app/backend/pipelines/read-journey.ts) needs `JourneyReader`. TypeScript catches a missing service when [the runtime](../app/backend/runtime/railway.ts) tries to run it.
+- `Stream.runForEach` builds an Effect. `Effect.runPromise` executes it. The first belongs in a workflow and the second belongs in the runtime.
+- Oxlint blocks direct operator and pipeline imports in HTTP routes, the page and startup. Pipelines and operators cannot import runtime, configuration or paths through `implementations/`. Operators cannot import pipelines. Keep a service contract independent of its implementations.
+- Keep external access in `operators/<category>/effectful/<capability>/implementations/`. [Import rules](../rules/boundaries.ts) restrict filesystem, networking, timers and Effect resource imports. The runtime can import `effect/http` to supply a transport layer.
+- [Structural rules](../rules/ast-grep/effect/capabilities.yaml) check server code for common resource operations such as `fetch`, `Date.now`, `Math.random`, `Ref.make`, timers and module-level maps. [Examples](../tests/rules/capabilities.yaml) show which forms match. The browser still uses HTTP and EventSource to reach the application.
+- TypeScript checks the methods supplied to a service. Removing a required Layer from [the railway runtime](../app/backend/runtime/railway-services.ts) leaves a service in the Effect requirement type and fails type checking. Tests can supply their own implementations and CLI entry points can assemble isolated programs.
+
+The [examples](../tests/rules/execution.yaml) cover member access, aliases of named imports and destructuring. These are syntax checks. An unrelated method with the same reserved name can match, and a dynamically computed property can escape detection. Review new adapters and indirect dependencies.
+
 ## Deterministic domain logic
 
-Use `app/backend/operators/pure/` for deterministic calculations. Existing `app/**/domain/` folders receive the same checks. Keep configuration, ingestion, pipelines and effectful operators out of these calculations. Pass in their results instead.
+Use `app/backend/operators/<category>/pure/` for deterministic calculations. Existing `app/**/domain/` folders receive the same checks. Keep configuration, runtime, pipelines and effectful operators out of these calculations. Pass in their results instead.
 
-Use `app/backend/operators/effectful/` for steps such as writing an observation to storage. These steps retain the backend import restrictions and may perform I/O.
+Use `app/backend/operators/<category>/effectful/` for a fallible decoder or for composing services. An operator that writes an observation requests a storage service. Its implementation owns the actual write.
 
 For a pure step, the same decision should give the same result for the same inputs. Keep the clock, ID generation, network, filesystem and database in the caller.
 
 ```ts
-// app/backend/operators/pure/is-expired.ts
-export function isExpired(expiresAt: number, now: number) {
+// app/backend/operators/railway/pure/is-expired.ts
+export function isExpired(expiresAt: number, now: number): boolean {
   return now >= expiresAt;
 }
 ```
 
 The caller can pass `Date.now()`. A test can pass the exact expiration time to exercise the boundary without waiting.
 
-Oxlint checks imports, including Node filesystem and network modules, common HTTP clients, SQLite, PostgreSQL, MySQL, MongoDB and Prisma packages listed in [rules/oxlint.ts](../rules/oxlint.ts). It restricts named random generators from Node crypto while allowing `createHash`. The same import restrictions apply to pure operators.
+Oxlint checks imports, including Node filesystem and network modules, common HTTP clients, SQLite, PostgreSQL, MySQL, MongoDB and Prisma packages listed in [rules/boundaries.ts](../rules/boundaries.ts). It restricts named random generators from Node crypto while allowing `createHash`. The same import restrictions apply to pure operators.
 
 [ast-grep](../sgconfig.yaml) checks call patterns in `.ts`, `.mts` and `.cts` files. The three domain rules cover both deterministic locations above. The testing rules apply under `tests/` and in `*.test.*` and `*.spec.*` files.
 

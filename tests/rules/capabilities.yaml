@@ -1,0 +1,37 @@
+id: external-capabilities-ts
+valid:
+  - "new Date(input.timestamp)"
+  - "Effect.fail(new InvalidReport())"
+  - "Effect.flatMap(TimetableStore, read)"
+  - "function unique(items: string[]): Set<string> { return new Set(items) }"
+invalid:
+  - "fetch(url)"
+  - "globalThis.fetch(url)"
+  - "Date.now()"
+  - "Clock.currentTimeMillis"
+  - "Effect.sleep(100)"
+  - "Math.random()"
+  - "Ref.make(0)"
+  - "SubscriptionRef.make(null)"
+  - "setTimeout(retry, delay)"
+  - "const shared = new Map<string, number>()"
+  - "HttpClient.get(url)"
+---
+id: external-capabilities-tsx
+valid:
+  - "new Date(input.timestamp)"
+  - "Effect.fail(new InvalidReport())"
+  - "Effect.flatMap(TimetableStore, read)"
+  - "function unique(items: string[]): Set<string> { return new Set(items) }"
+invalid:
+  - "fetch(url)"
+  - "globalThis.fetch(url)"
+  - "Date.now()"
+  - "Clock.currentTimeMillis"
+  - "Effect.sleep(100)"
+  - "Math.random()"
+  - "Ref.make(0)"
+  - "SubscriptionRef.make(null)"
+  - "setTimeout(retry, delay)"
+  - "const shared = new Map<string, number>()"
+  - "HttpClient.get(url)"

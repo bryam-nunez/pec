@@ -1,15 +1,14 @@
 # Shared railway requests
 
-**SSE defines the journey. Other sources enrich it.** Keep the live train, endpoints, next stop, position and delay even if every lookup fails. Use the [shared server service](../app/backend/ingestion/railway-data.ts) with a validated train from the current fleet.
+**SSE defines the journey. Other sources enrich it.** Keep the live train, endpoints, next stop, position and delay even if every lookup fails. The [passenger runtime](../app/backend/runtime/railway.ts) injects access to the shared fleet and queue into [the journey pipeline](../app/backend/pipelines/read-journey.ts).
 
 ```ts
-import { railwayData } from "@/app/backend/ingestion/railway-data";
+import { passengerJourney } from "@/app/backend/runtime/railway";
 
-const mapJourney = railwayData.passenger.journey(train, "path");
-const stopJourney = railwayData.chat.journey(train, "stops");
+const journey = await passengerJourney(id, "path", request.signal);
 ```
 
-These Effects return `{ live, path }` or `{ live, itinerary }`. The optional evidence can be null. An itinerary with `detail: null` has no usable stops. The server chooses the caller priority. Both callers share the queue and cache.
+A missing train returns `undefined`. A live train returns `{ live, path }` or `{ live, itinerary }`. The optional evidence can be null. An itinerary with `detail: null` has no usable stops. The [railway service](../app/backend/operators/railway/effectful/railway-data.ts) gives passenger and chat callers distinct priorities on the same queue and caches. The passenger endpoint always uses passenger priority.
 
 ## Resolve scheduled stops locally
 
@@ -50,7 +49,7 @@ The 345-report check resolved 297 exact stop lists and 23 trimmed sections local
 
 ## How old is a provider answer?
 
-Passenger and chat share two in-memory [caches](../app/backend/ingestion/railway-cache.ts). Each result includes `ageMs` since the last successful fetch and `stale`. When stale, show the age and explain that the refresh failed. The age describes our copy, not when the provider observed the train.
+Passenger and chat share two in-memory [caches](../app/backend/operators/railway/effectful/cache/implementations/memory.ts). Each result includes `ageMs` since the last successful fetch and `stale`. When stale, show the age and explain that the refresh failed. The age describes our copy, not when the provider observed the train.
 
 | Lookup | Fresh for | Hard cutoff from fetch | Maximum entries |
 | ------ | --------- | ---------------------- | --------------- |
@@ -70,7 +69,7 @@ The cache only stores validated results. The queue still handles overlapping mis
 Suppose chat is looking up 20 trains. A passenger selects one of them.
 
 1. If its lookup is already running, both callers wait for that response. If queued, the existing job gains passenger priority. The key combines the endpoint and provider ID. Completed responses leave the queue.
-2. The [queue](../app/backend/ingestion/railway-queue.ts) finishes the current call and selects among eligible jobs. With both groups waiting, passengers get up to three consecutive turns, then chat gets one. Within a group the oldest eligible job goes first.
+2. The [queue](../app/backend/operators/railway/effectful/queue/implementations/memory.ts) finishes the current call and selects among eligible jobs. With both groups waiting, passengers get up to three consecutive turns, then chat gets one. Within a group the oldest eligible job goes first.
 3. If the passenger leaves, interrupt their Effect. Other listeners keep their request. Once the last listener leaves, the job is removed or the active HTTP call is interrupted.
 
 An insertion-ordered map allows lookup, removal and priority changes by key. The worker checks the time **before** choosing a job, so chat cannot reserve future slots ahead of a passenger.
@@ -86,19 +85,19 @@ An insertion-ordered map allows lookup, removal and priority changes by key. The
 
 These are conservative project defaults for `/route` and `/stops`. [RadarDeTrenes quotas](https://radardetrenes.com/docs) apply per IP and can differ by endpoint. Separate server processes behind one IP do not share this memory. Check endpoint quotas before adding other methods.
 
-The [provider adapter](../app/backend/ingestion/railway-provider.ts) also opens long-lived fleet streams independently of journey lookups. An open stream never occupies the lookup queue. The recorder runs in its own process. The passenger panel loads stops through the server. The server opens one shared feed at startup unless a recording is selected. AI tools remain separate work.
+The [provider adapter](../app/backend/operators/railway/effectful/provider/implementations/http.ts) also opens long-lived fleet streams independently of journey lookups. An open stream never occupies the lookup queue. The recorder runs in its own process. The passenger panel loads stops through the server. The server opens one shared feed at startup unless a recording is selected. AI tools remain separate work.
 
 ## What can callers trust?
 
 - Errors distinguish a busy queue, a timeout, network failure, invalid data and a provider HTTP status. A missing route or a null stop detail cannot establish that a train was cancelled.
 - A route response must match the requested ID. Each `railSections` pair describes a separate range of points, including the first index and excluding the last. Leave gaps visible. Check endpoints and stop order against the selected journey before drawing it.
-- The [queue tests](../app/backend/ingestion/railway-data.test.ts) use a simulated clock. The [provider tests](../app/backend/ingestion/railway-provider.test.ts) replace HTTP responses locally. Run both with `vp test --run app/backend/ingestion`.
+- The [queue tests](../app/backend/operators/railway/effectful/railway-data.test.ts) use a simulated clock. The [provider tests](../app/backend/operators/railway/effectful/railway-provider.test.ts) replace HTTP responses locally. Run both with `vp test --run app/backend/operators/railway`.
 
 ## Selected train path
 
-Rebuild the daily indexes with the command above to include commuter shapes. Older indexes still resolve stops. The [path resolver](../app/backend/ingestion/railway-path.ts) applies the same rail-only eligibility check as the itinerary before either lookup.
+Rebuild the daily indexes with the command above to include commuter shapes. Older indexes still resolve stops. The [path resolver](../app/backend/operators/railway/effectful/railway-path.ts) applies the same rail-only eligibility check as the itinerary before either lookup.
 
-1. [Project each scheduled stop](../app/backend/ingestion/railway-alignment.ts) onto the nearest point along a shape segment within 250 m. Positions must advance strictly in travel order, including when several stations share one segment. Try both orientations and clip at the projected endpoints. The [timetable path](../app/backend/ingestion/timetable-path.ts) splits at original edges longer than 1 km before drawing solid sections. Clipping a long jump never makes it reliable.
+1. [Project each scheduled stop](../app/backend/operators/railway/pure/railway-alignment.ts) onto the nearest point along a shape segment within 250 m. Positions must advance strictly in travel order, including when several stations share one segment. Try both orientations and clip at the projected endpoints. The [timetable path](../app/backend/operators/railway/effectful/timetable-path.ts) splits at original edges longer than 1 km before drawing solid sections. Clipping a long jump never makes it reliable.
 2. Use a partial scheduled route locally when at least one usable section remains. If the stops cannot be aligned or no usable section remains, request geometry through the shared cache and queue. Check endpoints, the reported next stop when present and the entire scheduled stop sequence when available. Draw only the supplied rail sections, each from its start index up to but excluding its end index.
 3. Full coverage means one section spans the journey. Separate sections or missing ends mean partial coverage. Without a trusted section the map stays clear. The stop list loads independently.
 
@@ -106,13 +105,13 @@ In the December 19, 2026 capture, Madrid–Barcelona (03153) has one continuous 
 
 ### Estimated railway links
 
-The [link resolver](../app/backend/ingestion/railway-links.ts) looks for a railway curve only between known sections of a verified rail journey. Rebuild the daily indexes to include station coordinates from both GTFS feeds. The server loads each [local railway layer](development.md#railway-layers) once on demand. Restart it after replacing or restoring a file. No extra provider requests are needed.
+The [link resolver](../app/backend/operators/railway/effectful/railway-links.ts) looks for a railway curve only between known sections of a verified rail journey. Rebuild the daily indexes to include station coordinates from both GTFS feeds. The server loads each [local railway layer](development.md#railway-layers) once on demand. Restart it after replacing or restoring a file. No extra provider requests are needed.
 
 1. Match scheduled stops to timetable or provider line segments in strict order within 250 m. Consecutive sparse edges form one gap. Each scheduled stop inside the gap constrains the reconstruction. If the timetable alone cannot determine a unique journey, the complete provider stop sequence must appear consecutively in a single verified rail trip. For a known long-distance rail service without a resolved schedule, another long-distance trip on the same day may corroborate the entire stop sequence, including both endpoints and repeated stops. A partial match on another service never qualifies. This check is only for map links. It never authorizes a new itinerary. If a scheduled pin is missing or off the route, try the same stop’s provider coordinates within 250 m. Check the resulting stop order again. Missing evidence or a conflicting order keeps the straight estimates.
-2. [Project each endpoint](../app/backend/ingestion/railway-anchors.ts) onto a track segment within 80 m. The index covers every latitude band the segment crosses. Consider near ties within 1 m or 25% of the nearest distance, whichever is greater. Nearby dead ends can also qualify when both the projection and the split are within 20 m of a track end. Split edges only for this search. Crossing tracks remain separate unless the original graph connects them.
-3. The [graph search](../app/backend/ingestion/railway-graph.ts) follows shared vertices in either direction without revisiting a vertex. Each candidate must pass the gap’s scheduled stops in order within 250 m and stay within 2.5 times the straight distance, including endpoint offsets. There is no fixed distance ceiling. If the search needs more than 10,000 visits, 512 vertices per path or 32 matching paths, keep the straight fallback.
-4. [Check direction](../app/backend/ingestion/railway-direction.ts) at entry, each bend and exit. Ignore the short offset between a gap endpoint and its projected track. Reject turns of 150° or more unless a scheduled stop in the gap is within 250 m of the turn. At a join, a nearby stop on the adjoining known segment also qualifies.
-5. [Rank eligible paths](../app/backend/ingestion/railway-corridor.ts) on both commuter and long-distance journeys. Add track length, endpoint offsets, distances to scheduled stops and a penalty for sharp joins. Each join adds 15 m times one minus the cosine of its turn angle. A lead over 5 m wins even if the tracks separate widely. The 5 m margin is a heuristic for small differences in map geometry. Compare only paths within 5 m of the best score, checking every pair at equal fractions of distance travelled at every bend. If these contenders stay within 15 m, use the lowest score. Otherwise the search is ambiguous. All reconstructed links remain dashed.
+2. [Project each endpoint](../app/backend/operators/railway/pure/railway-anchors.ts) onto a track segment within 80 m. The index covers every latitude band the segment crosses. Consider near ties within 1 m or 25% of the nearest distance, whichever is greater. Nearby dead ends can also qualify when both the projection and the split are within 20 m of a track end. Split edges only for this search. Crossing tracks remain separate unless the original graph connects them.
+3. The [graph search](../app/backend/operators/railway/pure/railway-graph.ts) follows shared vertices in either direction without revisiting a vertex. Each candidate must pass the gap’s scheduled stops in order within 250 m and stay within 2.5 times the straight distance, including endpoint offsets. There is no fixed distance ceiling. If the search needs more than 10,000 visits, 512 vertices per path or 32 matching paths, keep the straight fallback.
+4. [Check direction](../app/backend/operators/railway/pure/railway-direction.ts) at entry, each bend and exit. Ignore the short offset between a gap endpoint and its projected track. Reject turns of 150° or more unless a scheduled stop in the gap is within 250 m of the turn. At a join, a nearby stop on the adjoining known segment also qualifies.
+5. [Rank eligible paths](../app/backend/operators/railway/pure/railway-corridor.ts) on both commuter and long-distance journeys. Add track length, endpoint offsets, distances to scheduled stops and a penalty for sharp joins. Each join adds 15 m times one minus the cosine of its turn angle. A lead over 5 m wins even if the tracks separate widely. The 5 m margin is a heuristic for small differences in map geometry. Compare only paths within 5 m of the best score, checking every pair at equal fractions of distance travelled at every bend. If these contenders stay within 15 m, use the lowest score. Otherwise the search is ambiguous. All reconstructed links remain dashed.
 6. If the overview is missing or finds no eligible path, repeat the search on the zoom 13 layer. For provider routes, also retry an ambiguous overview on that more detailed layer. An exhausted overview search still stops immediately. First consider parallel tracks within 15 m of each endpoint along with the near ties. If there is still no path, try the nearest points on other tracks within the original 80 m limit. Reject unsupported U-turns as soon as they appear so dead ends cannot consume the entire search budget. An ambiguous provider result at zoom 13 gets one more comparison on zoom 14 mainline tracks. Unfinished searches stay unresolved.
 7. For provider gaps with a missing mainline endpoint and no overview match, try the northern narrow-gauge graph at zoom 14. Both endpoints and the entire connecting path must match that graph. A crossing cannot connect the two networks.
 8. A timetable shape can drift away from mapped track near a tunnel. If the gap contains a scheduled stop and an endpoint is off the map, walk back to a mapped point within 32 vertices and 2 km per side. Keep at least one original edge on each side. Recheck all stops in the expanded gap. Replace the displaced points with a dashed estimate only on success. Provider sections never move.

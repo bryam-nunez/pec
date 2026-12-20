@@ -1,7 +1,7 @@
 id: no-domain-random
 language: TypeScript
 severity: error
-files: ["app/**/domain/**", "app/backend/operators/pure/**"]
+files: ["app/**/domain/**", "app/backend/operators/*/pure/**"]
 message: Generate the random value or ID outside the domain and pass it in.
 note: An explicit input lets tests replay the same decision.
 rule:

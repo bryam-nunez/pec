@@ -1,8 +1,9 @@
 import { readFile } from "node:fs/promises";
 import { Effect } from "effect";
-import { fleetParser } from "../app/backend/ingestion/fleet-parser.ts";
-import { loadTimetable, railTrip } from "../app/backend/ingestion/timetable.ts";
-import { localPath } from "../app/backend/ingestion/timetable-path.ts";
+import { fleetParser } from "../app/backend/operators/ingestion/pure/fleet-parser.ts";
+import { loadTimetable, loadGraph } from "../app/backend/runtime/railway-files.ts";
+import { railTrip } from "../app/backend/operators/railway/effectful/timetable.ts";
+import { localPath } from "../app/backend/operators/railway/effectful/timetable-path.ts";
 import type { TrainPosition } from "../app/interfaces/fleet.ts";
 
 // Keep the original sample and denominator fixed. A missing journey must not
@@ -23,7 +24,7 @@ let gaps = 0;
 let estimates = 0;
 for (const train of commuters) {
   const trip = await Effect.runPromise(railTrip(train, loadTimetable));
-  const path = trip && (await localPath(trip));
+  const path = trip && (await localPath(trip, loadGraph));
   if (!path) continue;
   if (path.partial) partial++;
   else complete++;

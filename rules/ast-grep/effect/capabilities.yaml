@@ -1,0 +1,65 @@
+id: external-capabilities-ts
+language: TypeScript
+severity: error
+files: ["app/backend/**", "app/api/**", "app/interfaces/**", "app/page.tsx", "instrumentation.ts"]
+ignores: ["app/backend/operators/*/effectful/*/implementations/**", "**/*.test.*", "**/*.spec.*"]
+message: Move external resources into a capability implementation and inject the service at runtime.
+rule:
+  any:
+    - pattern: new Date()
+    - pattern: Date($$$ARGS)
+    - pattern: new globalThis.Date()
+    - pattern: new WebSocket($$$ARGS)
+    - pattern: new XMLHttpRequest()
+    - pattern: new EventSource($$$ARGS)
+    - kind: call_expression
+      has:
+        field: function
+        regex: '^(globalThis\.|window\.)?(fetch|setTimeout|setInterval|queueMicrotask)$'
+    - kind: member_expression
+      regex: '^(globalThis\.)?((Date|performance)\.now|Math\.random|crypto\.(randomUUID|getRandomValues)|Clock\.(currentTimeMillis|currentTimeNanos)|Random\.\w+|DateTime\.now\w*|Effect\.(sleep|timeout\w*|delay|clock|random|config)|Config\.\w+|(Ref|SynchronizedRef|SubscriptionRef|Queue|Deferred|PubSub|Cache)\.make(Unsafe)?|HttpClient\.(get|post|execute|HttpClient))$'
+    # Shared containers retain data across calls. Function-local collections
+    # used by graph algorithms are deterministic and remain allowed.
+    - kind: new_expression
+      regex: '^new (Map|Set|WeakMap|WeakSet)(<|\()'
+      not:
+        inside:
+          stopBy: end
+          any:
+            - kind: function_declaration
+            - kind: function_expression
+            - kind: arrow_function
+            - kind: method_definition
+---
+id: external-capabilities-tsx
+language: Tsx
+severity: error
+files: ["app/backend/**", "app/api/**", "app/interfaces/**", "app/page.tsx", "instrumentation.ts"]
+ignores: ["app/backend/operators/*/effectful/*/implementations/**", "**/*.test.*", "**/*.spec.*"]
+message: Move external resources into a capability implementation and inject the service at runtime.
+rule:
+  any:
+    - pattern: new Date()
+    - pattern: Date($$$ARGS)
+    - pattern: new globalThis.Date()
+    - pattern: new WebSocket($$$ARGS)
+    - pattern: new XMLHttpRequest()
+    - pattern: new EventSource($$$ARGS)
+    - kind: call_expression
+      has:
+        field: function
+        regex: '^(globalThis\.|window\.)?(fetch|setTimeout|setInterval|queueMicrotask)$'
+    - kind: member_expression
+      regex: '^(globalThis\.)?((Date|performance)\.now|Math\.random|crypto\.(randomUUID|getRandomValues)|Clock\.(currentTimeMillis|currentTimeNanos)|Random\.\w+|DateTime\.now\w*|Effect\.(sleep|timeout\w*|delay|clock|random|config)|Config\.\w+|(Ref|SynchronizedRef|SubscriptionRef|Queue|Deferred|PubSub|Cache)\.make(Unsafe)?|HttpClient\.(get|post|execute|HttpClient))$'
+    # Shared containers retain data across calls. Function-local collections
+    # used by graph algorithms are deterministic and remain allowed.
+    - kind: new_expression
+      regex: '^new (Map|Set|WeakMap|WeakSet)(<|\()'
+      not:
+        inside:
+          stopBy: end
+          any:
+            - kind: function_declaration
+            - kind: function_expression
+            - kind: arrow_function
+            - kind: method_definition
