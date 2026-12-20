@@ -59,7 +59,11 @@ Ask **“Where are several trains heavily delayed?”** to find stations reporte
 
 Try **“Trains around Madrid”** for a live 25 km radius around Atocha, **“Select train 05668”** for the train card or **“How are the maps implemented in PEC?”** for a cited explanation of MapLibre. Ask **“How have delays changed over 15 minutes?”** for aggregate samples since the last connection, up to an hour. Passenger guidance covers [delay claims](https://www.renfe.com/es/es/ayuda/compromiso-puntualidad) and [accessibility assistance](https://www.renfe.com/es/es/viajar/informacion-util/servicio-de-asistencia/que-es).
 
-Ask **“How does PEC verify scheduled stops?”** for a cited explanation from the local railway guide. The provider can receive up to three relevant passages. PEC has no official operating manuals.
+Ask **“Which train is furthest from Madrid?”** to compare every current position with Madrid-Atocha. Select an underlined train number in an answer to open its map card. Only current train numbers are interactive.
+
+Ask **“What were last month’s delay statistics?”** for [RadarDeTrenes punctuality](https://radardetrenes.com/puntualidad) across Renfe departures. PEC uses the last 30 completed days and reports the dates. The provider also supports 7 and 90 completed days.
+
+Ask **“How does PEC verify scheduled stops?”** for a cited explanation from the local railway guide. The provider can receive up to three relevant passages. Guide references open the relevant GitHub heading and source files. Retrieval uses bundled documentation and makes no GitHub requests. PEC has no official operating manuals.
 
 After your first request, open **AI activity** beside the assistant title to see finished chat requests, errors, cancellations, last request duration and reported tokens for this tab and configuration. The panel also shows fleet totals, median and p95 request duration over the last 50 requests. Missing token reports are excluded. Reloading or switching configuration resets the counters.
 

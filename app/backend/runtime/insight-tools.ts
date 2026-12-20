@@ -9,11 +9,19 @@ import { recording } from "./settings";
 import { railwayData } from "./railway";
 export const insightHandlers: Pick<
   Toolkit.HandlersFrom<typeof railwayTools.tools>,
-  "get_notices" | "get_procedure" | "select_train" | "nearby_trains" | "get_delay_trend"
+  | "get_notices"
+  | "get_procedure"
+  | "select_train"
+  | "nearby_trains"
+  | "rank_trains"
+  | "get_punctuality"
+  | "get_delay_trend"
 > = {
   select_train: (query) => Effect.succeed(query),
+  rank_trains: (query) => Effect.succeed(query),
   nearby_trains: (query) => Effect.succeed(query),
   get_procedure: ({ topic }) => Effect.succeed(procedure(topic)),
+  get_punctuality: ({ window }) => railwayData.chat.history(window),
   get_delay_trend: ({ minutes }) =>
     Effect.map(currentFleet.history, (h) => recent(h, minutes, recording !== undefined)),
   get_notices: ({ query }) =>

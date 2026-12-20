@@ -58,3 +58,38 @@ test("a request can chain six different calls and stops at the seventh", () => {
   for (let i = 0; i < 7; i++)
     expect(stop({ type: "tool-call", name: "find_train", params: { i } })).toBe(i === 6);
 });
+
+test("historical departures use the requested window and share cached reports", async () => {
+  const summary = {
+    window: "30d",
+    from: "2026-11-20",
+    to: "2026-12-19",
+    departures: 3301873,
+    daysWithData: 30,
+    onTimePercent: 63.4,
+    avgDelay: 4.9,
+    severePercent: 13.4,
+  };
+  let calls = 0;
+  const service = makeRailwayData((endpoint, id) =>
+    Effect.sync(() => {
+      calls++;
+      expect(endpoint).toBe("punctuality");
+      expect(id).toBe("30d");
+      return {
+        thresholds: { commuterMinutes: 3, longDistanceMinutes: 5 },
+        generatedAt: "2026-12-20T12:00:00Z",
+        windows: [summary],
+      };
+    }),
+  );
+  const answer = await Effect.runPromise(service.history("30d"));
+  expect(answer).toMatchObject({ status: "published", summary });
+  await Effect.runPromise(service.history("30d"));
+  expect(calls).toBe(1);
+});
+
+test("a cold or malformed historical feed never reports zero delays", async () => {
+  const service = makeRailwayData(() => Effect.succeed({ windows: [] }));
+  expect(await Effect.runPromise(service.history("30d"))).toMatchObject({ status: "unavailable" });
+});

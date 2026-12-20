@@ -50,12 +50,18 @@ export const nearbyTrains = Schema.Struct({
   place: Schema.NonEmptyString.check(Schema.isTrimmed(), Schema.isMaxLength(120)),
   radiusKm: Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 100 })),
 });
+export const rankTrains = Schema.Struct({
+  place: nearbyTrains.fields.place,
+  order: Schema.Literals(["nearest", "furthest"]),
+  count: Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 10 })),
+});
 export const mapView = Schema.Union([
   quickView,
   configureMap,
   inspectMap,
   selectTrain,
   nearbyTrains,
+  rankTrains,
 ]);
 export type MapView = typeof mapView.Type;
 export type ApplyView = (view: MapView) => string | void;

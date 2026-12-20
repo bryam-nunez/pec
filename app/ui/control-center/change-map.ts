@@ -52,7 +52,7 @@ export function changeMap(
     return describe(views[view]);
   }
   if ("inspect" in view) return inspectMap(view, target);
-  if ("place" in view) return nearby(view.place, view.radiusKm, target);
+  if ("place" in view) return nearby(view, target);
   if ("trainCode" in view) return selectPublicTrain(view.trainCode, target);
   const plan: Plan = { filters: [], visibility: {} };
   for (const item of view.items) {

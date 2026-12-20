@@ -16,7 +16,7 @@ type Job = Request & {
 };
 
 // Local limits, deliberately below the provider ceiling. One active lookup at a time.
-const spacing = { alerts: 20000, global: 100, route: 200, stops: 200 };
+const spacing = { punctuality: 1000, alerts: 20000, global: 100, route: 200, stops: 200 };
 const capacity = { passenger: 64, chat: 56 };
 const passengerTurns = 3;
 
@@ -24,7 +24,7 @@ class RailwayQueue {
   readonly now = Clock.currentTimeMillis;
   // Insertion order gives FIFO within a priority. The key also covers the active request.
   private readonly jobs = new Map<string, Job>();
-  private readonly nextStart = { alerts: 0, global: 0, route: 0, stops: 0 };
+  private readonly nextStart = { punctuality: 0, alerts: 0, global: 0, route: 0, stops: 0 };
   private running = false;
   private turns = 0;
 

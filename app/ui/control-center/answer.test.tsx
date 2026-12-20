@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, test } from "vite-plus/test";
-import { Answer } from "./answer";
+import { exampleFleet } from "./example-fleet";
+import { Answer, TrainLinks } from "./answer";
 
 test.each([true, false])("formats a delay list and table with streaming=%s", (streaming) => {
   const text =
@@ -39,4 +40,31 @@ test("an incomplete fence stays inert while streaming", () => {
   );
   expect(markup).toContain("&lt;iframe");
   expect(markup).not.toContain("<iframe");
+});
+
+test.each([true, false])(
+  "link live train codes in lists and tables while streaming=%s",
+  (streaming) => {
+    const text =
+      "1. **00001** and 00002 or 100001\n\n| Train |\n|---|\n| 00001 |\n\n```\n00001\n```";
+    const markup = renderToStaticMarkup(
+      <TrainLinks fleet={exampleFleet(1)} close={() => undefined} map={() => undefined}>
+        <Answer text={text} streaming={streaming} />
+      </TrainLinks>,
+    );
+    expect(markup.match(/Show train 00001 on map/g)).toHaveLength(2);
+    expect(markup).not.toContain("Show train 00002");
+  },
+);
+
+test("links the retrieved guide heading and corresponding implementation on GitHub", () => {
+  const text =
+    "**References**\n- docs/railway-data.md — Estimated railway links\n- docs/railway-data.md — Unknown\n- [code](https://example.com)";
+  const html = renderToStaticMarkup(<Answer text={text} />);
+  const root = "https://github.com/bryam-nunez/pec/blob/main/";
+  expect(html).toContain('href="' + root + 'docs/railway-data.md#estimated-railway-links"');
+  expect(html).toContain(
+    'href="' + root + 'app/backend/operators/railway/effectful/railway-links.ts"',
+  );
+  expect(html).not.toContain('href="https://example.com');
 });

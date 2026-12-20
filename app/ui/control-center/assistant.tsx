@@ -1,7 +1,7 @@
 import type { FleetSnapshot } from "@/app/interfaces/fleet";
 import { ChatHeader } from "./chat-header";
 import type { ApplyView } from "@/app/interfaces/chat-map";
-import { Answer } from "./answer";
+import { Answer, TrainLinks } from "./answer";
 import { ModelSettings } from "./model-settings";
 import { useModelSettings, type ModelState } from "./use-model-settings";
 import { type JSX, useState, useRef, useEffect } from "react";
@@ -111,7 +111,9 @@ function Conversation(props: ConversationProps): JSX.Element {
         </div>
       )}
       {configured ? (
-        <Transcript chat={chat} />
+        <TrainLinks fleet={props.fleet} close={close} map={map}>
+          <Transcript chat={chat} />
+        </TrainLinks>
       ) : (
         <div className="my-auto">
           <SetupNotice model={model} />

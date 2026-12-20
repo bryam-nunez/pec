@@ -1,5 +1,6 @@
+import type { MapView } from "@/app/interfaces/chat-map";
 import type { Station } from "@/app/interfaces/stations";
-import type { Coordinate } from "@/app/interfaces/rail-path";
+
 import type { MapTarget } from "./map-commands";
 import { normalize, type Filter } from "./network";
 import { stationChoice } from "./chat-station";
@@ -30,37 +31,68 @@ function center(place: string, target: MapTarget): Station | string {
   return stationChoice(place, target.stations, target.trains);
 }
 
-export function nearby(place: string, radiusKm: number, target: MapTarget): string {
+type LocationQuery = Extract<MapView, { place: string }>;
+type Row = { train: MapTarget["trains"][number]; km: number };
+
+function describe({ train, km }: Row): string {
+  return (
+    "- " +
+    [train.trainCode, train.line ?? train.productName, train.destinationName, km.toFixed(1) + " km"]
+      .filter(Boolean)
+      .join(" · ")
+  );
+}
+
+function ranking(
+  rows: Row[],
+  station: string,
+  query: Extract<LocationQuery, { order: string }>,
+): string {
+  if (!rows.length) return "There are no reported trains to compare.";
+  const ranked = query.order === "furthest" ? rows.reverse() : rows;
+  const results = ranked.slice(0, query.count);
+  return (
+    "**" +
+    (query.order === "furthest" ? "Furthest" : "Nearest") +
+    " " +
+    (results.length === 1 ? "train" : "trains") +
+    "** by straight-line distance from " +
+    station +
+    " across all " +
+    rows.length +
+    " reported trains.\n\n" +
+    results.map(describe).join("\n")
+  );
+}
+
+export function nearby(query: LocationQuery, target: MapTarget): string {
   if (target.available === false) return "Fleet positions are unavailable. The map is unchanged.";
-  const station = center(place, target);
+  const station = center(query.place, target);
   if (typeof station === "string") return station;
   const point = station.point;
   if (!point) return "No local coordinates are available for " + station.name + ".";
+  const rows = target.trains
+    .map((train) => ({ train, km: kilometres(point, [train.longitude, train.latitude]) }))
+    .sort((a, b) => a.km - b.km);
+  if ("order" in query) return ranking(rows, station.name, query);
+  const { radiusKm } = query;
   const label = radiusKm + " km around " + station.name;
   const filter: Filter = { field: "Nearby", value: label, area: { point, radiusKm } };
   target.apply([filter]);
   if (target.panel && !target.panel.visibility.Trains)
     target.panel.setVisibility({ ...target.panel.visibility, Trains: true });
   target.fitArea?.(point, radiusKm);
-  return describeArea(label, point, radiusKm, target);
-}
-
-function describeArea(label: string, point: Coordinate, radius: number, target: MapTarget): string {
-  const matches = target.trains
-    .map((t) => ({ t, km: kilometres(point, [t.longitude, t.latitude]) }))
-    .filter((row) => row.km <= radius)
-    .sort((a, b) => a.km - b.km);
-  const examples = matches
-    .slice(0, 10)
-    .map(
-      ({ t, km }) =>
-        "- " +
-        [t.trainCode, t.line ?? t.productName, t.destinationName, km.toFixed(1) + " km"]
-          .filter(Boolean)
-          .join(" · "),
-    );
+  const matches = rows.filter((row) => row.km <= radiusKm);
   const note = matches.length > 10 ? " Nearest 10 shown." : "";
   return (
-    "**" + matches.length + " trains** within " + label + "." + note + "\n\n" + examples.join("\n")
+    "**" +
+    matches.length +
+    (matches.length === 1 ? " train" : " trains") +
+    "** within " +
+    label +
+    "." +
+    note +
+    "\n\n" +
+    matches.slice(0, 10).map(describe).join("\n")
   );
 }

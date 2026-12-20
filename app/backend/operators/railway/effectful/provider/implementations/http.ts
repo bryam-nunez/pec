@@ -44,7 +44,9 @@ export function requestRailway(
   const url =
     endpoint === "alerts"
       ? "https://gtfsrt.renfe.com/alerts.json"
-      : `${baseUrl}/trains/${encodeURIComponent(id)}/${endpoint}`;
+      : endpoint === "punctuality"
+        ? `${baseUrl}/stats/punctuality?window=${encodeURIComponent(id)}`
+        : `${baseUrl}/trains/${encodeURIComponent(id)}/${endpoint}`;
   const request = HttpClient.HttpClient.pipe(
     Effect.map(HttpClient.withScope), // Tie the connection and response body to this lookup.
     Effect.flatMap((client) => client.get(url, { headers: { accept: "application/json" } })), // Run the GET.

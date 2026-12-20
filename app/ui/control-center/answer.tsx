@@ -1,10 +1,39 @@
-import { memo, type JSX } from "react";
+import { TrainText, TrainLinks } from "./train-links";
+import { guideLinks } from "./guide-links";
+import { memo, type JSX, type ReactNode } from "react";
 import Markdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
 import "./answer.css";
 
+export { TrainLinks };
+type Inline = "p" | "strong" | "em" | "td" | "th" | "h1" | "h2" | "h3" | "h4" | "h5" | "h6" | "del";
+function withTrains(Tag: Inline): (props: { children?: ReactNode }) => JSX.Element {
+  return function Text({ children }): JSX.Element {
+    return (
+      <Tag>
+        <TrainText>{children}</TrainText>
+      </Tag>
+    );
+  };
+}
 const components: Components = {
-  // Keep the transcript display-only. Model output must never load remote media.
+  p: withTrains("p"),
+  strong: withTrains("strong"),
+  em: withTrains("em"),
+  td: withTrains("td"),
+  th: withTrains("th"),
+  h1: withTrains("h1"),
+  h2: withTrains("h2"),
+  h3: withTrains("h3"),
+  h4: withTrains("h4"),
+  h5: withTrains("h5"),
+  h6: withTrains("h6"),
+  del: withTrains("del"),
+  li: ({ children }) => {
+    const references = typeof children === "string" ? guideLinks(children) : null;
+    return <li>{references ?? <TrainText>{children}</TrainText>}</li>;
+  },
+  // Model links and remote media stay inert.
   img: ({ alt }) => <span>{alt || "Image"}</span>,
   a: ({ children, href }) => (
     <span>

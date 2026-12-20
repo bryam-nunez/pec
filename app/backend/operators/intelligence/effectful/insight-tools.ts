@@ -1,14 +1,21 @@
+import { period, historyReport } from "../../../../interfaces/punctuality";
 import { Schema } from "effect";
 import { Tool } from "effect/ai";
-import { selectTrain, nearbyTrains } from "../../../../interfaces/chat-map";
+import { selectTrain, nearbyTrains, rankTrains } from "../../../../interfaces/chat-map";
 import { trendReport } from "../../../../interfaces/fleet-history";
 import { noticeReport } from "../../../../interfaces/notices";
 import { references } from "../pure/guide";
 import { procedureTopic } from "../pure/procedures";
 export const insightTools = [
+  Tool.make("rank_trains", {
+    description:
+      "Which train is furthest, farthest, closest or nearest to a place? Rank the entire fleet by straight-line distance without a radius or filter. Use count 1 for a single train.",
+    parameters: rankTrains,
+    success: rankTrains,
+  }),
   Tool.make("nearby_trains", {
     description:
-      "Show trains currently around a city or station, e.g. Madrid. Use 25 km unless specified. The tab computes distances.",
+      "Only for radius searches. Never use for distance rankings. Show trains currently around a city or station, e.g. Madrid. Use 25 km unless specified. The tab computes distances.",
     parameters: nearbyTrains,
     success: nearbyTrains,
   }),
@@ -17,6 +24,12 @@ export const insightTools = [
       "Open a train card on this map by exact public train number, including leading zeros.",
     parameters: selectTrain,
     success: selectTrain,
+  }),
+  Tool.make("get_punctuality", {
+    description:
+      "Historical Renfe network lateness statistics over 7, 30 or 90 completed days. Last month means 30d. Returns dates, thresholds and departure counts. Independent of live positions.",
+    parameters: Schema.Struct({ window: period }),
+    success: historyReport,
   }),
   Tool.make("get_delay_trend", {
     description:

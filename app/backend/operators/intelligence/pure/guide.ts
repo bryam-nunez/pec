@@ -1,18 +1,11 @@
+import { mapSection, guideSource, guideSections } from "../../../../interfaces/guide-sources";
 import { Schema } from "effect";
 import guide from "../../../../../docs/railway-data.md?raw";
 
 export const references = Schema.Array(
   Schema.Struct({ source: Schema.String, excerpt: Schema.String }),
 );
-const mapSection = "How PEC implements maps";
-const sections = [
-  mapSection,
-  "Resolve scheduled stops locally",
-  "Station boards",
-  "Selected train path",
-  "Estimated railway links",
-  "How old is a provider answer?",
-];
+const sections = guideSections.map((item) => item.title);
 const ignored =
   "what where when does this that with from which have will they about your there their show tell".split(
     " ",
@@ -38,7 +31,7 @@ function passages(): Array<{ source: string; excerpt: string; words: Set<string>
     ) {
       const excerpt = line.replace(/\[([^\]]+)\]\([^)]+\)/g, "$1").replace(/^- /, "");
       items.push({
-        source: "docs/railway-data.md — " + title,
+        source: guideSource(title),
         excerpt,
         words: terms(title + " " + excerpt),
       });

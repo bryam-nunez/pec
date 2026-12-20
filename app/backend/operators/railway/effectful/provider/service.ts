@@ -1,5 +1,5 @@
 import { Context, Data, type Effect } from "effect";
-export type Endpoint = "alerts" | "route" | "stops";
+export type Endpoint = "punctuality" | "alerts" | "route" | "stops";
 export type Lookup = (endpoint: Endpoint, id: string) => Effect.Effect<unknown, RailwayError>;
 
 export class RailwayError extends Data.TaggedError("RailwayError")<{

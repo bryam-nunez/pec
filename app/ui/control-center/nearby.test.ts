@@ -71,3 +71,18 @@ test("activity retains the last 50 durations and counts missing usage separately
   expect(stats.timings).toHaveLength(50);
   expect(percentile(stats.timings, 0.95)).toBe(49);
 });
+test("furthest uses all positions even beyond 100 km and does not change the active view", () => {
+  const target = tab();
+  target.trains = [trains[0], { ...trains[1], trainCode: "75260" }];
+  target.visible = [trains[0]];
+  const controls = mapControls(target);
+  const answer = controls.showView({ place: "Madrid", order: "furthest", count: 1 });
+  expect(answer).toContain("75260");
+  expect(answer).not.toContain("05668");
+  expect(controls.showView({ place: "Madrid", order: "nearest", count: 1 })).toContain("05668");
+  expect(target.apply).not.toHaveBeenCalled();
+  expect(target.fitArea).not.toHaveBeenCalled();
+  controls.showView({ trainCode: "75260" });
+  expect(target.select).toHaveBeenCalledWith(target.trains[1]);
+  expect(target.apply).toHaveBeenCalledWith([]);
+});
