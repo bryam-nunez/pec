@@ -30,7 +30,7 @@ export const passengerTools = [
   }),
   Tool.make("search_guide", {
     description:
-      "Look up PEC documentation on timetables, train stops, station boards, routes or cached data. Use specific English keywords. No official operating protocols.",
+      "Look up PEC documentation on how PEC maps are implemented, MapLibre, clustering, live updates, timetables, train stops, station boards, routes or cached data. Use specific English keywords. No official operating protocols.",
     parameters: Schema.Struct({ query: Schema.NonEmptyString.check(Schema.isMaxLength(200)) }),
     success: references,
   }),

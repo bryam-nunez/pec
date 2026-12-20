@@ -43,6 +43,19 @@ export const inspectMap = Schema.Struct({
   ]),
 });
 export type MapQuery = typeof inspectMap.Type;
-export const mapView = Schema.Union([quickView, configureMap, inspectMap]);
+export const selectTrain = Schema.Struct({
+  trainCode: Schema.NonEmptyString.check(Schema.isTrimmed(), Schema.isMaxLength(40)),
+});
+export const nearbyTrains = Schema.Struct({
+  place: Schema.NonEmptyString.check(Schema.isTrimmed(), Schema.isMaxLength(120)),
+  radiusKm: Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 100 })),
+});
+export const mapView = Schema.Union([
+  quickView,
+  configureMap,
+  inspectMap,
+  selectTrain,
+  nearbyTrains,
+]);
 export type MapView = typeof mapView.Type;
 export type ApplyView = (view: MapView) => string | void;

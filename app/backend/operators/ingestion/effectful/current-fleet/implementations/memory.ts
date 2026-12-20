@@ -1,15 +1,23 @@
-import { Effect, Schema, SubscriptionRef } from "effect";
+import { Effect, Schema, Stream, SubscriptionRef } from "effect";
 import { FleetSnapshot } from "../../../../../../interfaces/fleet";
 
 import type { CurrentFleet, Report } from "../service";
 
+import { accumulate, type Minute } from "../../../../../../interfaces/fleet-history";
+type State = { report: Report; history: readonly Minute[] };
 const decodeFleetSnapshot = Schema.decodeUnknownEffect(FleetSnapshot);
 
-export const makeCurrentFleet = Effect.map(SubscriptionRef.make<Report>(null), bindFleet);
+export const makeCurrentFleet = Effect.map(
+  SubscriptionRef.make<State>({ report: null, history: [] }),
+  bindFleet,
+);
 
-function bindFleet(state: SubscriptionRef.SubscriptionRef<Report>): CurrentFleet {
+function bindFleet(state: SubscriptionRef.SubscriptionRef<State>): CurrentFleet {
   function updateFleet(snapshot: FleetSnapshot): Effect.Effect<void> {
-    return SubscriptionRef.set(state, snapshot);
+    return SubscriptionRef.update(state, (old) => ({
+      report: snapshot,
+      history: accumulate(old.history, snapshot),
+    }));
   }
 
   function publish(input: unknown): Effect.Effect<void, Schema.SchemaError> {
@@ -21,11 +29,12 @@ function bindFleet(state: SubscriptionRef.SubscriptionRef<Report>): CurrentFleet
   }
 
   return {
-    current: Effect.map(SubscriptionRef.get(state), (report) =>
+    history: Effect.map(SubscriptionRef.get(state), (s) => s.history),
+    current: Effect.map(SubscriptionRef.get(state), ({ report }) =>
       report === "unavailable" ? null : report,
     ),
-    disconnect: SubscriptionRef.set(state, "unavailable"),
-    changes: SubscriptionRef.changes(state),
+    disconnect: SubscriptionRef.set(state, { report: "unavailable", history: [] }),
+    changes: Stream.map(SubscriptionRef.changes(state), (s) => s.report),
     publish,
   };
 }

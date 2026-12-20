@@ -1,3 +1,4 @@
+import { insightTools } from "./insight-tools";
 import { passengerTools } from "./passenger-tools";
 import { Schema } from "effect";
 import { numberReport } from "../pure/number";
@@ -49,6 +50,7 @@ const destinations = Tool.make("get_delayed_destinations", {
 });
 export const railwayTools = Toolkit.make(
   ...passengerTools,
+  ...insightTools,
   delays,
   train,
   station,

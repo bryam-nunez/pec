@@ -10,9 +10,16 @@ export const MapFilter = Schema.Struct({
     "Destination",
     "Status",
     "Station",
+    "Nearby",
   ]),
   value: Schema.NonEmptyString,
   label: Schema.optionalKey(Schema.String),
+  area: Schema.optionalKey(
+    Schema.Struct({
+      point: Schema.Tuple([Schema.Finite, Schema.Finite]),
+      radiusKm: Schema.Finite.check(Schema.isBetween({ minimum: 1, maximum: 100 })),
+    }),
+  ),
 });
 export type MapFilter = typeof MapFilter.Type;
 

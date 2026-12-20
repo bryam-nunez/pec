@@ -1,3 +1,4 @@
+import type { FleetSnapshot } from "@/app/interfaces/fleet";
 import { ChatHeader } from "./chat-header";
 import type { ApplyView } from "@/app/interfaces/chat-map";
 import { Answer } from "./answer";
@@ -11,11 +12,12 @@ import { questionLimit } from "@/app/interfaces/chat";
 type AssistantProps = {
   focus: Focus;
   map?: ApplyView;
+  fleet?: FleetSnapshot | null;
   open: boolean;
   close: () => void;
 };
 
-export function Assistant({ focus, open, close, map }: AssistantProps): JSX.Element {
+export function Assistant({ focus, open, close, map, fleet }: AssistantProps): JSX.Element {
   const model = useModelSettings();
   const [draft, setDraft] = useState("");
   return (
@@ -42,6 +44,7 @@ export function Assistant({ focus, open, close, map }: AssistantProps): JSX.Elem
         <Conversation
           key={model.settings.revision}
           close={close}
+          fleet={fleet}
           map={map}
           focus={focus}
           model={model}
@@ -77,6 +80,7 @@ type ConversationProps = {
   close: () => void;
   focus: Focus;
   map?: ApplyView;
+  fleet?: FleetSnapshot | null;
   model: ModelState;
   draft: string;
   setDraft: (value: string) => void;
@@ -90,7 +94,7 @@ function Conversation(props: ConversationProps): JSX.Element {
   useNewChatShortcut(chat, configured);
   return (
     <>
-      <ChatHeader chat={chat} close={close} open={model.open} />
+      <ChatHeader fleet={props.fleet} chat={chat} close={close} open={model.open} />
       {chat.undo && (
         <div
           role="status"

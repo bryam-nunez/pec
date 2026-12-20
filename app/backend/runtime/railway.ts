@@ -13,7 +13,7 @@ const service = makeRailwayData((endpoint, id) =>
 );
 export const railwayData = {
   passenger: { journey: service.passenger.journey },
-  chat: { journey: service.chat.journey },
+  chat: { alerts: service.alerts, journey: service.chat.journey },
 };
 
 export function passengerJourney(

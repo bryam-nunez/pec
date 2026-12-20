@@ -6,6 +6,7 @@ export type Caller = "passenger" | "chat";
 export class RequestQueue extends Context.Service<
   RequestQueue,
   {
+    readonly now: Effect.Effect<number>;
     readonly lookup: (
       caller: Caller,
       endpoint: Endpoint,

@@ -1,10 +1,11 @@
+import { kilometres } from "@/app/interfaces/nearby";
 import { band, bands } from "@/app/interfaces/delay-bands";
 import type { MapFilter } from "@/app/interfaces/map-command";
 import type { TrainPosition } from "@/app/interfaces/fleet";
 import type { Station } from "@/app/interfaces/stations";
 
 export { band, bands };
-export type Field = Exclude<MapFilter["field"], "Station">;
+export type Field = Exclude<MapFilter["field"], "Station" | "Nearby">;
 export const runningLate: Filter = { field: "Status", value: "Running late" };
 export type Filter = MapFilter;
 export type Trains = readonly TrainPosition[];
@@ -33,12 +34,17 @@ export function filtered(
   const groups = Array.from(Map.groupBy(filters, (f) => f.field));
   return trains.filter((train) =>
     groups.every(([field, choices]) =>
-      field === "Station"
-        ? scheduled.has(train.id) ||
-          choices.some(({ value }) =>
-            [train.originCode, train.destinationCode, train.nextStationCode].includes(value),
+      field === "Nearby"
+        ? choices.some(
+            ({ area }) =>
+              area && kilometres(area.point, [train.longitude, train.latitude]) <= area.radiusKm,
           )
-        : choices.some((choice) => choice.value === fieldValue[field](train)),
+        : field === "Station"
+          ? scheduled.has(train.id) ||
+            choices.some(({ value }) =>
+              [train.originCode, train.destinationCode, train.nextStationCode].includes(value),
+            )
+          : choices.some((choice) => choice.value === fieldValue[field](train)),
     ),
   );
 }

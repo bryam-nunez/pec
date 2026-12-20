@@ -117,12 +117,14 @@ export function useExplorer(fleet: FleetSnapshot | null): Explorer {
   const stations = schedule?.stations ?? empty;
   const controls = mapControls({
     panel,
+    available: !!fleet,
     trains: fleet?.trains ?? [],
     visible: panel.visible?.trains ?? [],
     stations,
     reset,
     apply: panel.apply,
     focus: layer?.centerStation,
+    fitArea: (point, km) => fitArea(layer, point, km),
     open: selection.open,
     select: (train) => (layer ? layer.select(train.id, train) : selection.select(train.id)),
   });
@@ -142,4 +144,20 @@ export function useExplorer(fleet: FleetSnapshot | null): Explorer {
     assistant,
     show,
   };
+}
+
+function fitArea(
+  layer: TrainLayer | undefined,
+  [lon, lat]: readonly [number, number],
+  km: number,
+): void {
+  const dy = km / 111;
+  const dx = dy / Math.cos((lat * Math.PI) / 180);
+  layer?.map.fitBounds(
+    [
+      [lon - dx, lat - dy],
+      [lon + dx, lat + dy],
+    ],
+    { padding: 42, maxZoom: 13 },
+  );
 }

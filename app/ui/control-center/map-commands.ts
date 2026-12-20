@@ -9,10 +9,12 @@ import { filtered, reportedStations, type Filter, type Result, type Trains } fro
 
 export type MapTarget = {
   panel?: Pick<PanelState, "visibility" | "setVisibility" | "filters" | "resetFilters">;
+  available?: boolean;
   trains: Trains;
   visible: Trains;
   stations: readonly Station[];
   apply: (filters: Filter[]) => void;
+  fitArea?: (point: readonly [number, number], radiusKm: number) => void;
   focus?: (longitude: number, latitude: number) => void;
   select: (train: TrainPosition) => void;
   open: (station: Station) => void;

@@ -1,3 +1,5 @@
+import { nearby } from "./nearby";
+import { selectPublicTrain } from "./select-public-train";
 import { inspectMap } from "./inspect-map";
 import { layers, type PanelState } from "./use-filters";
 import { normalize, type Filter } from "./network";
@@ -50,6 +52,8 @@ export function changeMap(
     return describe(views[view]);
   }
   if ("inspect" in view) return inspectMap(view, target);
+  if ("place" in view) return nearby(view.place, view.radiusKm, target);
+  if ("trainCode" in view) return selectPublicTrain(view.trainCode, target);
   const plan: Plan = { filters: [], visibility: {} };
   for (const item of view.items) {
     const problem = prepare(item, target, plan);

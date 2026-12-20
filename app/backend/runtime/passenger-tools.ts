@@ -1,3 +1,4 @@
+import { insightHandlers } from "./insight-tools";
 import { fleetQuestions } from "./fleet-questions";
 import type { ChatInput } from "@/app/interfaces/chat";
 import { Effect } from "effect";
@@ -21,6 +22,6 @@ const extras: Pick<
 
 export function passengerHandlers(
   selection: ChatInput["selection"],
-): typeof extras & ReturnType<typeof fleetQuestions> {
-  return { ...extras, ...fleetQuestions(selection, recording !== undefined) };
+): typeof extras & typeof insightHandlers & ReturnType<typeof fleetQuestions> {
+  return { ...extras, ...insightHandlers, ...fleetQuestions(selection, recording !== undefined) };
 }

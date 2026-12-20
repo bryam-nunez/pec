@@ -250,6 +250,10 @@ test.each([
     '"value":"AVE"',
   ],
   ["set_map_view", { view: "late" }, '"map":"late"'],
+  ["search_guide", { query: "maps implementation" }, "How PEC implements maps"],
+  ["get_procedure", { topic: "delay_claim" }, "renfe.com"],
+  ["nearby_trains", { place: "Madrid", radiusKm: 25 }, '"place":"Madrid"'],
+  ["select_train", { trainCode: "05668" }, '"trainCode":"05668"'],
   ["search_guide", { query: "scheduled stops" }, "docs/railway-data.md"],
   ["get_delay_alerts", {}, "unavailable"],
 ] as const)("runs %s through the approved handlers", async (tool, args, expected) => {
@@ -261,4 +265,14 @@ test.each([
   const body = await new Response(requests.mock.calls[1][1]?.body).text();
   expect(tool === "get_delay_alerts" ? body : text).toContain(expected);
   expect(text).toContain('"done":true');
+});
+
+test("two distinct tool rounds produce one final reply", async () => {
+  requests
+    .mockResolvedValueOnce(openai(true))
+    .mockResolvedValueOnce(openai(true, "get_delay_trend", '{"minutes":5}'))
+    .mockResolvedValueOnce(openai(false));
+  const text = await ask("openai");
+  expect(requests).toHaveBeenCalledTimes(3);
+  expect(text.match(/"done":true/g)).toHaveLength(1);
 });

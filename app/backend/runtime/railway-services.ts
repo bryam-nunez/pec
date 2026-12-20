@@ -4,7 +4,7 @@ import { JourneyCache } from "../operators/railway/effectful/cache/service.ts";
 import { RailwayProvider, type Lookup } from "../operators/railway/effectful/provider/service.ts";
 import { memoryQueue } from "../operators/railway/effectful/queue/implementations/memory.ts";
 import { RequestQueue } from "../operators/railway/effectful/queue/service.ts";
-import { railwayService, type RailwayData } from "../operators/railway/effectful/railway-data.ts";
+import { railwayService, type RailwayData } from "../operators/railway/effectful/notices.ts";
 import {
   TimetableStore,
   type LoadTimetable,

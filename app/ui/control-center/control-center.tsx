@@ -52,6 +52,7 @@ export function ControlCenter(props: ControlCenterProps): React.JSX.Element {
         )}
       </RailwayMap>
       <Assistant
+        fleet={live}
         map={ui.showView}
         focus={{ train: active, station, line: selectedLine(ui) }}
         open={ui.assistant}

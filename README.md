@@ -55,13 +55,15 @@ Select a train and ask **“Where is my train?”** The provider can receive tha
 
 You can also ask **“Where is train 05668?”**, **“How many trains are over 30 minutes late?”** or **“Which destinations have several late trains?”** Keep leading zeroes in train numbers. A shared destination alone cannot establish an incident or a common cause.
 
-Ask **“Where are several trains heavily delayed?”** to find stations reported as the next stop by at least two trains over 15 minutes late. This is a signal for investigation. PEC has no confirmed incident feed.
+Ask **“Where are several trains heavily delayed?”** to find stations reported as the next stop by at least two trains over 15 minutes late. This is a signal for investigation. Ask **“Are there official notices for Madrid?”** separately for [Renfe Cercanías notices](https://data.renfe.com/es/dataset/incidencias-avisos). Coverage is limited and a missing match cannot rule out disruption.
+
+Try **“Trains around Madrid”** for a live 25 km radius around Atocha, **“Select train 05668”** for the train card or **“How are the maps implemented in PEC?”** for a cited explanation of MapLibre. Ask **“How have delays changed over 15 minutes?”** for aggregate samples since the last connection, up to an hour. Passenger guidance covers [delay claims](https://www.renfe.com/es/es/ayuda/compromiso-puntualidad) and [accessibility assistance](https://www.renfe.com/es/es/viajar/informacion-util/servicio-de-asistencia/que-es).
 
 Ask **“How does PEC verify scheduled stops?”** for a cited explanation from the local railway guide. The provider can receive up to three relevant passages. PEC has no official operating manuals.
 
-After your first request, open **AI activity** beside the assistant title to see finished chat requests, errors, cancellations, last request duration and reported tokens for this tab and configuration. Missing token reports are excluded. Reloading or switching configuration resets the counters.
+After your first request, open **AI activity** beside the assistant title to see finished chat requests, errors, cancellations, last request duration and reported tokens for this tab and configuration. The panel also shows fleet totals, median and p95 request duration over the last 50 requests. Missing token reports are excluded. Reloading or switching configuration resets the counters.
 
-A tool-assisted answer can use two model requests. The connection test checks basic text generation only.
+A tool-assisted answer can use up to four model requests. The connection test checks basic text generation only.
 
 Replies appear as the model generates them. Only completed answers enter conversation history. If the stream is interrupted, PEC removes the partial reply and restores your question for editing or retry. A question including its label can contain up to 4,000 characters. Each request includes up to eight previous question and answer pairs from this tab.
 

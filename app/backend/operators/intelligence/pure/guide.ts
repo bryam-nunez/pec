@@ -4,7 +4,9 @@ import guide from "../../../../../docs/railway-data.md?raw";
 export const references = Schema.Array(
   Schema.Struct({ source: Schema.String, excerpt: Schema.String }),
 );
+const mapSection = "How PEC implements maps";
 const sections = [
+  mapSection,
   "Resolve scheduled stops locally",
   "Station boards",
   "Selected train path",
@@ -16,7 +18,11 @@ const ignored =
     " ",
   );
 function terms(text: string): Set<string> {
-  const words = text.toLowerCase().match(/[a-z]{4,}/g) ?? [];
+  const words =
+    text
+      .toLowerCase()
+      .replace(/\bmaps?\b/g, "maps")
+      .match(/[a-z]{4,}/g) ?? [];
   return new Set(words.filter((word) => !ignored.includes(word)));
 }
 function passages(): Array<{ source: string; excerpt: string; words: Set<string> }> {
@@ -31,7 +37,11 @@ function passages(): Array<{ source: string; excerpt: string; words: Set<string>
       !line.startsWith("```")
     ) {
       const excerpt = line.replace(/\[([^\]]+)\]\([^)]+\)/g, "$1").replace(/^- /, "");
-      items.push({ source: "docs/railway-data.md — " + title, excerpt, words: terms(excerpt) });
+      items.push({
+        source: "docs/railway-data.md — " + title,
+        excerpt,
+        words: terms(title + " " + excerpt),
+      });
     }
   }
   return items;
@@ -39,6 +49,15 @@ function passages(): Array<{ source: string; excerpt: string; words: Set<string>
 const index = passages();
 export function searchGuide(query: string): typeof references.Type {
   const keys = [...terms(query)];
+  if (
+    keys.includes("maps") &&
+    keys.some((key) => /^(implement|architect|render|technolog|built|work)/.test(key))
+  ) {
+    return index
+      .filter((item) => item.source.endsWith(mapSection))
+      .slice(0, 3)
+      .map(({ source, excerpt }) => ({ source, excerpt }));
+  }
   return index
     .map((item) => ({
       ...item,
