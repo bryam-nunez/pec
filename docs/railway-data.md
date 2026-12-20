@@ -49,9 +49,11 @@ The 345-report check resolved 297 exact stop lists and 23 trimmed sections local
 
 ## Why does the assistant use local tools instead of MCP?
 
-PEC keeps control of outbound railway requests. The model can call ten approved tools. Three accept model arguments. They take a public train number, a documentation query or a choice between three map views.
+PEC keeps control of outbound railway requests. The model can call twelve approved tools. Five accept model arguments for public train numbers, documentation queries and the three map operations below.
 
-- `set_map_view` replaces filters with Running late or On time or early, or clears them for all trains. Only known delays of zero or less qualify for the on-time view. The browser applies the last requested view after the stream completes.
+- `set_map_view` replaces filters with any single delay band, all late trains or all trains. Reset also restores layer visibility.
+- `configure_map` sends up to 24 choices in a single batch. Replace starts fresh, refine replaces only specified fields, add includes alternatives, and remove deselects listed choices. The browser resolves service, line, endpoints, station and layer names locally. A missing or ambiguous choice leaves the batch unapplied.
+- `inspect_map` displays current filters, layer visibility or up to 30 available values in this tab. The browser supplies the result. Like other visible replies it can appear in the next question’s history.
 - `get_delay_alerts` groups trains more than 15 minutes late by the exact next station code. It shows at most ten groups of two or more, each with up to five examples. Missing codes are counted separately. The threshold follows the map’s red delay band. A shared next stop does not prove a common cause.
 - `search_guide` ranks paragraphs from five sections of this file using English keyword overlap and a phrase bonus. The application bundles the source at build time. It returns up to three excerpts to the provider and lists the retrieved sections below the answer. These references identify available evidence and cannot verify each model claim. It cannot choose a URL, bypass the cache, force a refresh or raise its priority. We exclude external MCP servers because an independent server could make requests outside those controls.
 

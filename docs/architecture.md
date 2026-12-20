@@ -40,7 +40,7 @@ The browser clears train markers, counts, train details and route geometry on an
 
 ## How one tab controls its map
 
-[Map commands](../app/interfaces/map-command.ts) carry identifiers and filter criteria. The [explorer](../app/ui/control-center/use-explorer.ts) supplies the current tab’s fleet, stations and callbacks. Station lookup, filter changes and Home use this interface. The assistant can include the visible selection label in a message. After a confirmed reply, the sending tab translates a late, on-time or all view into a local filter command. Cancellation discards pending actions.
+[Map commands](../app/interfaces/map-command.ts) carry identifiers and filter criteria. The [explorer](../app/ui/control-center/use-explorer.ts) supplies the current tab’s fleet, stations and callbacks. Station lookup, filter changes and Home use this interface. The assistant can include the visible selection label in a message. After a confirmed reply, the sending tab resolves the [map request](../app/ui/control-center/change-map.ts) against its current fleet, station index and filter panel. A filter batch is validated before any changes. Read-only queries list available values or active choices locally. Cancellation discards pending actions.
 
 For example, given a late train with ID `ld-18030` and a station with coordinates for Madrid-Chamartín, a caller can request three actions together.
 

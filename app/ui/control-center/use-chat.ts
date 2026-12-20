@@ -63,12 +63,21 @@ function useChatHistory(): {
   };
 }
 
+function useCurrentMap(map: Actions["map"]): Actions["map"] {
+  const latestMap = useRef(map);
+  useEffect(() => {
+    latestMap.current = map;
+  }, [map]);
+  return (view) => latestMap.current?.(view);
+}
+
 export function useChat(
   connection: ChatInput["connection"],
   clearDraft: () => void,
   map: Actions["map"],
 ): Chat {
   const { stats, measure } = useActivity();
+  const view = useCurrentMap(map);
   const history = useChatHistory();
   const [pending, setPending] = useState<string>();
   const [partial, setPartial] = useState("");
@@ -91,9 +100,11 @@ export function useChat(
     setError(false);
     setPending(question);
     setPartial("");
-    const turns = history.turns.slice(-historyLimit);
-    const input = { question, history: turns, connection, selection };
-    void measuredAnswer(input, controller.signal, measure, { map, update: setPartial })
+    const input = { question, history: history.turns.slice(-historyLimit), connection, selection };
+    void measuredAnswer(input, controller.signal, measure, {
+      map: view,
+      update: setPartial,
+    })
       .then((answer) => {
         if (controller.signal.aborted) return;
         history.setTurns([...history.turns, { question, answer }]);
@@ -164,7 +175,7 @@ function measuredAnswer(
         {
           usage,
           map: (view) => {
-            if (!signal.aborted) ui.map?.(view);
+            if (!signal.aborted) return ui.map?.(view);
           },
         },
       ),

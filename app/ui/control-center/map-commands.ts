@@ -2,18 +2,13 @@ import { Option, Schema } from "effect";
 import type { TrainPosition } from "@/app/interfaces/fleet";
 import { MapCommands, type MapCommand } from "@/app/interfaces/map-command";
 import type { Station } from "@/app/interfaces/stations";
-import type { MapView } from "@/app/interfaces/chat-map";
-import {
-  bands,
-  runningLate,
-  filtered,
-  reportedStations,
-  type Filter,
-  type Result,
-  type Trains,
-} from "./network";
+import { changeMap } from "./change-map";
+import type { PanelState } from "./use-filters";
+import type { ApplyView } from "@/app/interfaces/chat-map";
+import { filtered, reportedStations, type Filter, type Result, type Trains } from "./network";
 
 export type MapTarget = {
+  panel?: Pick<PanelState, "visibility" | "setVisibility" | "filters" | "resetFilters">;
   trains: Trains;
   visible: Trains;
   stations: readonly Station[];
@@ -92,14 +87,8 @@ function searchCommands(item: Result, visible: Trains): MapCommand[] {
   return [{ type: "setFilters", filters: [] }, select];
 }
 
-const views: Record<MapView, readonly Filter[]> = {
-  late: [runningLate],
-  on_time: [{ field: "Delay", value: bands[0][0] }],
-  all: [],
-};
-
 export type MapControls = {
-  showView: (view: MapView) => void;
+  showView: ApplyView;
   dispatch: Dispatch;
   choose: (item: Result) => void;
   apply: MapTarget["apply"];
@@ -108,14 +97,13 @@ export type MapControls = {
 
 export function mapControls(target: MapTarget): MapControls {
   const dispatch: Dispatch = (commands) => executeMapCommands(target, commands);
+  function apply(filters: Filter[]): void {
+    dispatch([{ type: "setFilters", filters }]);
+  }
   return {
     dispatch,
-    showView: (view): void => {
-      dispatch([{ type: "setFilters", filters: views[view] }]);
-    },
-    apply: (filters): void => {
-      dispatch([{ type: "setFilters", filters }]);
-    },
+    apply,
+    showView: (view) => changeMap(view, target, apply),
     choose: (item): void => {
       dispatch(searchCommands(item, target.visible));
     },

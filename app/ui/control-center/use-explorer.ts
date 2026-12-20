@@ -116,6 +116,7 @@ export function useExplorer(fleet: FleetSnapshot | null): Explorer {
   }
   const stations = schedule?.stations ?? empty;
   const controls = mapControls({
+    panel,
     trains: fleet?.trains ?? [],
     visible: panel.visible?.trains ?? [],
     stations,

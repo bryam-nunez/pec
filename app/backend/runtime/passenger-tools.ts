@@ -9,8 +9,10 @@ import { currentFleet } from "./fleet";
 import { recording } from "./settings";
 const extras: Pick<
   Toolkit.HandlersFrom<typeof railwayTools.tools>,
-  "set_map_view" | "get_delay_alerts" | "search_guide"
+  "set_map_view" | "inspect_map" | "configure_map" | "get_delay_alerts" | "search_guide"
 > = {
+  inspect_map: (query) => Effect.succeed(query),
+  configure_map: (change) => Effect.succeed(change),
   set_map_view: ({ view }) => Effect.succeed(view),
   get_delay_alerts: () =>
     Effect.map(currentFleet.current, (snapshot) => delayAlerts(snapshot, recording !== undefined)),

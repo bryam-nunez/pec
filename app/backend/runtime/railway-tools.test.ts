@@ -242,6 +242,13 @@ test("the model can look up an explicit public number without receiving internal
 
 test.each([
   ["set_map_view", { view: "on_time" }, '"map":"on_time"'],
+  ["set_map_view", { view: "1_5" }, '"map":"1_5"'],
+  ["inspect_map", { inspect: "Line" }, '"inspect":"Line"'],
+  [
+    "configure_map",
+    { mode: "replace", items: [{ field: "Service", value: "AVE" }] },
+    '"value":"AVE"',
+  ],
   ["set_map_view", { view: "late" }, '"map":"late"'],
   ["search_guide", { query: "scheduled stops" }, "docs/railway-data.md"],
   ["get_delay_alerts", {}, "unavailable"],

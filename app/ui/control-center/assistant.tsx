@@ -1,5 +1,5 @@
 import { ChatHeader } from "./chat-header";
-import type { MapView } from "@/app/interfaces/chat-map";
+import type { ApplyView } from "@/app/interfaces/chat-map";
 import { Answer } from "./answer";
 import { ModelSettings } from "./model-settings";
 import { useModelSettings, type ModelState } from "./use-model-settings";
@@ -10,7 +10,7 @@ import { questionLimit } from "@/app/interfaces/chat";
 
 type AssistantProps = {
   focus: Focus;
-  map?: (view: MapView) => void;
+  map?: ApplyView;
   open: boolean;
   close: () => void;
 };
@@ -76,7 +76,7 @@ function SetupNotice({ model }: { model: ModelState }): JSX.Element {
 type ConversationProps = {
   close: () => void;
   focus: Focus;
-  map?: (view: MapView) => void;
+  map?: ApplyView;
   model: ModelState;
   draft: string;
   setDraft: (value: string) => void;

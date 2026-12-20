@@ -26,16 +26,31 @@ test.each([
 });
 
 test("only a completed answer applies a map action and citations stay unique", async () => {
-  const actions: string[] = [];
+  const actions: unknown[] = [];
   const text = '{"map":"late"}\n{"delta":"Answer"}\n{"sources":["guide","guide"]}\n';
   const first = new Response(text).body;
   const second = new Response(text + '{"done":true}\n').body;
   if (!first || !second) throw new Error("Missing streams");
-  const hooks = { map: (view: string): number => actions.push(view) };
+  const hooks = {
+    map: (view: unknown): void => {
+      actions.push(view);
+    },
+  };
   await expect(readAnswer(first, () => undefined, hooks)).rejects.toThrow("Incomplete");
   expect(actions).toEqual([]);
   expect(await readAnswer(second, () => undefined, hooks)).toBe(
     "Answer\n\n**References**\n- guide",
   );
   expect(actions).toEqual(["late"]);
+});
+
+test("map confirmations come from the applied filters, even if the model mentions a stale band", async () => {
+  const body = new Response('{"map":"1_5"}\n{"delta":"All trains"}\n{"done":true}\n').body;
+  if (!body) throw new Error("Missing stream");
+  const updates: string[] = [];
+  const answer = await readAnswer(body, (text) => updates.push(text), {
+    map: (): string => "Delay · 1–5 min",
+  });
+  expect(updates).toEqual([]);
+  expect(answer).toBe("Delay · 1–5 min");
 });

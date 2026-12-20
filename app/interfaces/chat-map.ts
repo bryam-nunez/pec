@@ -1,3 +1,48 @@
 import { Schema } from "effect";
-export const mapView = Schema.Literals(["late", "on_time", "all"]);
+export const quickView = Schema.Literals([
+  "late",
+  "on_time",
+  "1_5",
+  "6_15",
+  "16_30",
+  "over_30",
+  "unknown",
+  "all",
+  "reset",
+]);
+export type QuickView = typeof quickView.Type;
+const item = Schema.Struct({
+  field: Schema.Literals([
+    "Service",
+    "Line",
+    "Delay",
+    "Origin",
+    "Destination",
+    "Station",
+    "OpenStation",
+    "Show",
+    "Hide",
+  ]),
+  value: Schema.NonEmptyString.check(Schema.isTrimmed(), Schema.isMaxLength(180)),
+});
+export const configureMap = Schema.Struct({
+  mode: Schema.Literals(["replace", "refine", "add", "remove"]),
+  items: Schema.NonEmptyArray(item).check(Schema.isMaxLength(24)),
+});
+export type MapChange = typeof configureMap.Type;
+export const inspectMap = Schema.Struct({
+  inspect: Schema.Literals([
+    "Active",
+    "Line",
+    "Service",
+    "Origin",
+    "Destination",
+    "Delay",
+    "Station",
+    "Layers",
+  ]),
+});
+export type MapQuery = typeof inspectMap.Type;
+export const mapView = Schema.Union([quickView, configureMap, inspectMap]);
 export type MapView = typeof mapView.Type;
+export type ApplyView = (view: MapView) => string | void;

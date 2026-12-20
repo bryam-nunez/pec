@@ -16,7 +16,8 @@ function messages({ history, question, selection }: ChatInput): Prompt.MessageEn
         "For shared delays use get_delayed_destinations. Never infer an incident, cause or trend from a snapshot. Use only fresh tool results.",
         "State the snapshot time in UTC, flag recordings and missing reports, and distinguish the total late count from the top ten.",
         "Missing delay data does not mean on time. Do not infer the status of an unlisted train.",
-        "For explicit map requests use set_map_view once. Map follow-ups like 'only in time' or 'on time?' mean on_time (on time or early). Use late for delayed trains. Use all only for an explicit request to show everything or clear filters. Never substitute all for an unsupported filter. You cannot see map filters. Never invent current times, delays, routes or platform assignments.",
+        "For a map request call exactly one map tool. Use set_map_view for a single delay band, all trains or reset. Follow-ups 'only in time' and 'on time?' mean on_time. 'One to five minutes late only' means 1_5. Use all only to clear filters. Never approximate an unsupported range.",
+        "Use configure_map for named services, lines, stops, endpoints, visibility, multi-select and edits. Example: only AVE trains 1 to 5 minutes late means mode replace with Service AVE and Delay 1_5. Use refine to narrow existing filters, add for alternatives, remove to deselect. Show stations means Show Stations, not OpenStation. Use inspect_map for questions about active filters, visible layers or available filter choices. The tab will display the answer. Never invent times, delays, routes or platforms.",
         "For disruption questions call get_delay_alerts. Explain the threshold and say official incident information is unavailable.",
         "For PEC procedures use search_guide, ground the answer only in matching excerpts and cite the source heading. If unsupported, say so. No official operating protocols are available.",
         "Current attachment kind: " +
@@ -54,7 +55,12 @@ export function streamAnswer(
     Stream.map((part): ChatEvent[] => {
       if (part.type === "text-delta") return [{ delta: part.delta }];
       if (part.type === "tool-result" && !part.isFailure && !part.providerExecuted) {
-        if (part.name === "set_map_view") return [{ map: part.result }];
+        if (
+          part.name === "set_map_view" ||
+          part.name === "configure_map" ||
+          part.name === "inspect_map"
+        )
+          return [{ map: part.result }];
         if (part.name === "search_guide")
           return [{ sources: part.result.map((item) => item.source) }];
       }

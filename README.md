@@ -30,7 +30,24 @@ For UI-only configuration, set `PEC_AI_ALLOWED_URLS` to a comma-separated list o
 
 ## Chat with the configured model
 
-Click or tap anywhere in the conversation to start typing. Drag across a message to select text. Press Enter or click the arrow to send. Shift+Enter adds a line. A visible chip includes its label in the question. For a train, station or line, the tab also sends its identifier to PEC for this request. Remove the chip to omit both. Earlier messages may still mention it. Ask **“Show only late trains on the map”**, **“Only on time”** (includes early trains and excludes missing delays), or **“Show all trains”** to replace the filters in this tab after a completed answer.
+Click or tap anywhere in the conversation to start typing. Drag across a message to select text. Press Enter or click the arrow to send. Shift+Enter adds a line. A visible chip includes its label in the question. For a train, station or line, the tab also sends its identifier to PEC for this request. Remove the chip to omit both. Earlier messages may still mention it.
+
+### Change the map in chat
+
+| Ask                                                         | What changes in this tab                                                                |
+| ----------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| “One to five minutes late only”                             | Selects delays from 1 through 5 minutes, including both endpoints.                      |
+| “Only AVE and Alvia trains over 30 minutes late”            | Matches either service and the specified delay.                                         |
+| “Also include line C2” or “Remove C2”                       | Edits a selection without clearing other filter groups.                                 |
+| “Show trains from Cádiz to Sevilla”                         | Filters by reported endpoints. Use the exact labels for the current fleet.              |
+| “Open Madrid Chamartín” or “Only trains stopping at Atocha” | Opens a station card or filters by stop. Use the station code if the name is ambiguous. |
+| “Hide station names and railway lines”                      | Changes visibility without clearing filters. Trains and stations can also be toggled.   |
+| “Which lines are available?” or “What filters are active?”  | Lists choices or current settings from this tab.                                        |
+| “Show all trains” or “Reset filters and layers”             | Clears filters only, or also restores all four layers.                                  |
+
+The supported delay bands are on time or early, 1–5, 6–15, 16–30, over 30 minutes, and unknown. “Running late” covers all positive delays. A completed answer applies the change. Cancelling leaves the map alone.
+
+### Ask about railway data
 
 Try **“Which trains are running late?”** with a model that supports streaming tool calls. PEC can send the provider a network-wide [delay summary](docs/railway-data.md#why-does-the-assistant-use-local-tools-instead-of-mcp) from its latest snapshot, independent of your map filters. It includes the report time, counts and up to ten most delayed trains with service, train number, endpoints and delay. A missing train in this list could still be late. Recorded data describes the replay.
 
