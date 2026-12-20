@@ -64,4 +64,15 @@ export const mapView = Schema.Union([
   rankTrains,
 ]);
 export type MapView = typeof mapView.Type;
-export type ApplyView = (view: MapView) => string | void;
+// Local display metadata stays out of the model's tool schemas and history.
+export type LocalList = {
+  heading: string;
+  items: {
+    text: string;
+    view: Extract<MapView, { place: string } | { trainCode: string }>;
+    id?: string;
+    detail?: string;
+  }[];
+};
+export type LocalAction = { id?: string; list?: (list: LocalList) => void };
+export type ApplyView = (view: MapView, local?: LocalAction) => string | void;

@@ -1,3 +1,4 @@
+import type { LocalList } from "@/app/interfaces/chat-map";
 import { expect, test, vi } from "vite-plus/test";
 import { mapControls, type MapTarget } from "./map-commands";
 import { filtered, type Filter } from "./network";
@@ -85,4 +86,37 @@ test("furthest uses all positions even beyond 100 km and does not change the act
   controls.showView({ trainCode: "75260" });
   expect(target.select).toHaveBeenCalledWith(target.trains[1]);
   expect(target.apply).toHaveBeenCalledWith([]);
+});
+
+test("choosing a Madrid station resumes the ranking and binds 15888 to R11", () => {
+  const target = tab();
+  target.stations = [
+    { code: "18000", name: "Madrid-Atocha Cercanías", point: [-3.69, 40.41] },
+    { code: "17000", name: "Madrid-Chamartín", point: [-3.68, 40.47] },
+  ];
+  const regional = { ...trains[0], trainCode: "15888", line: "Regional" };
+  const r11 = { ...trains[1], trainCode: "15888", line: "R11" };
+  target.trains = [regional, r11];
+  target.visible = [regional];
+  const controls = mapControls(target);
+  const lists: LocalList[] = [];
+  const local = {
+    list: (value: LocalList): void => {
+      lists.push(value);
+    },
+  };
+  controls.showView({ place: "Madrid central station", order: "furthest", count: 1 }, local);
+  expect(lists[0].items.map((item) => item.text)).toEqual([
+    "Madrid-Atocha Cercanías",
+    "Madrid-Chamartín",
+  ]);
+  const text = controls.showView(lists[0].items[0].view, local);
+  expect(text).toContain("R11");
+  expect(text).not.toContain(r11.id);
+  const winner = lists[1].items[0];
+  controls.showView(winner.view, { id: winner.id });
+  expect(target.select).toHaveBeenCalledWith(r11);
+  target.trains = [regional];
+  expect(controls.showView(winner.view, { id: winner.id })).toContain("unavailable");
+  expect(target.select).toHaveBeenCalledOnce();
 });

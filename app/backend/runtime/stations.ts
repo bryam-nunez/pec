@@ -21,3 +21,11 @@ export async function readStations(
   const stations = catalog(table);
   return map ? { stations, date, trips: table.trips } : stations;
 }
+
+export function stationCatalog(date: string): Effect.Effect<Station[]> {
+  return Effect.flatMap(TimetableStore, ({ load }) => Effect.tryPromise(() => load(date))).pipe(
+    Effect.provide(timetableLayer),
+    Effect.map((table) => (table?.date === date ? catalog(table) : [])),
+    Effect.orElseSucceed(() => []),
+  );
+}

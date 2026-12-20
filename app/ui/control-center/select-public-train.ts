@@ -6,9 +6,10 @@ function route(train: TrainPosition): string {
     .filter(Boolean)
     .join(" · ");
 }
-export function selectPublicTrain(code: string, target: MapTarget): string {
+export function selectPublicTrain(code: string, target: MapTarget, id?: string): string {
   const matches = target.trains.filter(
-    (train) => train.trainCode.toUpperCase() === code.toUpperCase(),
+    (train) =>
+      (id === undefined || train.id === id) && train.trainCode.toUpperCase() === code.toUpperCase(),
   );
   if (!matches.length)
     return "Train " + code + " is unavailable in the latest fleet. The map is unchanged.";

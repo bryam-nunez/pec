@@ -1,4 +1,5 @@
-import type { MapView } from "@/app/interfaces/chat-map";
+import { centralStations } from "@/app/interfaces/railway-directory";
+import type { MapView, LocalAction } from "@/app/interfaces/chat-map";
 import type { Station } from "@/app/interfaces/stations";
 
 import type { MapTarget } from "./map-commands";
@@ -34,39 +35,55 @@ function center(place: string, target: MapTarget): Station | string {
 type LocationQuery = Extract<MapView, { place: string }>;
 type Row = { train: MapTarget["trains"][number]; km: number };
 
-function describe({ train, km }: Row): string {
-  return (
-    "- " +
-    [train.trainCode, train.line ?? train.productName, train.destinationName, km.toFixed(1) + " km"]
+function display(heading: string, rows: Row[], local?: LocalAction): string {
+  const items = rows.map(({ train, km }) => ({
+    text: train.trainCode,
+    view: { trainCode: train.trainCode },
+    id: train.id,
+    detail: [train.line ?? train.productName, train.destinationName, km.toFixed(1) + " km"]
       .filter(Boolean)
-      .join(" · ")
-  );
+      .join(" · "),
+  }));
+  if (items.length) local?.list?.({ heading, items });
+  return heading + "\n\n" + items.map((item) => "- " + item.text + " · " + item.detail).join("\n");
+}
+
+function choices(query: LocationQuery, stations: Station[], local?: LocalAction): string {
+  const heading = "Which Madrid station should I measure from?";
+  const items = stations.map(({ name, code }) => ({ text: name, view: { ...query, place: code } }));
+  local?.list?.({ heading, items });
+  return heading + "\n\n" + items.map((item) => "- " + item.text).join("\n");
 }
 
 function ranking(
   rows: Row[],
   station: string,
   query: Extract<LocationQuery, { order: string }>,
+  local?: LocalAction,
 ): string {
   if (!rows.length) return "There are no reported trains to compare.";
   const ranked = query.order === "furthest" ? rows.reverse() : rows;
   const results = ranked.slice(0, query.count);
-  return (
-    "**" +
-    (query.order === "furthest" ? "Furthest" : "Nearest") +
-    " " +
-    (results.length === 1 ? "train" : "trains") +
-    "** by straight-line distance from " +
-    station +
-    " across all " +
-    rows.length +
-    " reported trains.\n\n" +
-    results.map(describe).join("\n")
+  const kind = query.order === "furthest" ? "Furthest" : "Nearest";
+  const noun = results.length === 1 ? "train" : "trains";
+  return display(
+    kind +
+      " " +
+      noun +
+      " by straight-line distance from " +
+      station +
+      " across all " +
+      rows.length +
+      " reported trains.",
+    results,
+    local,
   );
 }
 
-export function nearby(query: LocationQuery, target: MapTarget): string {
+export function nearby(query: LocationQuery, target: MapTarget, local?: LocalAction): string {
   if (target.available === false) return "Fleet positions are unavailable. The map is unchanged.";
+  const candidates = centralStations(query.place, target.stations);
+  if (candidates.length) return choices(query, candidates, local);
   const station = center(query.place, target);
   if (typeof station === "string") return station;
   const point = station.point;
@@ -74,7 +91,7 @@ export function nearby(query: LocationQuery, target: MapTarget): string {
   const rows = target.trains
     .map((train) => ({ train, km: kilometres(point, [train.longitude, train.latitude]) }))
     .sort((a, b) => a.km - b.km);
-  if ("order" in query) return ranking(rows, station.name, query);
+  if ("order" in query) return ranking(rows, station.name, query, local);
   const { radiusKm } = query;
   const label = radiusKm + " km around " + station.name;
   const filter: Filter = { field: "Nearby", value: label, area: { point, radiusKm } };
@@ -83,16 +100,18 @@ export function nearby(query: LocationQuery, target: MapTarget): string {
     target.panel.setVisibility({ ...target.panel.visibility, Trains: true });
   target.fitArea?.(point, radiusKm);
   const matches = rows.filter((row) => row.km <= radiusKm);
+  return nearbyList(matches, label, local);
+}
+function nearbyList(matches: Row[], label: string, local?: LocalAction): string {
   const note = matches.length > 10 ? " Nearest 10 shown." : "";
-  return (
-    "**" +
+  return display(
     matches.length +
-    (matches.length === 1 ? " train" : " trains") +
-    "** within " +
-    label +
-    "." +
-    note +
-    "\n\n" +
-    matches.slice(0, 10).map(describe).join("\n")
+      (matches.length === 1 ? " train" : " trains") +
+      " within " +
+      label +
+      "." +
+      note,
+    matches.slice(0, 10),
+    local,
   );
 }

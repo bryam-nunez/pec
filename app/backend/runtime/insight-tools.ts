@@ -1,3 +1,4 @@
+import { searchRailway } from "./railway-directory";
 import { Effect, Option } from "effect";
 import type { Toolkit } from "effect/ai";
 import type { railwayTools } from "../operators/intelligence/effectful/railway-tools";
@@ -9,6 +10,7 @@ import { recording } from "./settings";
 import { railwayData } from "./railway";
 export const insightHandlers: Pick<
   Toolkit.HandlersFrom<typeof railwayTools.tools>,
+  | "search_railway"
   | "get_notices"
   | "get_procedure"
   | "select_train"
@@ -17,6 +19,7 @@ export const insightHandlers: Pick<
   | "get_punctuality"
   | "get_delay_trend"
 > = {
+  search_railway: searchRailway,
   select_train: (query) => Effect.succeed(query),
   rank_trains: (query) => Effect.succeed(query),
   nearby_trains: (query) => Effect.succeed(query),

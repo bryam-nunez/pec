@@ -105,7 +105,7 @@ export function mapControls(target: MapTarget): MapControls {
   return {
     dispatch,
     apply,
-    showView: (view) => changeMap(view, target, apply),
+    showView: (view, local) => changeMap(view, target, apply, local),
     choose: (item): void => {
       dispatch(searchCommands(item, target.visible));
     },

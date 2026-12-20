@@ -59,7 +59,7 @@ Ask **“Where are several trains heavily delayed?”** to find stations reporte
 
 Try **“Trains around Madrid”** for a live 25 km radius around Atocha, **“Select train 05668”** for the train card or **“How are the maps implemented in PEC?”** for a cited explanation of MapLibre. Ask **“How have delays changed over 15 minutes?”** for aggregate samples since the last connection, up to an hour. Passenger guidance covers [delay claims](https://www.renfe.com/es/es/ayuda/compromiso-puntualidad) and [accessibility assistance](https://www.renfe.com/es/es/viajar/informacion-util/servicio-de-asistencia/que-es).
 
-Ask **“Which train is furthest from Madrid?”** to compare every current position with Madrid-Atocha. Select an underlined train number in an answer to open its map card. Only current train numbers are interactive.
+Ask **“Which train is furthest from Madrid?”** to compare every current position with Madrid-Atocha. For **“Which train is furthest from Madrid central station?”** choose a station in the reply to run the comparison. Select an underlined train number in an answer to open its map card. Only current train numbers are interactive.
 
 Ask **“What were last month’s delay statistics?”** for [RadarDeTrenes punctuality](https://radardetrenes.com/puntualidad) across Renfe departures. PEC uses the last 30 completed days and reports the dates. The provider also supports 7 and 90 completed days.
 

@@ -1,7 +1,7 @@
 import type { FleetSnapshot } from "@/app/interfaces/fleet";
 import { ChatHeader } from "./chat-header";
 import type { ApplyView } from "@/app/interfaces/chat-map";
-import { Answer, TrainLinks } from "./answer";
+import { Answer, TrainLinks, ResultList } from "./answer";
 import { ModelSettings } from "./model-settings";
 import { useModelSettings, type ModelState } from "./use-model-settings";
 import { type JSX, useState, useRef, useEffect } from "react";
@@ -152,7 +152,7 @@ function Transcript({ chat }: { chat: Chat }): JSX.Element {
       {chat.turns.map((turn, index) => (
         <div key={index} className="space-y-3">
           <Question text={turn.question} />
-          <Answer text={turn.answer} />
+          {turn.list ? <ResultList list={turn.list} /> : <Answer text={turn.answer} />}
         </div>
       ))}
       {chat.pending && (

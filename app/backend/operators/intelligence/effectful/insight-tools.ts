@@ -1,3 +1,4 @@
+import { directoryReport, directoryQuery } from "../../../../interfaces/railway-directory";
 import { period, historyReport } from "../../../../interfaces/punctuality";
 import { Schema } from "effect";
 import { Tool } from "effect/ai";
@@ -7,6 +8,12 @@ import { noticeReport } from "../../../../interfaces/notices";
 import { references } from "../pure/guide";
 import { procedureTopic } from "../pure/procedures";
 export const insightTools = [
+  Tool.make("search_railway", {
+    description:
+      "List current trains and local stations. Query by station, city, train number, line or empty string for all. Offset 0 for first page, 10 for next. Matches reported endpoints or next stops, not proximity. No map changes.",
+    parameters: directoryQuery,
+    success: directoryReport,
+  }),
   Tool.make("rank_trains", {
     description:
       "Which train is furthest, farthest, closest or nearest to a place? Rank the entire fleet by straight-line distance without a radius or filter. Use count 1 for a single train.",

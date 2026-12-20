@@ -6,7 +6,7 @@ import { normalize, type Filter } from "./network";
 import { choice, combine, views } from "./chat-filters";
 import { stationChoice } from "./chat-station";
 import type { MapTarget } from "./map-commands";
-import type { MapChange, MapView } from "@/app/interfaces/chat-map";
+import type { MapChange, MapView, LocalAction } from "@/app/interfaces/chat-map";
 import type { Station } from "@/app/interfaces/stations";
 
 type Plan = { filters: Filter[]; station?: Station; visibility: Partial<PanelState["visibility"]> };
@@ -41,6 +41,7 @@ export function changeMap(
   view: MapView,
   target: MapTarget,
   apply: (filters: Filter[]) => void,
+  local?: LocalAction,
 ): string | void {
   const panel = target.panel;
   if (view === "reset" && panel) {
@@ -52,8 +53,8 @@ export function changeMap(
     return describe(views[view]);
   }
   if ("inspect" in view) return inspectMap(view, target);
-  if ("place" in view) return nearby(view, target);
-  if ("trainCode" in view) return selectPublicTrain(view.trainCode, target);
+  if ("place" in view) return nearby(view, target, local);
+  if ("trainCode" in view) return selectPublicTrain(view.trainCode, target, local?.id);
   const plan: Plan = { filters: [], visibility: {} };
   for (const item of view.items) {
     const problem = prepare(item, target, plan);

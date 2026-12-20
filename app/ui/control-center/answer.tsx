@@ -1,11 +1,11 @@
-import { TrainText, TrainLinks } from "./train-links";
+import { TrainText, TrainLinks, ResultList } from "./train-links";
 import { guideLinks } from "./guide-links";
 import { memo, type JSX, type ReactNode } from "react";
 import Markdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
 import "./answer.css";
 
-export { TrainLinks };
+export { TrainLinks, ResultList };
 type Inline = "p" | "strong" | "em" | "td" | "th" | "h1" | "h2" | "h3" | "h4" | "h5" | "h6" | "del";
 function withTrains(Tag: Inline): (props: { children?: ReactNode }) => JSX.Element {
   return function Text({ children }): JSX.Element {
