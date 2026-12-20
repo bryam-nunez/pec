@@ -10,6 +10,24 @@ const journey = await passengerJourney(id, "path", request.signal);
 
 A missing train returns `undefined`. A live train returns `{ live, path }` or `{ live, itinerary }`. The optional evidence can be null. An itinerary with `detail: null` has no usable stops. The [railway service](../app/backend/operators/railway/effectful/railway-data.ts) gives passenger and chat callers distinct priorities on the same queue and caches. The passenger endpoint always uses passenger priority.
 
+## Live fleet and selected journeys
+
+The [fleet runtime](../app/backend/runtime/fleet-source.ts) opens one RadarDeTrenes `/api/v1/fleet/stream?type=all` subscription per live server process. The [parser](../app/backend/operators/ingestion/pure/fleet-parser.ts) reads fleet events, normalizes timestamps to UTC and treats blank station codes as missing. Each accepted snapshot replaces the process’s current report in an Effect `SubscriptionRef`.
+
+Each tab subscribes to [`GET /api/fleet`](../app/api/fleet/route.ts). It receives the current state immediately and subsequent changes. A new tab joins the network at the same moment as other viewers. Each viewer keeps their own filters, selections and conversation.
+
+| SSE data                              | Meaning                                                                          |
+| ------------------------------------- | -------------------------------------------------------------------------------- |
+| `null`                                | Waiting for the first report                                                     |
+| Snapshot with an empty `trains` array | A valid report containing zero trains                                            |
+| `"unavailable"`                       | Feed interrupted. PEC clears the live report and delay trend while reconnecting. |
+
+The upstream connection times out after 90 seconds without a complete fleet snapshot. Reconnect waits start at five seconds and double up to a minute. A longer provider retry interval can extend the wait. In [recording mode](development.md#replay-a-recording-offline), one completed NDJSON file supplies the shared snapshots at their recorded intervals. A late subscriber joins the current playback position.
+
+Selecting a train starts independent requests to `GET /api/trains/{id}?view=stops` and `?view=path`. The [journey key](../app/interfaces/journey.ts) includes the provider ID, type, public number, trip ID, endpoint codes, next station code and Madrid service day. Position and delay updates alone keep the evidence. The server rechecks the train after the lookup and returns HTTP 404 if it has left the fleet. A changed journey gets the latest report with the old evidence removed.
+
+The [browser](../app/ui/control-center/use-journey.ts) cancels obsolete requests and checks the key again. While the selection remains open, it refreshes stops and retries missing paths after 60 seconds. A successful path, including a partial one, stays until the key changes or the selection closes. The map always takes position and delay from the fleet stream.
+
 ## Resolve scheduled stops locally
 
 The server reads a daily Renfe index using the observation date in Europe/Madrid. The first request loads it into memory. Subsequent requests reuse that parse until the file changes or the date switches.
@@ -45,11 +63,11 @@ study=recordings/journey-study-20261219
 python3 scripts/timetables.py "$study/renfe.zip" "$study/ld.zip" --start 2026-12-19 --days 1
 ```
 
-The 345-report check resolved 297 exact stop lists and 23 trimmed sections locally. This includes 00530, which had two identical stop lists. Another 16 required the provider. Six bus trips and three mixed journeys were withheld. That gives 320 local answers out of 336 eligible reports (95.2%) for this snapshot.
+An earlier rail-only pass over the [345-report sample](passenger-journeys.md#which-journeys-matched) resolved 297 exact stop lists and 23 trimmed sections locally. This includes 00530, which had two identical stop lists. Another 16 required the provider. Six bus trips and three mixed journeys were withheld. That gives 320 local answers out of 336 eligible reports (95.2%) for this snapshot before support for partial commuter schedules. The exploratory direct matches included services that the rail-only pass excluded. Neither count measures complete track coverage.
 
 ## How does the assistant access railway data?
 
-PEC keeps control of outbound railway requests. The model can call 22 existing tools and two Trenalia tools. The server validates their parameters.
+PEC keeps control of outbound railway requests. The model can call 22 PEC tools and two tools for [Trenalia lookups](#trenalia-lookups). The server validates their parameters.
 
 - `set_map_view` replaces filters with any single delay band, all late trains or all trains. Reset also restores layer visibility.
 - `configure_map` sends up to 24 choices in a single batch. Replace starts fresh, refine replaces only specified fields, add includes alternatives, and remove deselects listed choices. The browser resolves service, line, endpoints, station and layer names locally. A missing or ambiguous choice leaves the batch unapplied.
@@ -64,7 +82,7 @@ PEC keeps control of outbound railway requests. The model can call 22 existing t
 - `get_delay_trend` reads the last snapshot per feed minute for up to 60 minutes. Only totals, late and missing counts, worst delay and timestamps survive between snapshots. Gaps remain missing and disconnection clears the window.
 - `analyze_notices` counts recurring terms and repeated station IDs over the entire active Renfe feed. Topics overlap and some messages may not match the multilingual keyword list. The answer can cite example notice IDs. Counts describe current notices and cannot establish causes or changes over time.
 - `get_selected_notice` rechecks the ID attached by the sending tab against the same active feed. The provider receives only the matching notice, with the original text. An expired ID cannot select another message.
-- `get_notices` uses the shared queue and caches the [Renfe Cercanías feed](https://data.renfe.com/es/dataset/incidencias-avisos) for 20 seconds. PEC filters active periods and returns up to eight matching excerpts (Renfe, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). It rejects timestamps over two minutes old or over 30 seconds ahead. Recordings never query current notices.
+- `get_notices` uses the shared queue and caches the [Renfe Cercanías feed](https://data.renfe.com/es/dataset/incidencias-avisos) for 20 seconds. PEC evaluates active periods at the feed timestamp and returns up to eight matching excerpts (Renfe, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). It rejects timestamps over two minutes old or over 30 seconds ahead. Recordings never query current notices.
 - `get_procedure` retrieves local summaries of [Renfe delay claims](https://www.renfe.com/es/es/ayuda/compromiso-puntualidad) and [Adif Acerca assistance](https://www.renfe.com/es/es/viajar/informacion-util/servicio-de-asistencia/que-es), reviewed on 20 December 2026. Recheck both before updating the summaries.
 - `search_guide` ranks paragraphs from six sections of this file using English keyword overlap and a phrase bonus. The application bundles the source at build time. The [local registry](../app/interfaces/guide-sources.ts) maps each heading to implementation files. Only those reviewed paths become links on the upstream main branch. GitHub receives no retrieval requests. It returns up to three excerpts to the provider and lists the retrieved sections below the answer. These references identify available evidence and cannot verify each model claim. It cannot choose a URL, bypass the cache, force a refresh or raise its priority.
 
@@ -75,7 +93,7 @@ PEC keeps control of outbound railway requests. The model can call 22 existing t
 | How many trains are over 30 minutes late?     | `get_delay_distribution`   | Same bands as the map, across the full fleet.                                                                                            |
 | Which destinations have multiple late trains? | `get_delayed_destinations` | At least two positive delays per destination code. Top ten groups. Missing codes counted separately. No inference about cause or trends. |
 
-[`get_train_delays`](../app/backend/operators/intelligence/effectful/railway-tools.ts) takes no parameters. Its [handler](../app/backend/runtime/railway-tools.ts) reads the same in-memory fleet as the map. This requires no extra railway request. The [summary](../app/backend/operators/intelligence/pure/train-delays.ts) counts every positive delay, reports missing delays separately and lists at most ten trains by descending delay. For example, delays of 17, 3, 0 and unknown give two late trains and one unknown. A disconnected feed returns an unavailable status. A valid snapshot with no trains reports zero.
+[`get_train_delays`](../app/backend/operators/intelligence/effectful/passenger-tools.ts) takes no parameters. Its [handler](../app/backend/runtime/fleet-questions.ts) reads the same in-memory fleet as the map. This requires no extra railway request. The [summary](../app/backend/operators/intelligence/pure/train-delays.ts) counts every positive delay, reports missing delays separately and lists at most ten trains by descending delay. For example, delays of 17, 3, 0 and unknown give two late trains and one unknown. A disconnected feed returns an unavailable status. A valid snapshot with no trains reports zero.
 
 `get_station_trains` matches the attached station code against live next-stop reports. It returns a count and at most ten examples in feed order. Zero matches and an unavailable feed are distinct. It makes no railway requests.
 
@@ -87,18 +105,18 @@ The train tool uses [`railwayData.chat.journey`](../app/backend/runtime/railway.
 
 Try **“Are there active collision alerts, and what happened after recent ones?”** or **“Which incidents affected the most trains in the last seven days?”**
 
-1. `discover_trenalia` ranks English keywords against the [local registry](../app/backend/operators/railway/pure/trenalia.ts). The model sees at most four matches per search. Discovery grants access for this answer only. New upstream tools require local review.
-2. `call_trenalia` accepts a discovered name and a list of field/value pairs. PEC rejects duplicate fields, unknown parameters and invalid codes or periods. It builds the outbound arguments itself. Recording mode blocks live requests.
+1. `discover_trenalia` ranks English keywords against the [local registry](../app/backend/operators/railway/pure/trenalia.ts). The model sees at most four matches per search. The registry contains 30 approved capabilities, including incident impact, weather risks, station boards, rolling stock reliability and scheduled connections. Discovery grants access for this answer only. New upstream tools require local review.
+2. `call_trenalia` accepts a discovered name and a list of field/value pairs. PEC rejects duplicate fields, unknown parameters and invalid codes or periods. PEC sends only approved railway arguments, the requested tool name and protocol metadata. Free-text searches, conversations and model credentials stay out of MCP requests. PEC requests English data even when the assistant answers in Spanish. Recording mode blocks live requests.
 3. Identical lookups share a queue job. Successful evidence stays in a 128-entry memory cache for up to 30 seconds. Monitor railway queue wait, provider latency, failures and cache hits in the application dashboard. Each MCP job counts as one provider attempt across its protocol exchanges.
 4. On a miss, the [Effect client](../app/backend/operators/railway/effectful/provider/implementations/trenalia.ts) contacts only [Trenalia](https://trenalia.org/api) at `https://trenalia.org/mcp`. It checks the current catalog for the approved name and an explicit read-only hint before calling. The transport rejects redirects. PEC spaces starts by three seconds and applies a 429 cooldown to Trenalia. The five-second attempt budget includes initialization, discovery and execution.
 
-The server forwards structured evidence and attribution to the configured model. Large results are sampled and marked partial. An unavailable response means unknown. A missing entry in a sample cannot establish absence. The live fleet still defines journeys and official Renfe notices remain independent.
+The server rejects errors, disabled or demo responses and results missing attribution. It forwards structured evidence and attribution to the configured model. Evidence over 8,500 serialized characters is sampled and marked partial. An unavailable response means unknown. A missing entry in a sample cannot establish absence. The live fleet still defines journeys and official Renfe notices remain independent.
 
-Collision alerts are proximity estimates. Keep active alerts separate from recent history and the automatic review three hours later. A published incident nearby does not prove a collision. A review without indications cannot establish safety. These estimates are unsuitable for operational decisions.
+The collision lookup requests five recent results and requires both active and past lists. Collision alerts are proximity estimates. Keep active alerts separate from recent history and the automatic review three hours later. A published incident nearby does not prove a collision. A review without indications cannot establish safety. These estimates are unsuitable for operational decisions.
 
 ## How old is a provider answer?
 
-Passenger and chat share two in-memory [caches](../app/backend/operators/railway/effectful/cache/implementations/memory.ts). Each result includes `ageMs` since the last successful fetch and `stale`. When stale, show the age and explain that the refresh failed. The age describes our copy, not when the provider observed the train.
+For route and stop lookups, passengers and chat share two in-memory [caches](../app/backend/operators/railway/effectful/cache/implementations/memory.ts). Each cache read includes `ageMs` since the last successful fetch and a `stale` flag. The train panel shows the age at load for stale paths or stops. The age describes our copy, not when the provider observed the train.
 
 | Lookup | Fresh for | Hard cutoff from fetch | Maximum entries |
 | ------ | --------- | ---------------------- | --------------- |
@@ -115,9 +133,9 @@ The cache only stores validated results. The queue still handles overlapping mis
 
 ## What happens during a burst?
 
-Suppose chat is looking up 20 trains. A passenger selects one of them.
+Suppose several chat requests are waiting for stop lists. A passenger selects one of those trains.
 
-1. If its lookup is already running, both callers wait for that response. If queued, the existing job gains passenger priority. The key combines the endpoint and provider ID. Completed responses leave the queue.
+1. If its lookup is already running, both callers wait for that response. If queued, the existing job gains passenger priority. For stops and routes, the key combines the endpoint and provider ID. Other jobs use the history window, shared notice feed or canonical Trenalia arguments. Completed responses leave the queue.
 2. The [queue](../app/backend/operators/railway/effectful/queue/implementations/memory.ts) finishes the current call and selects among eligible jobs. With both groups waiting, passengers get up to three consecutive turns, then chat gets one. Within a group the oldest eligible job goes first.
 3. If the passenger leaves, interrupt their Effect. Other listeners keep their request. Once the last listener leaves, the job is removed or the active HTTP call is interrupted.
 
@@ -125,14 +143,14 @@ An insertion-ordered map allows lookup, removal and priority changes by key. The
 
 ## Local defaults
 
-| Limit    | Behavior                                                                                                                                                                        |
-| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Capacity | 64 distinct jobs including the active call. Chat cannot add a new job at 56 or more. Identical lookups can still join.                                                          |
-| Pace     | One active call. Allow at least 100 ms between starts and 200 ms between starts on the same endpoint.                                                                           |
-| Timeouts | 5 seconds for one HTTP attempt. Each caller has 15 seconds including queue time.                                                                                                |
-| HTTP 429 | Pause both groups for the provider's `Retry-After` seconds, defaulting to one second. Retry once within the caller's deadline. A second 429 still pauses the rest of the queue. |
+| Limit    | Behavior                                                                                                                                                                                                                               |
+| -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Capacity | 64 distinct jobs including the active call. Chat cannot add a new job at 56 or more. Identical lookups can still join.                                                                                                                 |
+| Pace     | One active job. Allow at least 100 ms between starts globally. Within each endpoint, wait 200 ms for routes or stops, 1 s for punctuality, 3 s for Trenalia and 20 s for Renfe notices.                                                |
+| Timeouts | 5 seconds for one job attempt, including all MCP exchanges when applicable. Each caller has 15 seconds including queue time.                                                                                                           |
+| HTTP 429 | For ordinary HTTP lookups, pause the queue for the reported retry interval, defaulting to 1 s. Trenalia pauses only its own jobs, defaulting to 3 s. Retry once within the caller’s deadline. A second 429 still applies the cooldown. |
 
-These are conservative project defaults for `/route` and `/stops`. [RadarDeTrenes quotas](https://radardetrenes.com/docs) apply per IP and can differ by endpoint. Separate server processes behind one IP do not share this memory. Check endpoint quotas before adding other methods.
+These are process-local queue defaults. They limit job starts. One MCP job can involve several HTTP requests. [RadarDeTrenes quotas](https://radardetrenes.com/docs) apply per IP and can differ by endpoint. Separate server processes behind one IP do not share this memory. Check endpoint quotas before adding other methods.
 
 The [provider adapter](../app/backend/operators/railway/effectful/provider/implementations/http.ts) also opens long-lived fleet streams independently of journey lookups. An open stream never occupies the lookup queue. The recorder runs in its own process. The passenger panel loads stops through the server. The server opens one shared feed at startup unless a recording is selected.
 
@@ -148,7 +166,7 @@ Rebuild the daily indexes with the command above to include commuter shapes. Old
 
 1. [Project each scheduled stop](../app/backend/operators/railway/pure/railway-alignment.ts) onto the nearest point along a shape segment within 250 m. Positions must advance strictly in travel order, including when several stations share one segment. Try both orientations and clip at the projected endpoints. The [timetable path](../app/backend/operators/railway/effectful/timetable-path.ts) splits at original edges longer than 1 km before drawing solid sections. Clipping a long jump never makes it reliable.
 2. Use a partial scheduled route locally when at least one usable section remains. If the stops cannot be aligned or no usable section remains, request geometry through the shared cache and queue. Check endpoints, the reported next stop when present and the entire scheduled stop sequence when available. Draw only the supplied rail sections, each from its start index up to but excluding its end index.
-3. Full coverage means one section spans the journey. Separate sections or missing ends mean partial coverage. Without a trusted section the map stays clear. The stop list loads independently.
+3. Full coverage requires one continuous section and no known missing end of the journey. A scheduled prefix or suffix always remains partial. Separate sections or missing ends mean partial coverage. Without a trusted section the map stays clear. The stop list loads independently.
 
 In the December 19, 2026 capture, Madrid–Barcelona (03153) has one continuous section. Murcia–Valladolid (05817) has five. Two gaps follow railway estimates and two remain straight. All four estimates are dashed. Missing ends remain blank.
 
@@ -200,11 +218,11 @@ With the original Git-ignored fleet sample, December 19 timetable and both railw
 vp node scripts/check-railway-coverage.ts
 ```
 
-The check lists unresolved reports and fails if the report count or gap count changes or fewer than 1,209 gaps resolve. It makes no provider requests.
+The check lists unresolved reports. It requires exactly 231 commuter reports and 1,213 original gaps, at least 1,209 estimates, at least 197 reports with local geometry and at least eight partial itineraries. It makes no provider requests.
 
 ### Reproduce the long-distance coverage check
 
-Run `vp node scripts/check-long-distance.ts` offline with the December 19 timetable and all four railway layers. The [check](../scripts/check-long-distance.ts) reads the Git-ignored `recordings/ld-study-20261219/` snapshot, its saved route responses and the original list of resolved gap IDs. These files are local to the study checkout. The check makes no provider requests.
+Run `vpx ./scripts/check-long-distance.ts` offline with the December 19 timetable and all four railway layers. The [check](../scripts/check-long-distance.ts) reads the Git-ignored `recordings/ld-study-20261219/` snapshot, its saved route responses and the original list of resolved gap IDs. These files are local to the study checkout. The check makes no provider requests.
 
 At 20:45:48 UTC the provider classified 108 trains as long-distance. One had no verified rail trip. Of 107 lookups, 21 returned HTTP 404. Three of the 86 saved responses conflicted with the scheduled route. Across all 108 live reports, 21 paths were continuous, 62 partial and 25 unavailable. The 83 matched paths had 135 internal gaps. This denominator includes unresolved gaps and excludes unavailable journeys and missing ends.
 
@@ -231,7 +249,9 @@ The board starts at the fleet snapshot time in Madrid, or the current Madrid tim
 
 A live link requires one timetable variant and one matching report for the service day, trip identifier and endpoints. A reported next station must also occur on that route. A separate list shows trains reporting this station as their next stop, even when their schedule cannot be matched. The board covers the station independently of map filters. Missing or conflicting schedule evidence never removes a train from SSE.
 
-The **Stops at** filter accepts an origin, destination or next station reported by the train. Other stops require the same verified local link as the board, checked against the entire live fleet before applying any other filters. A match can include a stop already passed. If the board is unavailable, the filter uses live evidence alone. Stations with local coordinates stay highlighted at overview zoom even when no trains match. Filtering makes no external journey requests.
+Open **Train stops** (**Paradas**) in the filter panel. Search by station name or code, then choose a match or press Enter to open its board. In chat, `OpenStation` opens that same card. The separate `Station` action filters trains serving a stop.
+
+The station filter accepts an origin, destination or next station reported by the train. Other stops require the same verified local link as the board, checked against the entire live fleet before applying any other filters. A match can include a stop already passed. If the board is unavailable, the filter uses live evidence alone. Stations with local coordinates stay highlighted at overview zoom even when no trains match. Filtering makes no external journey requests.
 
 ## How PEC implements maps
 
@@ -239,16 +259,20 @@ PEC maps are implemented in React with MapLibre GL JS. The browser component in 
 
 Live map updates start with server-sent events from `/api/fleet`. The browser filters each fleet snapshot and updates a GeoJSON source named `trains`. MapLibre draws the new positions without recreating the map. Filters and selection belong to the current tab.
 
-Map clustering is configured in `create-map.ts`. MapLibre groups nearby points within a 36-pixel clustering radius. Clicking a cluster zooms in. When trains overlap at the cluster zoom limit the passenger can pick one from the list. Selecting a train opens its details and highlights available route geometry.
+Map clustering is configured in `create-map.ts`. MapLibre groups nearby points within a 36-pixel clustering radius. A cluster preview shows the train count, late count and worst delay. Clicking clears the previous selection and zooms toward the cluster center. At zoom 14.5 or closer, hovering or clicking an overlapping group offers a train list. Selecting a train centers it, opens its details and highlights available route geometry.
+
+An individual marker uses the delay color scale. The [heading tracker](../app/ui/control-center/railway-map/train-heading.ts) prefers movement of at least 10 m between matching observations up to two minutes apart. Otherwise it estimates a direction toward the next station or a corroborated onward stop at least 50 m away. A diamond means no reliable direction is available. These bearings cannot establish the exact track used.
+
+The header switch changes the interface between English and Spanish. It updates map controls, hover labels, cards and the assistant’s response language while retaining the current selection and viewport. Station names, route identifiers and official messages retain their source spelling.
 
 ## Official alerts on the map
 
-The live footer opens an EventSource on `GET /api/notices`. PEC delivers the latest board on connection and sends changed snapshots, including refreshed timestamps, with heartbeat comments every 15 seconds. The browser reconnects independently of the fleet stream. A plain JSON request still retrieves one snapshot.
+In live mode, **Alerts** (**Avisos**) in the footer uses an EventSource on `GET /api/notices`. PEC delivers the latest board on connection and sends changed snapshots, including refreshed timestamps, with heartbeat comments every 15 seconds. The browser reconnects independently of the fleet stream. A plain JSON request still retrieves one snapshot.
 
-The first subscriber starts one shared Effect stream. PEC checks Renfe over HTTP through the queue and cache every 30 seconds after a successful refresh. Failed or outdated reads back off for 30, 60 and then 120 seconds. A successful read restores the normal interval. AI tools and individual notice lookups read one snapshot from this stream. Refreshing stops when the last consumer disconnects. The browser expires stale reports after two minutes even if the connection stalls. Monitoring displays the last feed timestamp or failure and retry interval.
+The first subscriber starts one shared Effect stream. The [notice stream](../app/backend/runtime/notice-stream.ts) polls [Renfe’s JSON feed](https://gtfsrt.renfe.com/alerts.json) over HTTP through the queue and 20-second cache. After success it waits 30 seconds. A failure doubles the previous wait, starting at 30 seconds on an initial failure and capping at 120 seconds. A successful read restores the normal interval. AI tools and individual notice lookups read one snapshot from this stream. Refreshing stops when the last consumer disconnects. The browser expires stale reports after two minutes even if the connection stalls. Monitoring shows the source status and any retry interval. The alerts card displays the feed timestamp.
 
 Each tab shares the server’s cached [Renfe Cercanías data](https://data.renfe.com/es/dataset/incidencias-avisos). The card preserves the official text and uses Madrid time for the feed timestamp. Zero means the current feed reports no active notices. Failed, outdated and recorded feeds have separate states.
 
 Opening an item requests `GET /api/notices?id=…`. Only exact GTFS stop IDs and route IDs can add map highlights. The importer stores route labels and their matching shape IDs in `noticeRoutes`. Rebuild older timetable files to enable line highlights. Amber lines show scheduled service coverage and do not establish which individual trains or track segments are disrupted. Unmatched references leave the original message available.
 
-Selecting **Ask AI** adds a removable attachment without sending a question. Only the server can resolve the notice. Detected delay clusters remain available separately through chat.
+Selecting **Ask AI** (**Preguntar a la IA**) adds a removable attachment without sending a question. Only the server can resolve the notice. Detected delay clusters remain available separately through chat.

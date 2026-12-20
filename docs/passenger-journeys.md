@@ -1,10 +1,10 @@
 # Can we highlight a passenger’s whole journey?
 
-**Two local timetables are a useful starting point. They cannot supply a reliable track line for every train.** In one fleet event, 302 of 345 reports matched a single scheduled trip from the reported origin to the reported destination. A stop list and a drawable path need separate checks.
+**Two local timetables are a useful starting point. They cannot supply a reliable track line for every train.** An exploratory match found one scheduled trip with the reported endpoints for 302 of 345 reports in a single fleet event. That count preceded the rail-only eligibility and next-stop checks. A stop list and a drawable path need separate checks.
 
 This study records the original sample. The [current policy](railway-data.md) keeps every live journey and reports partial schedules and track coverage separately.
 
-## What a passenger would see
+## Why a live journey can have a partial stop list
 
 Take train `75517` from Guadalajara to El Escorial. The live destination was El Escorial, but the provider returned only 19 stops ending at Madrid-Chamartín. Its route request returned 404.
 
@@ -45,11 +45,24 @@ One raw [RadarDeTrenes fleet event](https://radardetrenes.com/docs) published on
 
 The [provider guide](https://radardetrenes.com/docs) describes this endpoint as long-distance only. The [OpenAPI schema](https://radardetrenes.com/openapi.json) and observed responses also support some commuter journeys. Draw each `railSections` range separately, including its start and excluding its end. Leave gaps visible. The five 404s had no verified route. Their `/stops` responses included one null result and the incomplete list for `75517`.
 
-## Proposed behavior for review
+## What PEC implements today
 
-1. Keep the live marker and reported delay available to everyone. Use the existing right-hand panel for the selected train’s destination, upcoming stop and available itinerary. Distinguish scheduled times from live estimates.
-2. Resolve stops locally first. If the route is missing or uncertain, request it on selection. Validate the response against the selected ID, endpoints and stop order. A newer selection must win. Show available stops even when the map cannot show a reliable path.
-3. Share one upstream stream per server process. Combine concurrent lookups for the same service date and ID, respect response caching and `Retry-After`, and avoid fetching every route on each update. Check for new timetables daily, validate replacements before switching and keep the last valid copy within its service dates.
+1. The [live fleet](railway-data.md#live-fleet-and-selected-journeys) defines the train and destination. Selecting a train opens its own card on the left or a sheet on a small screen. The assistant stays separate. A failed lookup leaves the live train intact.
+2. The [stop resolver](railway-data.md#resolve-scheduled-stops-locally) uses a daily rail-only index. It can accept a verified section, including a commuter prefix or suffix marked partial. It never stitches trips together based on vehicle blocks. The earlier rail-only check found 320 full stop lists among 336 eligible reports, including 23 trimmed sections.
+3. [Track coverage](railway-data.md#selected-train-path) is independent of stop coverage. The map draws trusted sections as solid lines, estimates internal gaps with dashed lines and leaves missing ends blank. The offline checks measure how many internal gaps can follow mapped railway. Their percentages cannot tell a passenger how often the full route is available.
+4. The server shares one fleet stream per process and combines identical in-flight route or stop requests. [Timetable refresh](railway-data.md#prepare-a-local-timetable) is manual. Check the service dates before using a new archive.
+
+## Compare the samples
+
+| Question                                                               | Sample                                                                                                                      | Result                                    |
+| ---------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------- |
+| Which reports had one direct timetable match in the exploratory study? | All reports at 14:40 UTC                                                                                                    | 302 of 345                                |
+| Which commuter reports had any local geometry?                         | Commuter subset of that event                                                                                               | 197 of 231, including 31 continuous paths |
+| How many internal gaps followed mapped rail?                           | [Original commuter denominator](railway-data.md#reproduce-the-commuter-coverage-check), excluding added partial itineraries | 1,209 of 1,213                            |
+| How many long-distance reports had a matched path?                     | [Separate 20:45 UTC capture](railway-data.md#reproduce-the-long-distance-coverage-check)                                    | 83 of 108, including 21 continuous paths  |
+| How many internal gaps followed mapped rail in those 83 paths?         | Long-distance gaps                                                                                                          | 117 of 135                                |
+
+The two fleet events describe different moments on 19 December 2026. A journey can contribute many gaps or none. Counting a successful estimate once per gap gives more weight to trips with fragmented geometry.
 
 ## Repeat the checks
 

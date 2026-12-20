@@ -1,5 +1,7 @@
 # Development
 
+For a first run, [set up the checkout](#set-up-a-checkout), [prepare the map](#provision-the-spain-basemap) and [generate timetables](railway-data.md#prepare-a-local-timetable). Use [Docker Compose](containers.md) for a local production deployment.
+
 For a server change, follow the [runtime, pipeline and operator guide](architecture.md#where-does-a-change-belong). Run `vp test --run app/backend app/api` for focused coverage and `ast-grep scan` for execution boundaries.
 
 PEC uses the Node starter from `create-vinext-app@1.4.9`. Vinext provides React App Router routes through the existing Vite+ toolchain. Tailwind CSS runs through PostCSS.
@@ -26,38 +28,44 @@ If you're comfortable combining steps, the assistant can propose **Extended Pair
 
 ## Set up a checkout
 
-Use Git, Node.js, Vite+ (`vp`), pre-commit and ast-grep. The local setup was verified with Node 24.15.0, Vite+ 1.10.0, pre-commit 4.7.0 and ast-grep 0.51.4. The repository specifies pnpm in [package.json](../package.json). Make the commands available on the PATH used by your Git client.
+Use Git, Node.js 24, Vite+ (`vp`), pre-commit and ast-grep. The local setup was verified with Node 24.15.0, Vite+ 1.10.0, pre-commit 4.7.0 and ast-grep 0.51.4. The recorder and map scripts run TypeScript directly with Node. The repository specifies pnpm 12.29.0 in [package.json](../package.json). Make the commands available on the PATH used by your Git client.
 
 From the repository root, run these commands once per clone. The first install downloads dependencies and the isolated Commitlint environment.
 
 ```sh
 vp install --frozen-lockfile
 pre-commit install --install-hooks
+touch "$(git rev-parse --git-dir)/.gitmessage"
 ```
 
-[The hook configuration](../.pre-commit-config.yaml) installs both Git hooks. Pre-commit owns them. If installation reports an existing `core.hooksPath`, check its origin with `git config --show-origin --get core.hooksPath` before changing anything.
+[The hook configuration](../.pre-commit-config.yaml) installs both Git hooks. The pre-commit stage requires a local `.gitmessage` file, even for commits made with `git commit -m`. The last command creates it without overwriting an existing draft. [Configure your editor template](#review-and-commit) to see the draft when committing. If installation reports an existing `core.hooksPath`, check its origin with `git config --show-origin --get core.hooksPath` before changing anything.
 
 ## Run the app
 
-Run `vp dev` and open the local URL it prints. The [control center page](../app/page.tsx) uses the [root layout](../app/layout.tsx) and [global styles](../app/globals.css).
+Run `vp dev --host 127.0.0.1` and open the local URL it prints. The [control center page](../app/page.tsx) uses the [root layout](../app/layout.tsx) and [global styles](../app/globals.css).
 
-Run `vp build` to build the app in `.vinext/build/`, then `vp run start --hostname 127.0.0.1` to serve it locally. Vinext listens on all interfaces by default.
+Run `vp build` to build the app in `.vinext/build/`, then `vp run start --hostname 127.0.0.1` to serve it locally. Vinext listens on all interfaces by default. PEC has no login. Keep it on a trusted host. The production server needs [separate map asset serving](#view-the-interactive-map) for the browser.
 
-By default both commands open a shared RadarDeTrenes fleet stream at startup. Use `vp run start` for production so the server eagerly starts ingestion. Builds and tests skip the feed. Stop the server to close it. A separately launched recorder uses its own connection.
+By default the development server and the production start script open a shared RadarDeTrenes fleet stream at startup through [instrumentation](../instrumentation.ts). Use `vp run start` for production so the server eagerly starts ingestion. Builds and tests skip the feed. Stop the server to close it. A separately launched recorder uses its own connection.
 
 To drive the same map with a completed capture, restart the server with the file you want. For example, from a checkout with a completed five-minute recording, run
 
 ```sh
-PEC_FLEET_RECORDING="$(ls -t recordings/fleet-5m-*.ndjson | head -1)" vp dev
+recording=$(ls -t recordings/fleet-5m-*.ndjson | head -1)
+test -f "$recording" && PEC_FLEET_RECORDING="$recording" vp dev --host 127.0.0.1
 ```
 
-The header shows the date and time of the latest fleet update in mainland Spain (`Europe/Madrid`). The same UTC timestamp is one hour ahead in winter and two hours ahead in summer. The time advances when a new snapshot arrives. Green means live data, gray identifies a recording or preview, amber means connecting or reconnecting, and red means the browser reports it is offline.
+The header shows the date and time of the latest fleet update in mainland Spain (`Europe/Madrid`). Madrid is one hour ahead of UTC in winter and two hours ahead in summer. The time advances when a new snapshot arrives. Green means live data, gray identifies a recording or preview, amber means connecting or reconnecting, and red means the browser reports it is offline.
+
+Choose **ES** in the header to switch to Spanish and **EN** to return to English. [The language provider](../app/ui/language.tsx) starts in English and loads the saved choice from `pec.language` if available. Check the Madrid date, the filter panel and the assistant labels. Changing language keeps the draft, earlier replies and map state. The next question carries the new language to the model. Railway names and quoted source text can retain their original wording.
+
+Use **Monitoring** in the header to see [application health](monitoring.md) in the same tab. Press Escape or use the same button to return to the map. The map and conversation stay mounted.
 
 The sun or moon beside the [GitHub link](https://github.com/bryam-nunez/pec) changes the map and interface together. The initial theme follows the operating system. A manual choice is saved locally under `pec.theme` when browser storage is available. To check it, zoom in, apply a filter, select a train and switch themes. The train, zoom and filters should stay in place. Reload to verify the theme persists.
 
-Playback begins at server startup, runs once at the original speed and keeps the final snapshot. Joining later shows the current position in that shared playback. Invalid recordings never switch to live. Inspect the server log for file and validation errors. The setting controls fleet snapshots only. Selecting a train can still make separate journey lookups when the local timetable permits it.
+Playback begins at server startup, runs once at the original speed and keeps the final snapshot. Joining later shows the current position in that shared playback. Invalid recordings never switch to live. Inspect the server log for file and validation errors. Recording mode suppresses live Renfe notices and Trenalia requests. Selecting a train can still make separate journey lookups when the local timetable permits it. Sending a question contacts the configured model. For a fully offline fleet preview use the [CLI](#replay-a-recording-offline).
 
-To inspect the fleet stream, use the URL printed by the server, for example `curl -N http://127.0.0.1:5173/api/fleet`. Expect `data: null` immediately while waiting for the first snapshot. The connection stays open until you press Ctrl+C. The [route test](../app/api/fleet/route.test.ts) publishes controlled snapshots to exercise updates without a live provider.
+To inspect the fleet stream, use the URL printed by the server, for example `curl -N http://127.0.0.1:5173/api/fleet`. The first event contains the current snapshot, `data: null` while waiting for the first snapshot, or `data: "unavailable"` during a feed interruption. The connection stays open until you press Ctrl+C. The [route test](../app/api/fleet/route.test.ts) publishes controlled snapshots to exercise updates without a live provider.
 
 Keep application code and its tests under `app/`. See the [architecture guide](architecture.md) for where new code belongs and the [engineering rules](rules.md) for checks currently enforced.
 
@@ -80,7 +88,7 @@ ones exist. Protomaps publishes a BLAKE3 hash of the whole planet for provenance
 only selected byte ranges and verify the archive and all four railway layers with SHA-256 before installing them.
 
 `verify` works offline with just jq and sha256sum. [Older builds expire](https://docs.protomaps.com/basemaps/downloads).
-Keep all three files outside the checkout for recovery. To check a backup before restoring, run
+Keep a backup of all five files outside the checkout for recovery. Include `spain.pmtiles` and the four `railways*.geojson` files. To check a backup before restoring, run
 `sh scripts/basemap.sh verify /path/to/backup` and copy the matching files into `maps/`.
 A lockfile cannot recover deleted data if every copy is gone.
 
@@ -191,8 +199,8 @@ location = /maps/railways.geojson {
 }
 ```
 
-Deploy all three files from the same snapshot. The Vinext server reads both GeoJSON files from
-`maps/` under its working directory. Only the overview needs a browser URL.
+Deploy all five files from the same snapshot. The [server graph loader](../app/backend/operators/railway/effectful/track-network/implementations/filesystem.ts) reads all four GeoJSON files from
+`maps/` under its working directory as needed. Only the overview GeoJSON and PMTiles archive need browser URLs.
 Expect a single overview request per map load.
 Check multiple zoom levels in the browser. A single successful range check can miss cache
 issues. Vinext's immutable asset route returned full-file responses on subsequent requests
@@ -212,7 +220,7 @@ The default is five minutes. The [recorder](../scripts/capture-fleet.ts) opens o
 [RadarDeTrenes SSE stream](https://radardetrenes.com/api/v1/fleet/stream?type=all)
 for the requested duration. It ignores connection messages and keepalives.
 Each complete `fleet` event becomes one validated [FleetSnapshot](../app/interfaces/fleet.ts)
-per line. The recorder converts timestamps to UTC milliseconds and drops extra provider fields.
+per line. The [parser](../app/backend/operators/ingestion/pure/fleet-parser.ts) normalizes timestamps to ISO 8601 UTC strings with millisecond precision and drops extra provider fields.
 
 The [train schema](../app/interfaces/fleet.ts) keeps the service `type`, optional GTFS `tripId`,
 optional `line`, `productName` and `productColor`,
@@ -223,8 +231,8 @@ Earlier recordings still replay with those fields absent. Never substitute the d
 number for a missing trip ID.
 
 Completed files land in `recordings/fleet-<minutes>m-<start-time-in-ms>.ndjson`.
-The directory is Git-ignored. An interrupted stream or invalid snapshot leaves
-a `.partial` file. The command exits without reconnecting. Start a fresh capture
+The directory is Git-ignored. Once the stream opens, an interruption or invalid snapshot leaves
+a `.ndjson.partial` file. Only a capture that reaches its deadline with at least one snapshot gets the final name. The command exits without reconnecting. Start a fresh capture
 when the feed is available again.
 
 ## Replay a recording offline
@@ -247,7 +255,7 @@ plus startup. Speed must be a positive finite number.
 
 ## Preview components in Storybook
 
-Run `vp run storybook` and open [Control Center → Workspace → Preview](http://127.0.0.1:6006/?path=/story/control-center-workspace--preview) or [Phone](http://127.0.0.1:6006/?path=/story/control-center-workspace--phone). The [stories](../app/ui/control-center/control-center.stories.tsx) render the [shell](../app/ui/control-center/control-center.tsx) independently of the fleet stream. Preview and Phone check the waiting state and layout. EmptyFleet shows zero trains and Reconnecting shows an error and removes the count. At 48rem and above, the assistant spans the full right edge alongside the header, map and status bar. Below that width the Assistant button opens a drawer.
+Run `vp run storybook` and open [Control Center → Workspace → Preview](http://127.0.0.1:6006/?path=/story/control-center-workspace--preview) or [Phone](http://127.0.0.1:6006/?path=/story/control-center-workspace--phone). The [stories](../app/ui/control-center/control-center.stories.tsx) render the [shell](../app/ui/control-center/control-center.tsx) independently of the fleet stream. The interaction checks use English labels. If you have switched this Storybook origin to Spanish, choose **EN** and reload the story. Preview and Phone check the waiting state and layout. EmptyFleet shows zero trains and Reconnecting shows an error and removes the count. At 48rem and above, the assistant spans the full right edge alongside the header, map and status bar. Below that width the Assistant button opens a drawer.
 
 Place `*.stories.tsx` next to the component. Give each meaningful state a named export with example inputs in `args`. For [control center scenarios](architecture.md#grow-the-ui-through-examples), compose the real components with simulated snapshots. Run `vp run build:storybook` to create the static catalog in `storybook-static/`. The catalog build checks bundling. Run tests separately.
 
@@ -265,20 +273,22 @@ Before adding a shared control, check whether it already exists. Run `vp exec sh
 
 ## Effect
 
-Use Effect 4 to describe work and model failures in the type system. The runtime dependency is `effect`. The development dependency `@effect/tsgo` adds [Effect checks](rules.md#effect-checks) to `vp check`.
+Before writing Effect code, read `node_modules/effect/AGENTS.md` and the [pipeline convention](rules.md#effect-pipelines). Use Effect 4 to describe work and model failures in the type system. The runtime dependency is `effect`. The development dependency `@effect/tsgo` adds [Effect checks](rules.md#effect-checks) to `vp check`.
 
 During installation, `prepare` patches the local TypeScript, Oxlint and TSRS tools. Vite+ uses TSRS for type-aware linting. If install scripts were skipped, run `vp run prepare` before checking the project. When upgrading these tools, verify patch compatibility with a frozen install and `vp check`.
 
 ## Check a change
 
-| Command                               | Purpose                                                                          |
-| ------------------------------------- | -------------------------------------------------------------------------------- |
-| `vp check`                            | Check formatting, lint and types.                                                |
-| `vp check --fix`                      | Apply automatic fixes and review the resulting diff.                             |
-| `ast-grep scan`                       | Check structural patterns across the working tree.                               |
-| `ast-grep test --skip-snapshot-tests` | Check the valid and invalid rule examples.                                       |
-| `vp test --run`                       | Run the application test suite once. Use `vp test` for watch mode in a terminal. |
-| `vp build`                            | Build the application in `.vinext/build/`.                                       |
+| Command                                 | Purpose                                                                          |
+| --------------------------------------- | -------------------------------------------------------------------------------- |
+| `vp check`                              | Check formatting, lint and types.                                                |
+| `vp check --fix`                        | Apply automatic fixes and review the resulting diff.                             |
+| `ast-grep scan`                         | Check structural patterns across the working tree.                               |
+| `ast-grep test --skip-snapshot-tests`   | Check the valid and invalid rule examples.                                       |
+| `vp test --run`                         | Run the application test suite once. Use `vp test` for watch mode in a terminal. |
+| `python3 -B scripts/test_timetables.py` | Check the timetable importer separately with Python 3.11+ and time zone data.    |
+| `vp run build:storybook`                | Check the component catalog build.                                               |
+| `vp build`                              | Build the application in `.vinext/build/`.                                       |
 
 See [engineering rules](rules.md) for limits and examples. The hooks check staged files, rule examples when relevant, all application tests and the message. Run `pre-commit run application-tests --all-files` to try the test hook on the working tree. Run the production build separately.
 
@@ -287,7 +297,6 @@ See [engineering rules](rules.md) for limits and examples. The hooks check stage
 To enable the local draft in a fresh checkout, first check `git config --get commit.template`. If no template is configured, run the following from the root of a regular clone. The draft stays inside Git's local directory.
 
 ```sh
-touch .git/.gitmessage
 git config --local commit.template .git/.gitmessage
 ```
 
@@ -304,13 +313,14 @@ Use Backlog.md 1.57.4 to manage tasks. Run `backlog board` for terminal Kanban o
 
 ## Passenger walkthrough
 
-Run `vp dev` with the [local timetables](railway-data.md#station-boards) for the fleet date. A new page starts at the mainland overview with an empty draft and no selection or filters.
+Run `vp dev` with the [local timetables](railway-data.md#prepare-a-local-timetable) for the fleet date. A new page starts at the mainland overview with an empty draft and no selection or filters.
 
 | Action                                             | Expected result                                                                                                                                                                                                 |
 | -------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Press `/` outside a text field and type `chamartn` | Train stops finds Chamartín. Arrow keys move between matches. Enter or a click opens the station board, closes Filters and centers the station if coordinates are available.                                    |
 | Use the upper-left map icon or press `F`           | Choose a service and watch the map, chips and totals change immediately. Done or Escape keeps your choices.                                                                                                     |
 | Select the footer total, late count or worst delay | Clear filters, toggle late trains or center the most delayed matching train. Remove active filter chips in the footer. The late toggle preserves advanced filters. Scroll the chips sideways on narrow screens. |
+| Open **Alerts** with live data                     | Inspect official Renfe Cercanías notices. Choose one to see available coverage and select **Ask AI** to attach the notice. This does not send a question.                                                       |
 | Explore the delay bar                              | Teal means early or on time. Yellow, orange, red and dark red indicate 1–5, 6–15, 16–30 and over 30 minutes. Gray means unknown.                                                                                |
 | Press `+` or `-`                                   | Zoom the map. Station circles appear from zoom 9 and labels from 11.                                                                                                                                            |
 | Select a train, then a stop                        | A unique next stop anchors earlier and upcoming stops. The station replaces the train card. Switch between departures and arrivals. Select a linked live train to return to its journey.                        |
@@ -320,22 +330,22 @@ Run `vp dev` with the [local timetables](railway-data.md#station-boards) for the
 
 The header and footer share a 48 px height. Each footer metric is a single-line 28 px pill. On small screens with active filters, the pills keep their accessible names while showing just their values. With filters active, the train count shows how many match out of the full fleet. On narrow screens with filter chips, the count uses a slash to leave room for removing filters.
 
-On desktop, the 36 px single-line question box and its 12 px caption align with the map footer. Longer drafts grow upward. Selecting a train, station or line adds a removable context chip above the input. The AI warning and active model name stay below it. The send arrow stays disabled for blank questions and while waiting for a reply.
+On desktop, the 36 px single-line question box and its 12 px caption align with the map footer. Longer drafts grow upward. Selecting a train, station, single line or alert via **Ask AI** adds a removable context chip above the input. The AI warning and active model name stay below it. The send arrow stays disabled for blank questions and while waiting for a reply.
 
 The Filters panel opens to the right of its icon. Expand **Train stops** to find a station by name or code. Only one section opens at a time. Pressing `/` opens Train stops and focuses the field. This keeps the current train filters intact. Use the Service, Line and Delay checkboxes to narrow the map. Any selected value within a field matches, and different fields must all match. Remove a footer chip to undo one choice.
 
 **Map visibility** toggles train markers, station markers, railway lines and station names independently. Hiding markers leaves the filtered totals intact. **Reset** clears all filters and restores these layers. **Home** also resets the camera.
 
-Station lookup, filtering and station boards use local data. Selecting a train still uses the shared journey service. The assistant reads public model settings on page load. Without a complete server or tab configuration, **AI not configured** appears and the chat controls are dimmed and disabled. Use the **Model settings** gear beside **AI assistant** to configure AI. If the settings request failed, opening the gear loads settings again. A complete configuration enables local drafting without contacting the provider. **Test connection** sends a fixed prompt using the [configured provider](../README.md#test-an-ai-connection). Reloading clears drafts, conversation and tab credentials.
+Station lookup, filtering and station boards use local data. Selecting a train still uses the shared journey service. The assistant reads public model settings on page load. Without a complete server or tab configuration, **AI not configured** appears and the chat controls are dimmed and disabled. Use the **Model settings** gear beside **AI assistant** to configure AI. If the settings request failed, opening the gear loads settings again. A complete configuration enables local drafting without contacting the provider. **Test connection** sends a fixed prompt using the [configured provider](assistant.md#configure-a-provider). Reloading clears drafts, conversation and tab credentials.
 
 With a configured provider, send “Remember the word otter” and follow up with “Which animal did I mention?” in the same tab. Check that the second `POST /api/chat` includes the first pair and the first request from a second tab has empty history. Block the request in browser developer tools to check that the draft returns after a failure. Never share a network capture containing credentials or messages.
 
-To check **Clear conversation**, start with an empty tab. The trash icon should appear beside settings after sending. Select a train, type a draft and clear the chat. The draft and selection should remain. Click **Undo** within five seconds to restore the previous messages. Clear again during a reply and send a new question immediately. Verify that the new request has empty history and that the cancelled reply cannot overwrite it. On a phone, open the drawer and check that **Undo** disappears after five seconds.
+To check **Clear conversation**, start with an empty tab. The trash icon should appear beside settings after sending. It shares the clear action with Ctrl+Shift+O. Select a train, type a draft and clear the chat. The draft and selection should remain. Click **Undo** within five seconds to restore the previous messages. Clear again during a reply and send a new question immediately. Verify that the new request has empty history and that the cancelled reply cannot overwrite it. On a phone, open the drawer and check that **Undo** disappears after five seconds.
 
-[The chat runtime](../app/backend/runtime/chat.ts) reuses the connection check’s endpoint allowlist, disables tracing and supplies a request-scoped Effect language model. Both adapters are pinned to the same version as Effect. [The pipeline](../app/backend/pipelines/answer-chat.ts) uses Effect’s `LanguageModel.streamText` for both providers. The [OpenAI-compatible adapter](../app/backend/operators/intelligence/effectful/provider/implementations/openai/stream.ts) rewrites a standalone `[DONE]` line from the Gemma gateway as `data: [DONE]` so the SSE parser sees the end of the response.
+[The chat runtime](../app/backend/runtime/chat.ts) reuses the connection check’s endpoint allowlist, disables tracing and supplies a request-scoped Effect language model. Both adapters are pinned to the same version as Effect. [The pipeline](../app/backend/pipelines/answer-chat.ts) creates an Effect `Chat` for this request and calls `chat.streamText` with the same toolkit for both providers. At most four model generations share a 60-second timeout. The [OpenAI-compatible adapter](../app/backend/operators/intelligence/effectful/provider/implementations/openai/stream.ts) rewrites a standalone `[DONE]` line from the Gemma gateway as `data: [DONE]` so the SSE parser sees the end of the response.
 
-The browser reads newline-delimited JSON over the same POST. Each `{"delta":"…"}` adds visible text. Only a normal provider stop emits `{"done":true}`. EOF alone, a token limit or a timeout leaves the question available for retry. The handler excludes provider metadata and reasoning. The model receives the local tool definitions. The browser never receives raw tool events. Only the server contacts the [approved Trenalia MCP endpoint](railway-data.md#trenalia-lookups), through the railway queue on cache misses.
+The browser reads newline-delimited JSON over the same POST. Each `{"delta":"…"}` extends the reply. The [browser reader](../app/ui/control-center/read-answer.ts) also receives usage counts, sources and map actions. It applies a map action only on completion and uses the local confirmation when available. Only a normal provider stop emits `{"done":true}`. EOF alone, a token limit or a timeout leaves the question available for retry. The handler excludes provider metadata and reasoning. The model receives the local tool definitions. The browser never receives raw tool events. Only the server contacts the [approved Trenalia MCP endpoint](railway-data.md#trenalia-lookups), through the railway queue on cache misses.
 
 Run `vp test --run app/backend/runtime/railway-tools.test.ts` for simulated OpenAI-compatible and Anthropic streams. For a manual check, start a recording and ask “Which trains are running late?” Compare the answer with the unfiltered map at the same snapshot time. Check that the answer identifies the recording. A tool request needs a second model generation to explain its result. An ordinary reply can stream in one.
 
-Select a train and ask “Where is my train?” Compare the report with the card. In a second tab select a station and ask “Which trains stop here next?” Compare with the live next-stop list. Remove the chip and verify the next request omits `selection`, including in history.
+Select a train and ask “Where is my train?” Compare the report with the card. In a second tab select a station and ask “Which trains stop here next?” Compare with the live next-stop list. Remove the chip and verify the next request omits `selection`. Earlier turns retain their question and answer text, including any visible context label. Only the current request can carry a structured selection key.

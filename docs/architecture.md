@@ -1,28 +1,55 @@
 # PEC architecture
 
-PEC is a deployable [proof of concept](../assignment.md) for monitoring Spain’s railway network. The map is the main workspace. Passengers can find a station on the map while keeping a question open in the assistant.
+PEC is a [proof of concept](../assignment.md) for passengers using Spain’s railway network. One server process holds the current fleet, railway caches and monitoring data in memory. Each browser tab owns its map, filters, selected train or station, assistant draft and conversation.
 
-**Current checkout.** The [control center](../app/ui/control-center/control-center.tsx) shows an interactive [map](../app/ui/control-center/railway-map/railway-map.tsx) of mainland Spain with railway lines. The [AI assistant](../app/ui/control-center/assistant.tsx) occupies the right column on desktop and a drawer on phones. [Train stops](../app/ui/control-center/train-stops.tsx) lives in Filters beside the map button. It ranks local station names and codes, falling back to stops reported by the fleet when the local index is missing. Picking a match dispatches `selectStation` and keeps the filters and draft intact. See the [passenger walkthrough](development.md#passenger-walkthrough). The [page](../app/page.tsx) reads the [current fleet](../app/backend/runtime/fleet.ts) on each request. Before the first valid snapshot the footer says “Waiting for fleet data…” and leaves the map available. An empty snapshot reports zero trains.
+## Inside the workspace
 
-One server process shares the latest validated snapshot in memory. A failed publish never stores invalid input. When the live reader disconnects it clears the shared snapshot. A restart clears it. [Server startup](../instrumentation.ts) starts one [fleet source](../app/backend/runtime/fleet-source.ts) per process. Development uses Vinext registration. The production start script sets `PEC_SERVE=1` to start at entry load before the first request. The source and state survive module reloads. Restart the server to change source settings or ingestion code.
+The [page](../app/page.tsx) reads the [current fleet](../app/backend/runtime/fleet.ts) on each request. The [control center](../app/ui/control-center/control-center.tsx) puts the map beside the [assistant](../app/ui/control-center/assistant.tsx) on desktop. On phones the assistant opens in a drawer. The [station finder](../app/ui/control-center/train-stops.tsx) in Filters ranks local names and codes and falls back to stops reported by the fleet when the local index is missing. Picking a match dispatches `selectStation` without clearing filters or a draft.
+
+The [header](../app/ui/control-center/network-header.tsx) switches between the map and application monitoring, toggles dark mode and changes the interface language. The [language provider](../app/ui/language.tsx) starts in English and restores Spanish from `pec.language` in local storage when available. It updates the document language and title. Changing language preserves the map and conversation and sets the requested language for subsequent assistant replies. The browser keeps station names, train numbers and command identifiers independent of translated labels.
+
+## Server startup and fleet state
+
+[Server startup](../instrumentation.ts) starts one [fleet source](../app/backend/runtime/fleet-source.ts) per process. Development uses Vinext registration. The production start script sets `PEC_SERVE=1` to start at entry load before the first request. The source and state survive module reloads. Restart the server to change source settings or ingestion code.
+
+The [fleet store](../app/backend/operators/ingestion/effectful/current-fleet/implementations/memory.ts) validates a snapshot before replacing the current report. It also retains [minute summaries](../app/interfaces/fleet-history.ts) for up to an hour of delay trends. A disconnect clears both the snapshot and this history. A restart clears all process-local state.
 
 Live mode shares the recorder’s SSE parser. It treats blank origin, destination and next station codes as missing so one unknown stop cannot block a fleet update. A dropped connection, invalid event or 90 seconds without a valid snapshot triggers a reconnect. Retries start at five seconds and double up to a minute, respecting longer provider rate limits. A valid snapshot resets the delay. The header shows the last publication time. During upstream outages the server emits the JSON string `"unavailable"` to current and new subscribers and clears the timestamp. Recorded mode uses the existing replay clock instead.
 
 ## How a tab gets a reply
 
-[The composer](../app/ui/control-center/use-chat.ts) keeps drafts and completed turns in the tab. Sending posts the question and up to eight previous pairs to [`/api/chat`](../app/api/chat/route.ts). The [runtime](../app/backend/runtime/chat.ts) resolves an approved connection, supplies the appropriate Effect language model and cancels work on disconnect or after 60 seconds. The [pipeline](../app/backend/pipelines/answer-chat.ts) builds the prompt from those turns and streams visible answer text. The tab renders each update immediately and adds the turn to history only after an explicit completion event. The server keeps no conversation between requests.
+The [composer](../app/ui/control-center/use-chat.ts) posts the question, language, optional selection, connection choice and up to eight previous pairs to [`/api/chat`](../app/api/chat/route.ts). The [runtime](../app/backend/runtime/chat.ts) supplies the approved [language model](../app/backend/runtime/chat-model.ts) and cancels work on disconnect or after 60 seconds. The [pipeline](../app/backend/pipelines/answer-chat.ts) builds the prompt and streams the answer. PEC retains no server-side conversation between requests.
 
-For railway questions, the [runtime](../app/backend/runtime/railway-tools.ts) supplies request-scoped handlers for the [local toolkit](../app/backend/operators/intelligence/effectful/railway-tools.ts). The model can ask for the current network delay summary, the attached train or trains reporting the attached station as their next stop. The [fleet tools](railway-data.md#how-does-the-assistant-access-railway-data) also support public numbers, line summaries, delay bands and destinations with multiple late reports. The tab sends a train ID, line label or station code separately from the visible label. Only this request’s handlers receive that key. The model cannot specify a different key. Effect runs handlers sequentially and can send their results back to the same provider for up to four generations in total. All generations share the request timeout. The stream carries answer text, optional reported token totals per generation, retrieved section names, approved map views and completion. Browser activity counters contain no conversation text. The stream stops on a repeated tool call with identical serialized arguments or a seventh tool call. Incomplete answers cannot apply map commands. The [connection check](../app/backend/pipelines/check-model.ts) sends only a fixed test message.
+The [tool handlers](../app/backend/runtime/railway-tools.ts) belong to one answer. They can inspect the attached train, line, station or notice, query the fleet, retrieve local documentation and request map changes. The model can also ask for additional evidence from Trenalia through a restricted pair of tools. Effect runs handlers sequentially for up to four model generations in total. The [tool budget](../app/backend/operators/intelligence/pure/tool-budget.ts) stops repeated calls with identical serialized arguments and limits each answer to six tool calls.
+
+The [stream reader](../app/ui/control-center/read-answer.ts) handles text, usage counts, sources, map requests and completion. Only a completed reply can enter history or apply commands to the sending tab. See the [assistant guide](assistant.md) for configuration and usage.
+
+## Where railway evidence comes from
+
+| Source                                | Server behavior                                                                                                                                                                                                                                                                                                           | What the passenger sees                                                                                                      |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| RadarDeTrenes or a recording          | One fleet reader publishes validated reports                                                                                                                                                                                                                                                                              | Current positions, delays and live journey identity                                                                          |
+| Local timetables and railway geometry | Resolve stops and paths, with bounded provider lookups when applicable                                                                                                                                                                                                                                                    | Additional journey detail. Missing evidence leaves the live train visible.                                                   |
+| Renfe Cercanías                       | [One shared refresh loop](../app/backend/runtime/notice-stream.ts) reads official notices over HTTP while subscribed                                                                                                                                                                                                      | The footer and notice panel receive [a separate SSE stream](../app/api/notices/route.ts). Chat can inspect the same notices. |
+| Trenalia                              | The [per-answer registry](../app/backend/runtime/trenalia.ts) admits discovered tools from a [local list](../app/backend/operators/railway/pure/trenalia.ts). The [MCP client](../app/backend/operators/railway/effectful/provider/implementations/trenalia.ts) checks the current read-only declaration on a cache miss. | Attributed evidence in chat, including estimates. Collision estimates cannot establish an accident or railway safety.        |
+
+Trenalia is the sole MCP endpoint. Calls use the same [queue and cache services](../app/backend/runtime/railway-services.ts) as other railway lookups. The model supplies constrained fields. PEC chooses the endpoint, scheduling and reuse policy. The MCP request excludes chat text and model credentials. See [railway data](railway-data.md) for source limits.
+
+## How monitoring works
+
+The [dashboard](../app/ui/monitoring/overview.tsx) opens in the current tab. The map and assistant stay mounted but become inert while monitoring is visible. The dashboard fetches [`/api/monitoring`](../app/api/monitoring/route.ts) on opening, on a window change and every 30 seconds. Closing it cancels refreshes.
+
+The [monitoring runtime](../app/backend/runtime/monitoring.ts) combines [in-memory aggregates](../app/backend/operators/monitoring/effectful/metrics/implementations/memory.ts), process health and [Effect railway metrics](../app/backend/operators/railway/effectful/operations.ts). The 1, 6 and 24 hour views cover request traffic, delays in receiving response headers, errors and model usage. Queue and provider timings and cache counters cover the server lifetime. A stream can continue long after its response headers arrive. See the [monitoring guide](monitoring.md) for interpretation.
 
 ## How a tab receives fleet updates
 
 The [fleet endpoint](../app/api/fleet/route.ts) serves `GET /api/fleet` as Server-Sent Events. Each connection immediately receives the current value and then each new snapshot as JSON. The first message after connecting or reconnecting is `null` if the server is waiting for data. A snapshot with `trains: []` reports zero trains. Clients receive no earlier history. Disconnecting ends only that client's subscription.
 
-The [live control center](../app/ui/control-center/live-control-center.tsx) starts with the complete snapshot from the server and opens one EventSource per mounted workspace. Each valid message replaces the snapshot in React state. The footer derives the count from `fleet.trains.length` on each render. If a train moves while the count stays at 102, the workspace still gets the new position.
+The [live control center](../app/ui/control-center/live-control-center.tsx) starts with the complete snapshot from the server and opens one EventSource per mounted workspace. Each valid message replaces the snapshot in React state. The footer compares the filtered count with `fleet.trains.length`. Waiting, an unavailable feed and a valid empty fleet have distinct displays. If a train moves while the count stays at 102, the workspace still gets the new position.
 
 The map uses one GeoJSON source for trains. When the map is ready, React passes each snapshot and selection to the [train layer](../app/ui/control-center/railway-map/train-interactions.ts). It indexes reports by ID and calls `setData` with [one point per report](../app/ui/control-center/railway-map/train-points.ts). Each point carries the train's `id` and coordinates in longitude, latitude order. Replacing the collection removes departed trains and keeps the camera in place. Waiting and empty snapshots clear points, counts and previews.
 
-[MapLibre](../app/ui/control-center/railway-map/create-map.ts) groups nearby points using a 36-pixel cluster radius. The [train layers](../app/ui/control-center/railway-map/train-layers.ts) draw a delay-colored arrow or diamond for one train and a numbered circle for a group. The number counts reports close together on the map. They may be at different stations. Zooming in separates nearby positions. Trains sharing coordinates keep a count even at maximum zoom. The footer summarizes all matching trains, including those outside the viewport. The source receives the filtered snapshot. Cluster arcs represent the proportion of trains in each delay band.
+[MapLibre](../app/ui/control-center/railway-map/create-map.ts) groups nearby points using a 36-pixel cluster radius. The [train layers](../app/ui/control-center/railway-map/train-layers.ts) draw a delay-colored arrow or diamond for one train and a numbered circle for a group. The number counts reports close together on the map. They may be at different stations. Zooming in separates nearby positions. Trains sharing coordinates keep a count even at maximum zoom. The footer summarizes all matching trains, including those outside the viewport. The source receives the filtered snapshot. [Cluster arcs](../app/ui/control-center/railway-map/overlays.ts) represent the proportion of trains in each delay band.
 
 The [heading tracker](../app/ui/control-center/railway-map/train-heading.ts) compares consecutive visible reports for the same train and trip. It uses movement of at least 10 m within two minutes to reduce jitter and skips gaps in observations. Repainting the same observation preserves its direction. With no measured movement, an arrow points toward the live next stop if local coordinates place it at least 50 m away. When that stop is too close or lacks coordinates, the tracker uses the [same stop order](../app/interfaces/stop-order.ts) as the journey card to find the following stop. It respects the live endpoint even when the timetable continues farther. If multiple variants include the reported next stop, the marker can also use their shared onward leg. Each relevant variant must support the live endpoints in order, identify the next stop uniquely and agree on the following stop. This evidence only affects direction. It does not establish a full itinerary. Neither estimate requires a complete track. Straight-line estimates can differ from the track on curves. A diamond means direction is unknown. The marker color always uses the same delay bands as the cluster arcs. No journey requests are needed.
 
@@ -100,16 +127,22 @@ app/
 │       │               ├── live.ts
 │       │               ├── recording.ts
 │       │               └── replay-fleet.ts
+│       ├── intelligence/     Model adapters, tools and evidence selection
+│       ├── monitoring/       Application metrics and in-memory aggregation
 │       └── railway/
 │           ├── pure/         Calculate distances and station calls
 │           └── effectful/
-│               ├── provider/       HTTP
+│               ├── provider/       HTTP and Trenalia MCP
 │               ├── queue/          Request scheduling
-│               ├── cache/          Cached journey evidence
+│               ├── cache/          Shared lookup results
 │               ├── timetable/      Daily files
 │               ├── track-network/  Railway map files
-│               └── railway-data.ts Compose the services
+│               ├── railway-data.ts Journey resolution
+│               ├── notices.ts      Compose railway services
+│               └── trenalia.ts     Validate and cache MCP lookups
 └── ui/
+    ├── language.tsx          Browser language preference
+    ├── monitoring/           Application dashboard
     ├── shared/               Reusable controls, including shadcn/ui
     └── control-center/
         ├── toolbar.tsx
@@ -121,7 +154,7 @@ app/
 
 Start at the route to see what the passenger requested. Follow its runtime import to see which dependencies are supplied. Open the pipeline to read the behavior, then an operator for the details.
 
-- [Fleet startup](../app/backend/runtime/fleet-source.ts) chooses the live feed or a completed recording. Both implement [FleetSource](../app/backend/operators/ingestion/effectful/fleet-source/service.ts). A Layer supplies that service to [ingestFleet](../app/backend/pipelines/ingest-fleet.ts). Adding a source changes the runtime selection and adds an implementation. The pipeline still receives reports.
+- [Fleet startup](../app/backend/runtime/fleet-source.ts) chooses the live feed or a completed recording. Both implement [FleetSource](../app/backend/operators/ingestion/effectful/fleet-source/service.ts). The runtime supplies `FleetSource` and `FleetStore` to [ingestFleet](../app/backend/pipelines/ingest-fleet.ts). Adding a source changes the runtime selection and adds an implementation. The pipeline still receives reports.
 - [Passenger requests](../app/backend/runtime/railway.ts) supply [JourneyReader](../app/backend/operators/railway/effectful/journey-reader.ts) with the latest fleet and a lookup backed by the shared queue. [readJourney](../app/backend/pipelines/read-journey.ts) checks the train again after the wait. A changed delay keeps the path, a changed journey drops the old path and a departed train returns no result.
 
 ### When does an operator need a service?
@@ -134,7 +167,7 @@ Start at the route to see what the passenger requested. Follow its runtime impor
 
 Use a service for an external capability even when there is one implementation. Keep the contract independent of the adapter. A temporary set of visited vertices inside a calculation can stay local. A cache that carries results between requests needs a service.
 
-The [railway service](../app/backend/operators/railway/effectful/railway-data.ts) asks for `RequestQueue`, `JourneyCache`, `TimetableStore` and `TrackNetwork`. The [runtime](../app/backend/runtime/railway-services.ts) supplies the four Layers. The queue also requires `RailwayProvider`. It shares a request budget across passengers and chat. The runtime builds these services once for the server. An isolated test can supply a simulated provider and timetable.
+The [railway service](../app/backend/operators/railway/effectful/notices.ts) asks for `RequestQueue`, `JourneyCache`, `TimetableStore` and `TrackNetwork`. The [runtime](../app/backend/runtime/railway-services.ts) supplies the four services. The queue also requires `RailwayProvider`. It shares a request budget across passengers and chat. The runtime builds these services once for the server. An isolated test can supply a simulated provider and timetable.
 
 The [settings implementation](../app/backend/operators/ingestion/effectful/settings/implementations/environment.ts) reads the environment at startup. The [runtime](../app/backend/runtime/settings.ts) supplies those settings. Browser code only receives a flag indicating recorded mode from fleet settings. Keep shared browser data in `interfaces/`.
 
@@ -185,4 +218,4 @@ Use simulated snapshots that satisfy the same interface as live data for isolate
 - Keep the map, layers and related tests in `railway-map/`. Apply the same rule to a pipeline that gains supporting files.
 - Keep a custom marker close to its map. Move a custom control to `ui/shared/` once another screen needs it. Place reusable shadcn/ui controls there from the start.
 - Write Storybook stories for independently meaningful components and critical scenarios across the control center. Cover a selected marker in isolation, then show what happens to that selection during a stale feed and recovery. Let the parent story cover small internal details.
-- Use semantic theme tokens for colors and surfaces. Give custom map layers the same meanings. Validate layout, contrast and interactions early with a neutral theme. Choose the final visual identity later.
+- Check both themes and both languages. Keep status colors consistent across map layers, tooltips and cards. Test translated labels at narrow widths and include accessible names.

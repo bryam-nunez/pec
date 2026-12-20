@@ -7,11 +7,10 @@ Follow the [checkout and commit guide](development.md) to install the hooks in [
 1. `pre-commit` runs `vp check --fix` on staged files. The `require_serial` setting keeps pre-commit from launching several Vite+ processes in parallel. Vite+ still uses multiple threads. Review and stage any automatic fixes before retrying.
 2. The same stage runs `ast-grep scan` on staged TypeScript and TSX files. Editing the YAML rules, examples or configuration also runs the rule examples.
 3. The `application-tests` hook runs `vp test --run` once for every commit, including documentation changes. It receives no list of filenames. A failing suite blocks the commit.
-4. `commit-msg` runs Commitlint with the Conventional Commits preset. For example, `fix: handle an empty input` describes the change and its type.
+4. The `gitmessage-exists` hook checks that the Git directory contains `.gitmessage`. It only checks for the file. The author still reviews the proposed message and takes ownership.
+5. `commit-msg` checks the actual message with Commitlint and the Conventional Commits preset. For example, `fix: handle an empty input` describes the change and its type.
 
-Pre-commit downloads and caches Node 24.15.0 for Commitlint on first use. We pinned this version because it started Commitlint faster than the system Node 22 in our local comparison. Run `pre-commit install-hooks` to prepare the environment before your first commit.
-
-If the pre-commit launcher itself starts slowly, compare `time pre-commit --version` with a regular Python installation of the same version. Running `pre-commit install` from the faster environment updates both Git hooks. Keep that environment available for future commits.
+Pre-commit provisions Node 24.15.0 for Commitlint on first use. Run `pre-commit install-hooks` to prepare its cache before your first commit. A local hook can be bypassed or missing in a fresh checkout. Run the checks directly when reviewing a change.
 
 ### Explicit return types
 
@@ -37,7 +36,7 @@ For example, `Effect.log("ready")` describes work. Discarding it does nothing an
 
 ### Effect pipelines
 
-Read a pipeline from its input down to the Effect it returns. In [the fleet publisher](../app/backend/operators/ingestion/effectful/current-fleet/implementations/memory.ts), `Effect.succeed` introduces the raw input. The first step validates it. If that fails, the second step never runs and the last valid fleet stays available.
+Read a pipeline from its input down to the Effect it returns. In [the fleet publisher](../app/backend/operators/ingestion/effectful/current-fleet/implementations/memory.ts), `Effect.succeed` introduces the raw input. The first step validates it. If validation fails, this function leaves the store unchanged. A source disconnect separately clears the report and its delay history.
 
 ```ts
 function publish(input: unknown): Effect.Effect<void, Schema.SchemaError> {
@@ -49,7 +48,7 @@ function publish(input: unknown): Effect.Effect<void, Schema.SchemaError> {
 }
 ```
 
-The [ast-grep rule](../rules/ast-grep/effect/pipeline.yaml) checks the function shape in `app/backend/pipelines/`. The repeated `$INPUT` must be the same parameter, and `$PROGRAM` must be the constant returned. `$$$OPS` stands for the steps. When the input is already typed as `Effect.Effect<…>`, call `input.pipe(...)` directly to avoid nesting Effects.
+The publisher illustrates the convention. The [ast-grep rule](../rules/ast-grep/effect/pipeline.yaml) checks the function shape only in `app/backend/pipelines/`. See [checkModel](../app/backend/pipelines/check-model.ts) for an enforced example. The repeated `$INPUT` must be the same parameter, and `$PROGRAM` must be the constant returned. `$$$OPS` stands for the steps. When the input is already typed as `Effect.Effect<…>`, call `input.pipe(...)` directly to avoid nesting Effects.
 
 The rule recognizes `Effect.succeed(...).pipe(...)` and direct `Effect.*(...)` steps in `.pipe(...)` or `pipe(...)`. Tests, standalone Stream and Schema pipelines, and aliases of `Effect` are outside this check. See the [rule examples](../tests/rules/effect.yaml).
 
@@ -73,7 +72,8 @@ TypeScript allows unquoted names like `complexity`. Names containing a hyphen or
 - Run `vp check` to check formatting, lint and types across the project.
 - Run `vp check --fix` to apply available fixes. Review the diff before staging.
 - Run `vp lint --print-config` to inspect the full rule set. Oxlint prints `error` as `deny`.
-- Run `vp test --run` to execute the tests. The commit hooks do not run the test suite.
+- Run `vp test --run` to execute the same application suite as the pre-commit hook.
+- Run `ast-grep scan` for the whole tree and `ast-grep test --skip-snapshot-tests` to validate the rule examples.
 
 ## How the configuration works
 
@@ -131,13 +131,21 @@ In application code, [the execution rules](../rules/ast-grep/effect/execution.ya
 
 The [examples](../tests/rules/execution.yaml) cover member access, aliases of named imports and destructuring. These are syntax checks. An unrelated method with the same reserved name can match, and a dynamically computed property can escape detection. Review new adapters and indirect dependencies.
 
+### What still needs review
+
+The rules catch common syntax and dependency mistakes. They cannot establish that an implementation respects the intended product boundaries.
+
+- **Assistant tools.** Keep tab-specific selections and approvals scoped to a request. For example, [Trenalia handlers](../app/backend/runtime/trenalia.ts) create a fresh approval set for each answer. Review the [registry](../app/backend/operators/railway/pure/trenalia.ts), outbound parameters, queue and cache policy, and attribution together. Never forward a prompt or model credential to the railway provider.
+- **Monitoring.** Record counts and timings through the [monitoring runtime](../app/backend/runtime/monitoring.ts). Keep chat text, tool arguments, model credentials and provider bodies out of telemetry. Verify that long-lived streams measure time to headers separately from any completion metrics.
+- **UI.** Use the [language provider](../app/ui/language.tsx) for English and Spanish copy, including accessible names and errors. Keep protocol keys, map commands and train identifiers stable when language changes. Check narrow layouts in both languages.
+
 ## Deterministic domain logic
 
-Use `app/backend/operators/<category>/pure/` for deterministic calculations. Existing `app/**/domain/` folders receive the same checks. Keep configuration, runtime, pipelines and effectful operators out of these calculations. Pass in their results instead.
+Use `app/backend/operators/<category>/pure/` for deterministic calculations. The same checks also target paths under `app/**/domain/`. Keep configuration, runtime, pipelines and effectful operators out of these calculations. Pass in their results instead.
 
 Use `app/backend/operators/<category>/effectful/` for a fallible decoder or for composing services. An operator that writes an observation requests a storage service. Its implementation owns the actual write.
 
-For a pure step, the same decision should give the same result for the same inputs. Keep the clock, ID generation, network, filesystem and database in the caller.
+For a pure step, the same decision should give the same result for the same inputs. Read clocks and external resources through injected services and pass the values into the calculation.
 
 ```ts
 // app/backend/operators/railway/pure/is-expired.ts
@@ -146,7 +154,7 @@ export function isExpired(expiresAt: number, now: number): boolean {
 }
 ```
 
-The caller can pass `Date.now()`. A test can pass the exact expiration time to exercise the boundary without waiting.
+An injected clock can supply the current time. A test can pass the exact expiration time to exercise the boundary without waiting.
 
 Oxlint checks imports, including Node filesystem and network modules, common HTTP clients, SQLite, PostgreSQL, MySQL, MongoDB and Prisma packages listed in [rules/boundaries.ts](../rules/boundaries.ts). It restricts named random generators from Node crypto while allowing `createHash`. The same import restrictions apply to pure operators.
 
