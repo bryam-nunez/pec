@@ -49,7 +49,14 @@ The 345-report check resolved 297 exact stop lists and 23 trimmed sections local
 
 ## Why does the assistant use local tools instead of MCP?
 
-PEC keeps control of outbound railway requests. The model can call three approved tools without arguments. It cannot choose a URL, bypass the cache, force a refresh or raise its priority. We exclude external MCP servers because an independent server could make requests outside those controls.
+PEC keeps control of outbound railway requests. The model can call seven approved tools. Only `find_train` takes a model argument, a public train number. It cannot choose a URL, bypass the cache, force a refresh or raise its priority. We exclude external MCP servers because an independent server could make requests outside those controls.
+
+| Question                                      | Tool                       | Limits                                                                                                                                   |
+| --------------------------------------------- | -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| Where is 05668?                               | `find_train`               | Exact public number, including leading zeroes. Shows up to ten matches with next stops.                                                  |
+| Is my line delayed?                           | `get_line_delays`          | One attached line label across all regions.                                                                                              |
+| How many trains are over 30 minutes late?     | `get_delay_distribution`   | Same bands as the map, across the full fleet.                                                                                            |
+| Which destinations have multiple late trains? | `get_delayed_destinations` | At least two positive delays per destination code. Top ten groups. Missing codes counted separately. No inference about cause or trends. |
 
 [`get_train_delays`](../app/backend/operators/intelligence/effectful/railway-tools.ts) takes no parameters. Its [handler](../app/backend/runtime/railway-tools.ts) reads the same in-memory fleet as the map. This requires no extra railway request. The [summary](../app/backend/operators/intelligence/pure/train-delays.ts) counts every positive delay, reports missing delays separately and lists at most ten trains by descending delay. For example, delays of 17, 3, 0 and unknown give two late trains and one unknown. A disconnected feed returns an unavailable status. A valid snapshot with no trains reports zero.
 

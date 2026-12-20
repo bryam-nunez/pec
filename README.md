@@ -30,11 +30,13 @@ For UI-only configuration, set `PEC_AI_ALLOWED_URLS` to a comma-separated list o
 
 ## Chat with the configured model
 
-Click or tap anywhere in the conversation to start typing. Drag across a message to select text. Press Enter or click the arrow to send. Shift+Enter adds a line. A visible chip includes its label in the question. For a train or station, the tab also sends its identifier to PEC for this request. Remove the chip to omit both. Earlier messages may still mention it. The assistant cannot change the map.
+Click or tap anywhere in the conversation to start typing. Drag across a message to select text. Press Enter or click the arrow to send. Shift+Enter adds a line. A visible chip includes its label in the question. For a train, station or line, the tab also sends its identifier to PEC for this request. Remove the chip to omit both. Earlier messages may still mention it. The assistant cannot change the map.
 
 Try **“Which trains are running late?”** with a model that supports streaming tool calls. PEC can send the provider a network-wide [delay summary](docs/railway-data.md#why-does-the-assistant-use-local-tools-instead-of-mcp) from its latest snapshot, independent of your map filters. It includes the report time, counts and up to ten most delayed trains with service, train number, endpoints and delay. A missing train in this list could still be late. Recorded data describes the replay.
 
-Select a train and ask **“Where is my train?”** The provider can receive that train’s reported position, observation time, service, endpoints, next stop, delay and available stop list. Select a station and ask **“Which trains stop here next?”** The provider can receive the count and up to ten matching reports. These reports do not establish arrival order. Line chips supply a label only.
+Select a train and ask **“Where is my train?”** The provider can receive that train’s reported position, observation time, service, endpoints, next stop, delay and available stop list. Select a station and ask **“Which trains stop here next?”** The provider can receive the count and up to ten matching reports. These reports do not establish arrival order. Select one line and ask **“How many trains on this line are late?”** The answer covers all regions sharing the label.
+
+You can also ask **“Where is train 05668?”**, **“How many trains are over 30 minutes late?”** or **“Which destinations have several late trains?”** Keep leading zeroes in train numbers. A shared destination alone cannot establish an incident or a common cause.
 
 A tool-assisted answer can use two model requests. The connection test checks basic text generation only.
 

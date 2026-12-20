@@ -22,7 +22,7 @@ afterEach(async () => {
   vi.unstubAllEnvs();
 });
 
-function openai(call: boolean, toolName = name): Response {
+function openai(call: boolean, toolName = name, args = "{}"): Response {
   const delta = call
     ? {
         tool_calls: [
@@ -30,7 +30,7 @@ function openai(call: boolean, toolName = name): Response {
             index: 0,
             id: "call_1",
             type: "function",
-            function: { name: toolName, arguments: "{}" },
+            function: { name: toolName, arguments: args },
           },
         ],
       }
@@ -220,4 +220,19 @@ test("keeps a partial timetable distinct from the train's live destination", asy
   expect(body).toContain("prefix");
   expect(body).toContain("Midway");
   expect(body).toContain("East");
+});
+
+test("the model can look up an explicit public number without receiving internal IDs", async () => {
+  const trains = [
+    { ...train, id: "internal", trainCode: "017", delayMinutes: 4, destinationName: "Lake" },
+  ];
+  await Effect.runPromise(currentFleet.publish({ updatedAt, trains }));
+  requests
+    .mockResolvedValueOnce(openai(true, "find_train", JSON.stringify({ trainCode: "017" })))
+    .mockResolvedValueOnce(openai(false));
+  await ask("openai");
+  expect(requests).toHaveBeenCalledTimes(2);
+  const body = await new Response(requests.mock.calls[1][1]?.body).text();
+  expect(body).toContain("Lake");
+  expect(body).not.toContain("internal");
 });

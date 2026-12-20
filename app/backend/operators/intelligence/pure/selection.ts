@@ -5,7 +5,7 @@ import type { Itinerary } from "@/app/interfaces/itinerary";
 
 const missing = Schema.Struct({ status: Schema.Literals(["unavailable", "no-selection"]) });
 const source = Schema.Literals(["live", "recording"]);
-const service = Schema.Struct({
+export const service = Schema.Struct({
   trainCode: Schema.String,
   service: Schema.NullOr(Schema.String),
   destination: Schema.NullOr(Schema.String),
@@ -13,7 +13,7 @@ const service = Schema.Struct({
   observedAt: Schema.String,
 });
 
-function describe(train: TrainPosition): typeof service.Type {
+export function describe(train: TrainPosition): typeof service.Type {
   return {
     trainCode: train.trainCode,
     service: train.line ?? train.productName ?? null,

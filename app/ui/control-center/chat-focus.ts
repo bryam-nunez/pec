@@ -8,9 +8,10 @@ export function focusKey(focus: Focus): string {
   return focus.train?.id ?? focus.station?.code ?? focus.line ?? "empty";
 }
 
-export function attachment({ train, station }: Focus): ChatInput["selection"] {
+export function attachment({ train, station, line }: Focus): ChatInput["selection"] {
   if (train) return { kind: "train", key: train.id };
-  return station ? { kind: "station", key: station.code } : undefined;
+  if (station) return { kind: "station", key: station.code };
+  return line ? { kind: "line", key: line } : undefined;
 }
 
 export function contextLabel({ train, station, line }: Focus): string | undefined {

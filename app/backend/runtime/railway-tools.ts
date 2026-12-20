@@ -1,9 +1,9 @@
+import { fleetQuestions } from "./fleet-questions";
 import { Effect, type Layer } from "effect";
 import {
   railwayTools,
   type RailwayHandlers,
 } from "../operators/intelligence/effectful/railway-tools";
-import { trainDelays } from "../operators/intelligence/pure/train-delays";
 import { selectedTrain, stationTrains } from "../operators/intelligence/pure/selection";
 import { JourneyReader } from "../operators/railway/effectful/journey-reader";
 import { readJourney } from "../pipelines/read-journey";
@@ -17,8 +17,7 @@ const missing = Effect.succeed({ status: "no-selection" } as const);
 
 export function railwayHandlers(selection: ChatInput["selection"]): Layer.Layer<RailwayHandlers> {
   return railwayTools.toLayer({
-    get_train_delays: () =>
-      Effect.map(currentFleet.current, (snapshot) => trainDelays(snapshot, recorded)),
+    ...fleetQuestions(selection, recorded),
     get_station_trains: () =>
       selection?.kind === "station"
         ? Effect.map(currentFleet.current, (snapshot) =>

@@ -1,19 +1,9 @@
+import { band, bands } from "@/app/interfaces/delay-bands";
 import type { MapFilter } from "@/app/interfaces/map-command";
 import type { TrainPosition } from "@/app/interfaces/fleet";
 import type { Station } from "@/app/interfaces/stations";
 
-export const bands = [
-  ["On time or early", "#00857c", 0],
-  ["1–5 min", "#facc15", 5],
-  ["6–15 min", "#fb923c", 15],
-  ["16–30 min", "#ef4444", 30],
-  ["Over 30 min", "#881337", Infinity],
-  ["Unknown", "#94a3b8", Infinity],
-] as const;
-export function band(minutes: number | null): number {
-  return minutes === null ? 5 : bands.findIndex(([, , limit]) => minutes <= limit);
-}
-
+export { band, bands };
 export type Field = Exclude<MapFilter["field"], "Station">;
 export const runningLate: Filter = { field: "Status", value: "Running late" };
 export type Filter = MapFilter;
