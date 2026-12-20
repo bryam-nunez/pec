@@ -1,66 +1,16 @@
 import { type JSX, useEffect, useRef, useState } from "react";
-import {
-  type Filter,
-  type Result,
-  type Trains,
-  dimensions,
-  options,
-  filtered,
-  toggle,
-  search,
-  reportedStations,
-} from "./network";
+import { type Result, type Trains, search, reportedStations } from "./network";
 import { TrainHeading, TrainSummary, trainLabel } from "./train-label";
 import type { Station } from "@/app/interfaces/stations";
 
 type Props = {
-  filters: Filter[];
-  apply: (items: Filter[]) => void;
+  menu: boolean;
+  setMenu: (open: boolean) => void;
   stations: Station[];
   trains: Trains;
   choose: (result: Result) => void;
 };
-function FilterMenu({
-  filters,
-  trains,
-  apply,
-}: Pick<Props, "filters" | "trains" | "apply">): JSX.Element {
-  const [draft, setDraft] = useState(filters);
-  const count = filtered(trains, draft).length;
-  return (
-    <div className="menu">
-      {dimensions.map((field) => (
-        <details key={field} className="border-b p-2">
-          <summary className="cursor-pointer py-1 font-medium">
-            {field} · {draft.filter((f) => f.field === field).length}
-          </summary>
-          <div className="max-h-44 overflow-y-auto">
-            {options(trains, field).map((value) => (
-              <label key={value} className="flex items-center gap-2 p-2 hover:bg-muted">
-                <input
-                  type="checkbox"
-                  checked={draft.some((f) => f.field === field && f.value === value)}
-                  onChange={() => setDraft(toggle(draft, { field, value }))}
-                />
-                {value}
-              </label>
-            ))}
-          </div>
-        </details>
-      ))}
-      <div className="sticky bottom-0 flex justify-between bg-background p-2">
-        <button onClick={() => setDraft([])}>Reset</button>
-        <button
-          className="rounded-lg bg-teal-800 px-3 py-2 text-white"
-          onClick={() => apply(draft)}
-        >
-          Show {count} trains
-        </button>
-      </div>
-    </div>
-  );
-}
-
+export { FilterPanel } from "./filter-panel";
 function Match({ item }: { item: Result }): JSX.Element {
   if ("station" in item)
     return (
@@ -154,19 +104,45 @@ function Search({
   );
 }
 
+function useSearch(): {
+  root: React.RefObject<HTMLDivElement | null>;
+  reset: number;
+  close: () => void;
+} {
+  const root = useRef<HTMLDivElement>(null);
+  const [reset, setReset] = useState(0);
+  function close(): void {
+    setReset((n) => n + 1);
+  }
+  useEffect(() => {
+    function outside(event: PointerEvent): void {
+      if (
+        event.target instanceof Node &&
+        !root.current?.contains(event.target) &&
+        root.current?.querySelector("#matches")
+      )
+        close();
+    }
+    document.addEventListener("pointerdown", outside);
+    return (): void => document.removeEventListener("pointerdown", outside);
+  }, []);
+  return { root, reset, close };
+}
 export function Toolbar(props: Props): JSX.Element {
-  const { root, menu, reset, close, toggleMenu } = useMenu();
+  const { menu, setMenu } = props;
+  const { root, reset, close } = useSearch();
   return (
     <div
       ref={root}
       onFocus={(e) => {
-        if (menu && e.target.id === "find") toggleMenu(false);
+        if (menu && e.target.id === "find") setMenu(false);
       }}
       className="tools"
       onKeyDown={(event) => {
         if (event.key === "Escape") {
           if (!menu && event.target === document.getElementById("filters")) return;
           event.stopPropagation();
+          setMenu(false);
           close();
           document.getElementById("filters")?.focus();
         }
@@ -183,54 +159,17 @@ export function Toolbar(props: Props): JSX.Element {
           }}
         />
         <kbd aria-hidden="true">/</kbd>
-        <FilterButton menu={menu} toggleMenu={toggleMenu} />
-      </div>
-      {menu && (
-        <FilterMenu
-          {...props}
-          apply={(filters) => {
+        <FilterButton
+          menu={menu}
+          toggleMenu={() => {
             close();
-            props.apply(filters);
+            setMenu(!menu);
           }}
         />
-      )}
+      </div>
     </div>
   );
 }
-
-function useMenu(): {
-  root: React.RefObject<HTMLDivElement | null>;
-  menu: boolean;
-  reset: number;
-  close: () => void;
-  toggleMenu: (resetSearch?: boolean) => void;
-} {
-  const root = useRef<HTMLDivElement>(null);
-  const [menu, setMenu] = useState(false);
-  const [reset, setReset] = useState(0);
-  function close(): void {
-    setMenu(false);
-    setReset((n) => n + 1);
-  }
-  useEffect(() => {
-    function outside(event: PointerEvent): void {
-      if (event.target instanceof Node && !root.current?.contains(event.target)) close();
-    }
-    document.addEventListener("pointerdown", outside);
-    return (): void => document.removeEventListener("pointerdown", outside);
-  }, []);
-  return {
-    root,
-    menu,
-    reset,
-    close,
-    toggleMenu: (resetSearch = true): void => {
-      if (resetSearch) setReset((n) => n + 1);
-      setMenu(!menu);
-    },
-  };
-}
-
 const icon = {
   "aria-hidden": true,
   width: 16,
@@ -268,6 +207,7 @@ function FilterButton({
   return (
     <button
       id="filters"
+      aria-controls={menu ? "filter-panel" : undefined}
       className="border-l px-3 font-medium"
       aria-expanded={menu}
       onClick={() => toggleMenu()}

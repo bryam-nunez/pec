@@ -49,3 +49,18 @@ test("late toggle preserves advanced filters including selected delay bands", ()
   expect(toggle(active, runningLate)).toEqual(filters);
   expect(filtered(trains, toggle(active, runningLate))).toEqual(trains.slice(1));
 });
+
+test("station filters combine direct reports and scheduled matches without relaxing line filters", () => {
+  const fleet = [
+    { ...trains[0], nextStationCode: "17000" },
+    { ...trains[1], destinationCode: "17000" },
+    trains[2],
+  ];
+  const station: Filter = { field: "Station", value: "17000", label: "Chamartín" };
+  expect(filtered(fleet, [station])).toEqual(fleet.slice(0, 2));
+  const matches = new Set([trains[2].id]);
+  expect(filtered(fleet, [station, { field: "Line", value: "C3" }], matches)).toEqual([trains[2]]);
+  expect(filtered(fleet, [station, { field: "Station", value: "other" }])).toEqual(
+    fleet.slice(0, 2),
+  );
+});

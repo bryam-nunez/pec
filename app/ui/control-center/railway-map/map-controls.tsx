@@ -3,8 +3,10 @@ import type { Station } from "@/app/interfaces/stations";
 import { bands } from "../network";
 import type { TrainLayer } from "./train-interactions";
 import { drawStations } from "./overlays";
-
+import type { Visibility } from "../use-filters";
 export type Controls = {
+  visibility: Visibility;
+  highlighted: string[];
   stations: Station[];
   station?: Station;
   open: (station: Station) => void;
@@ -14,6 +16,7 @@ export type Controls = {
 
 export function useStations(layer: TrainLayer | undefined, controls: Controls): void {
   const { stations, station, open, ready } = controls;
+  useMapFilters(layer, controls);
   useEffect(() => {
     if (layer) ready(layer);
   }, [layer, ready]);
@@ -24,7 +27,14 @@ export function useStations(layer: TrainLayer | undefined, controls: Controls): 
     const listener = ({ point }: import("maplibre-gl").MapMouseEvent): void => {
       const first = map
         .queryRenderedFeatures(point, {
-          layers: ["train-positions", "train-clusters", "stations", "station-labels"],
+          layers: [
+            "train-positions",
+            "train-clusters",
+            "stations",
+            "station-focus",
+            "station-focus-label",
+            "station-labels",
+          ],
         })
         .at(0);
       if (!first?.properties.code) return;
@@ -37,12 +47,42 @@ export function useStations(layer: TrainLayer | undefined, controls: Controls): 
     };
   }, [layer, stations, open]);
   useEffect(() => {
-    if (!layer) return;
-    layer.map.setFilter("station-focus", ["==", ["get", "code"], station?.code ?? ""]);
-    if (!station?.point) return;
+    if (!layer || !station?.point) return;
     const [longitude, latitude] = station.point;
     layer.centerStation(longitude, latitude);
   }, [layer, station]);
+}
+
+function useMapFilters(
+  layer: TrainLayer | undefined,
+  { visibility, highlighted, station }: Controls,
+): void {
+  useEffect(() => {
+    if (!layer) return;
+    const codes = station ? [...highlighted, station.code] : highlighted;
+    const match: import("maplibre-gl").FilterSpecification = [
+      "in",
+      ["get", "code"],
+      ["literal", codes],
+    ];
+    layer.map.setFilter("station-focus", match);
+    layer.map.setFilter("station-focus-label", match);
+    layer.map.setFilter("station-labels", ["!", match]);
+  }, [layer, highlighted, station]);
+  useEffect(() => {
+    if (!layer) return;
+    function show(ids: string[], enabled: boolean): void {
+      for (const id of ids)
+        layer?.map.setLayoutProperty(id, "visibility", enabled ? "visible" : "none");
+    }
+    show(
+      ["train-selection", "train-positions", "train-clusters", "train-counts"],
+      visibility.Trains,
+    );
+    show(["rail-overview", "rail-tracks"], visibility["Railway lines"]);
+    show(["stations", "station-focus"], visibility.Stations);
+    show(["station-labels", "station-focus-label"], visibility["Station names"]);
+  }, [layer, visibility]);
 }
 
 export function Legend(): JSX.Element {

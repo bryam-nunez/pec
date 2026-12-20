@@ -7,16 +7,13 @@ import { useExplorer } from "./use-explorer";
 import { StationPanel } from "./station-panel";
 import { Summary } from "./summary";
 import { Assistant } from "./assistant";
-import { Toolbar } from "./toolbar";
+import { Toolbar, FilterPanel } from "./toolbar";
 import "./workspace.css";
 
 type ControlCenterProps = { fleet: FleetSnapshot | null; warning?: string; source?: string };
 
-export function ControlCenter({
-  fleet,
-  warning,
-  source = "Preview",
-}: ControlCenterProps): JSX.Element {
+export function ControlCenter(props: ControlCenterProps): JSX.Element {
+  const { fleet, warning, source = "Preview" } = props;
   const live = warning ? null : fleet;
   const ui = useExplorer(live);
   const { active, station, visible, select } = ui;
@@ -42,7 +39,11 @@ export function ControlCenter({
         selection={active?.id ?? null}
         onSelect={select}
       >
-        {(active || station) && <Details ui={ui} path={path} pick={pick} trains={trains} />}
+        {ui.menu ? (
+          <FilterPanel {...ui} trains={trains} />
+        ) : (
+          (active || station) && <Details ui={ui} path={path} pick={pick} trains={trains} />
+        )}
       </RailwayMap>
       {ui.assistant && (
         <button

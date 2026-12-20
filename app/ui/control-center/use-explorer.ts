@@ -1,9 +1,10 @@
-import { useState, useCallback, useEffect, useMemo } from "react";
+import { useState, useCallback, useEffect } from "react";
 import type { FleetSnapshot, TrainPosition } from "@/app/interfaces/fleet";
 import type { Station } from "@/app/interfaces/stations";
 import type { TrainLayer } from "./railway-map/train-interactions";
 import { useLocalData } from "./station-panel";
-import { type Filter, filtered, type Result } from "./network";
+import { useFilters } from "./use-filters";
+import { type Result } from "./network";
 
 const madrid = new Intl.DateTimeFormat("sv-SE", {
   timeZone: "Europe/Madrid",
@@ -11,15 +12,12 @@ const madrid = new Intl.DateTimeFormat("sv-SE", {
   timeStyle: "short",
 });
 const empty: Station[] = [];
-type Explorer = {
+type Explorer = ReturnType<typeof useFilters> & {
   active?: TrainPosition;
   station?: Station;
   stations: Station[];
   date: string;
   clock: string;
-  visible: FleetSnapshot | null;
-  filters: Filter[];
-  apply: (items: Filter[]) => void;
   open: (s: Station) => void;
   choose: (item: Result) => void;
   select: (id: string | null) => void;
@@ -70,48 +68,51 @@ function useKeys(layer: TrainLayer | undefined, reset: () => void, escape: () =>
 
 function useSelection(
   fleet: FleetSnapshot | null,
+  setMenu: Explorer["setMenu"],
 ): Pick<Explorer, "active" | "station" | "open" | "select"> {
   const [id, setId] = useState<string | null>(null);
   const [station, setStation] = useState<Station>();
   const active = fleet?.trains.find((t) => t.id === id);
   if (id && !active) setId(null);
-  const select = useCallback((value: string | null) => {
-    setStation(undefined);
-    setId(value);
-  }, []);
-  const open = useCallback((s: Station) => {
-    setId(null);
-    setStation(s);
-  }, []);
+  const select = useCallback(
+    (value: string | null) => {
+      setStation(undefined);
+      setId(value);
+      if (value) setMenu(false);
+    },
+    [setMenu],
+  );
+  const open = useCallback(
+    (s: Station) => {
+      setId(null);
+      setStation(s);
+      setMenu(false);
+    },
+    [setMenu],
+  );
   return { active, station, open, select };
 }
 
 export function useExplorer(fleet: FleetSnapshot | null): Explorer {
   const [layer, ready] = useState<TrainLayer>();
-  const [filters, setFilters] = useState<Filter[]>([]);
   const [assistant, show] = useState(false);
   const [version, bump] = useState(0);
   const [date, clock] = madrid.format(fleet ? Date.parse(fleet.updatedAt) : Date.now()).split(" ");
   const stations = useLocalData<Station>(date) ?? empty;
-  const visible = useMemo(
-    () => fleet && { ...fleet, trains: filtered(fleet.trains, filters) },
-    [fleet, filters],
-  );
-  const selection = useSelection(visible);
-  function apply(items: Filter[]): void {
-    setFilters(items);
-    layer?.dismiss();
-  }
+  const panel = useFilters(fleet, date, layer);
+  const selection = useSelection(panel.visible, panel.setMenu);
   function reset(): void {
-    apply([]);
+    panel.resetFilters();
+    panel.setMenu(false);
     selection.select(null);
     show(false);
     bump((n) => n + 1);
     layer?.reset();
     document.querySelectorAll("details.legend").forEach((d) => d.removeAttribute("open"));
   }
-  const choose = chooser(selection, visible, apply, layer);
+  const choose = chooser(selection, panel.visible, panel.apply, layer);
   useKeys(layer, reset, () => {
+    if (panel.menu) return panel.setMenu(false);
     if (assistant) return show(false);
     const legend = document.querySelector("details.legend[open]");
     if (legend) return legend.removeAttribute("open");
@@ -124,9 +125,7 @@ export function useExplorer(fleet: FleetSnapshot | null): Explorer {
     stations,
     date,
     clock,
-    visible,
-    filters,
-    apply,
+    ...panel,
     choose,
     ready,
     reset,

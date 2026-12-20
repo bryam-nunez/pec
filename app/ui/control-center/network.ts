@@ -13,10 +13,9 @@ export function band(minutes: number | null): number {
   return minutes === null ? 5 : bands.findIndex(([, , limit]) => minutes <= limit);
 }
 
-export const dimensions = ["Service", "Line", "Delay", "Origin", "Destination"] as const;
-export type Field = (typeof dimensions)[number] | "Status";
+export type Field = "Service" | "Line" | "Delay" | "Origin" | "Destination" | "Status";
 export const runningLate: Filter = { field: "Status", value: "Running late" };
-export type Filter = { field: Field; value: string };
+export type Filter = { field: Field | "Station"; value: string; label?: string };
 export type Trains = readonly TrainPosition[];
 
 const fieldValue: Record<Field, (train: TrainPosition) => string | undefined> = {
@@ -34,12 +33,21 @@ export function options(trains: Trains, field: Field): string[] {
     a.localeCompare(b, undefined, { numeric: true }),
   );
 }
-export function filtered(trains: Trains, filters: Filter[]): Trains {
+export function filtered(
+  trains: Trains,
+  filters: Filter[],
+  scheduled: ReadonlySet<string> = new Set(),
+): Trains {
   if (!filters.length) return trains;
   const groups = Array.from(Map.groupBy(filters, (f) => f.field));
   return trains.filter((train) =>
     groups.every(([field, choices]) =>
-      choices.some((choice) => choice.value === fieldValue[field](train)),
+      field === "Station"
+        ? scheduled.has(train.id) ||
+          choices.some(({ value }) =>
+            [train.originCode, train.destinationCode, train.nextStationCode].includes(value),
+          )
+        : choices.some((choice) => choice.value === fieldValue[field](train)),
     ),
   );
 }
@@ -52,7 +60,7 @@ export type Result =
   | { group: "Trains"; train: TrainPosition }
   | { group: "Lines" | "Services" | "Destinations"; filter: Filter };
 
-function normalize(text: string): string {
+export function normalize(text: string): string {
   return text
     .toLowerCase()
     .normalize("NFD")

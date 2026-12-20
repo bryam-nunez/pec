@@ -86,13 +86,13 @@ function ActiveFilters({ filters, apply }: Pick<Stats, "filters" | "apply">): JS
         <button
           key={f.field + f.value}
           className="chip"
-          aria-label={`Remove ${f.field} filter ${f.value}`}
-          title={f.field + " · " + f.value}
+          aria-label={`Remove ${f.field} filter ${f.label ?? f.value}`}
+          title={f.field + " · " + (f.label ?? f.value)}
           onClick={() => apply(toggle(filters, f))}
         >
           <span className="truncate">
             <span className="detail-label">{f.field} · </span>
-            {f.value}
+            {f.label ?? f.value}
           </span>
           <span aria-hidden="true">×</span>
         </button>

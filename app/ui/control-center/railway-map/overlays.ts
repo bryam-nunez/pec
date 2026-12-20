@@ -19,6 +19,20 @@ export const stationLayers: LayerSpecification[] = [
     },
   },
   {
+    id: "station-focus-label",
+    type: "symbol",
+    source: "stations",
+    filter: ["==", ["get", "code"], ""],
+    layout: {
+      "text-field": ["get", "name"],
+      "text-size": 13,
+      "text-anchor": "top",
+      "text-offset": [0, 1.6],
+      "text-allow-overlap": true,
+    },
+    paint: { "text-color": "#006e75", "text-halo-color": "white", "text-halo-width": 2 },
+  },
+  {
     id: "stations",
     type: "circle",
     source: "stations",
