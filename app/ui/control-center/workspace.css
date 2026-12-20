@@ -147,7 +147,7 @@
   border: 1px solid #aacdc7;
 }
 /* Only the credits and scale need a backdrop. */
-.workspace .maplibregl-ctrl-bottom-right {
+.workspace .maplibregl-ctrl-bottom-left {
   width: fit-content;
   display: flex;
   align-items: center;
@@ -158,12 +158,12 @@
   font-size: 11px;
   line-height: 1;
 }
-.workspace .maplibregl-ctrl-bottom-right .maplibregl-ctrl {
+.workspace .maplibregl-ctrl-bottom-left .maplibregl-ctrl {
   margin: 0;
   padding: 0;
   background: transparent;
 }
-.workspace .maplibregl-ctrl-bottom-right .maplibregl-ctrl-scale {
+.workspace .maplibregl-ctrl-bottom-left .maplibregl-ctrl-scale {
   flex: none;
   /* Put the distance beside the bar without changing its measured width. */
   margin-left: 40px;
@@ -175,7 +175,7 @@
   pointer-events: none;
 }
 @container (max-width:359px) {
-  .workspace .maplibregl-ctrl-bottom-right {
+  .workspace .maplibregl-ctrl-bottom-left {
     padding-inline: 4px;
     font-size: 10px;
   }
@@ -188,7 +188,12 @@
 @container (max-width:659px) {
   .workspace .legend {
     right: 50px;
-    bottom: 30px;
+    bottom: 10px;
+  }
+}
+@container (max-width:419px) {
+  .workspace .legend {
+    bottom: 20px;
   }
 }
 .composer {

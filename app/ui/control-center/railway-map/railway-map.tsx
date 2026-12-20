@@ -82,7 +82,7 @@ function useRailwayMap(
 
 function HomeButton({ reset }: { reset: () => void }): JSX.Element {
   return (
-    <div className="maplibregl-ctrl maplibregl-ctrl-group absolute right-[10px] bottom-[30px]">
+    <div className="maplibregl-ctrl maplibregl-ctrl-group absolute right-[10px] bottom-[20px] @min-[420px]:bottom-[10px]">
       <button
         type="button"
         aria-label="Reset map to Spain overview"

@@ -201,14 +201,14 @@ function addControls(map: Map): void {
   void map.once("load", () => addTrainIcons(map));
   delayRings(map);
   // MapLibre prepends bottom controls, placing the credits before the scale.
-  map.addControl(new ScaleControl({ maxWidth: 72 }), "bottom-right");
+  map.addControl(new ScaleControl({ maxWidth: 72 }), "bottom-left");
   map.addControl(
     new AttributionControl({
       compact: false,
       customAttribution:
         '<a href="https://maplibre.org/" target="_blank" rel="noopener">MapLibre</a>',
     }),
-    "bottom-right",
+    "bottom-left",
   );
   map.addControl(new NavigationControl({ showCompass: false }));
 }
