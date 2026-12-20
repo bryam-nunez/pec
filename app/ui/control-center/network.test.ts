@@ -1,5 +1,5 @@
 import { expect, test } from "vite-plus/test";
-import { band, filtered, search, toggle, type Filter } from "./network";
+import { runningLate, band, filtered, search, toggle, type Filter } from "./network";
 import { exampleFleet } from "./example-fleet";
 
 const trains = exampleFleet(3).trains.map((train, i) => ({
@@ -36,4 +36,16 @@ test("local search ignores accents, tolerates a typo and groups matching journey
   expect(search("malag", stations, trains).at(-1)?.group).toBe("Destinations");
   expect(search("cercanias", stations, trains).at(-1)?.group).toBe("Services");
   expect(search("C1", stations, trains).at(-1)?.group).toBe("Lines");
+});
+
+test("late toggle preserves advanced filters including selected delay bands", () => {
+  const filters: Filter[] = [
+    { field: "Service", value: "Cercanías" },
+    { field: "Delay", value: "6–15 min" },
+    { field: "Delay", value: "Unknown" },
+  ];
+  const active = toggle(filters, runningLate);
+  expect(filtered(trains, active)).toEqual([trains[1]]);
+  expect(toggle(active, runningLate)).toEqual(filters);
+  expect(filtered(trains, toggle(active, runningLate))).toEqual(trains.slice(1));
 });

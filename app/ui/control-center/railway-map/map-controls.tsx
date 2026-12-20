@@ -10,7 +10,6 @@ export type Controls = {
   open: (station: Station) => void;
   ready: (layer: TrainLayer) => void;
   reset: () => void;
-  toolbar: React.ReactNode;
 };
 
 export function useStations(layer: TrainLayer | undefined, controls: Controls): void {

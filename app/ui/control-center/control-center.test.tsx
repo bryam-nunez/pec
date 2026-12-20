@@ -3,6 +3,7 @@ import { expect, test } from "vite-plus/test";
 import { ControlCenter } from "./control-center";
 import { exampleFleet } from "./example-fleet";
 import { LiveControlCenter } from "./live-control-center";
+import { Summary } from "./summary";
 
 test("keeps the railway map available while waiting for the first report", () => {
   const page = renderToStaticMarkup(<ControlCenter fleet={null} />);
@@ -42,4 +43,30 @@ test("passengers can draft questions locally while sending stays disabled", () =
   expect(page).toContain('aria-label="Question for the assistant"');
   expect(page).toContain("Sending is unavailable in preview.");
   expect(page).toMatch(/<button disabled=""[^>]*>Send/);
+});
+
+test("search and filters belong to the header and late trains have a footer toggle", () => {
+  const page = renderToStaticMarkup(<ControlCenter fleet={exampleFleet(3)} />);
+  const header = page.slice(0, page.indexOf("</header>"));
+  expect(header).toContain('role="combobox"');
+  expect(header).toContain('id="filters"');
+  expect(page.slice(page.indexOf("<footer"))).toContain('aria-pressed="false"');
+});
+
+test("the network footer contains removable filters even when no trains match", () => {
+  const footer = renderToStaticMarkup(
+    <Summary
+      filters={[
+        { field: "Service", value: "Alvia" },
+        { field: "Line", value: "C2" },
+      ]}
+      visible={[]}
+      total={307}
+      apply={() => undefined}
+      select={() => undefined}
+    />,
+  );
+  expect(footer).toContain("0 of 307 trains");
+  expect(footer).toContain("Remove Service filter Alvia");
+  expect(footer).toContain("Clear all");
 });

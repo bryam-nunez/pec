@@ -1,5 +1,5 @@
 import type { JSX } from "react";
-import { bands, type Trains, type Filter } from "./network";
+import { toggle, runningLate, type Trains, type Filter } from "./network";
 import { summarizeDelays } from "./railway-map/train-preview";
 
 type Stats = {
@@ -11,16 +11,18 @@ type Stats = {
   select: (id: string) => void;
 };
 export function Summary({ filters, visible, total, warning, apply, select }: Stats): JSX.Element {
-  if (warning)
-    return (
-      <footer className="text-red-700">
-        <span role="alert">Fleet error · {warning}</span>
-      </footer>
-    );
-  if (total === undefined)
+  const chips = <ActiveFilters filters={filters} apply={apply} />;
+  if (warning || total === undefined)
     return (
       <footer>
-        <span role="status">Waiting for fleet data…</span>
+        {warning ? (
+          <span role="alert" className="text-red-700">
+            Fleet error · {warning}
+          </span>
+        ) : (
+          <span role="status">Waiting for fleet data…</span>
+        )}
+        {chips}
       </footer>
     );
   const { late, worstDelay } = summarizeDelays(visible.map((t) => t.delayMinutes));
@@ -28,25 +30,78 @@ export function Summary({ filters, visible, total, warning, apply, select }: Sta
   const count = visible.length === total ? total : visible.length + " of " + total;
   return (
     <footer>
-      <span className="hidden lg:inline">Network status</span>
       <button title="Show all trains" onClick={() => apply([])}>
-        {count} {total === 1 ? "train" : "trains"}
+        <span className="full-count">
+          {count} {total === 1 ? "train" : "trains"}
+        </span>
+        <span className="short-count" aria-hidden="true">
+          {visible.length}/{total}
+        </span>
       </button>
-      <button disabled={!late} onClick={() => apply(lateOnly(filters))}>
-        {late === null ? "Delays unknown" : late + " running late"}
-      </button>
-      <button disabled={!worstDelay} onClick={() => worst && select(worst.id)}>
-        Worst {worstDelay === null ? "unknown" : "+" + worstDelay + " min"}
+      {chips}
+      <LateToggle filters={filters} late={late} apply={apply} />
+      <button title="Worst delay" disabled={!worstDelay} onClick={() => worst && select(worst.id)}>
+        <span className="detail-label">Worst </span>
+        {worstDelay === null ? "unknown" : "+" + worstDelay + " min"}
       </button>
     </footer>
   );
 }
 
-function lateOnly(filters: Filter[]): Filter[] {
-  const current = filters.filter((f) => f.field === "Delay");
-  const late = bands.slice(1, 5).map(([value]): Filter => ({ field: "Delay", value }));
-  const selected = current.length
-    ? late.filter((item) => current.some((f) => f.value === item.value))
-    : late;
-  return [...filters.filter((f) => f.field !== "Delay"), ...selected];
+function LateToggle({
+  filters,
+  late,
+  apply,
+}: Pick<Stats, "filters" | "apply"> & { late: number | null }): JSX.Element {
+  const active = filters.some((f) => f.field === runningLate.field);
+  return (
+    <button
+      className="late-toggle"
+      aria-pressed={active}
+      disabled={!active && !late}
+      onClick={() => apply(toggle(filters, runningLate))}
+    >
+      <span aria-hidden="true" className="size-2 rounded-full bg-amber-500" />
+      {active || late !== null ? (
+        <>
+          {late ?? 0}{" "}
+          <span>
+            <span className="detail-label">running </span>late
+          </span>
+        </>
+      ) : (
+        "Delays unknown"
+      )}
+      {active && <span aria-hidden="true">×</span>}
+    </button>
+  );
+}
+
+function ActiveFilters({ filters, apply }: Pick<Stats, "filters" | "apply">): JSX.Element | null {
+  const visible = filters.filter((f) => f.field !== runningLate.field);
+  if (!visible.length) return null;
+  return (
+    <div className="active-filters" role="group" aria-label="Active filters">
+      {visible.map((f) => (
+        <button
+          key={f.field + f.value}
+          className="chip"
+          aria-label={`Remove ${f.field} filter ${f.value}`}
+          title={f.field + " · " + f.value}
+          onClick={() => apply(toggle(filters, f))}
+        >
+          <span className="truncate">
+            <span className="detail-label">{f.field} · </span>
+            {f.value}
+          </span>
+          <span aria-hidden="true">×</span>
+        </button>
+      ))}
+      {filters.length > 1 && (
+        <button className="shrink-0 text-muted-foreground" onClick={() => apply([])}>
+          Clear all
+        </button>
+      )}
+    </div>
+  );
 }

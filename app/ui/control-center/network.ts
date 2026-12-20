@@ -14,28 +14,24 @@ export function band(minutes: number | null): number {
 }
 
 export const dimensions = ["Service", "Line", "Delay", "Origin", "Destination"] as const;
-export type Field = (typeof dimensions)[number];
+export type Field = (typeof dimensions)[number] | "Status";
+export const runningLate: Filter = { field: "Status", value: "Running late" };
 export type Filter = { field: Field; value: string };
 export type Trains = readonly TrainPosition[];
 
-function valueOf(t: TrainPosition, field: Field): string | undefined {
-  switch (field) {
-    case "Delay":
-      return bands[band(t.delayMinutes)][0];
-    case "Service":
-      return t.productName || t.type?.replace("_", " ");
-    case "Line":
-      return t.line;
-    case "Origin":
-      return t.originName || t.originCode;
-    case "Destination":
-      return t.destinationName || t.destinationCode;
-  }
-}
+const fieldValue: Record<Field, (train: TrainPosition) => string | undefined> = {
+  Status: (t) => ((t.delayMinutes ?? 0) > 0 ? runningLate.value : undefined),
+  Delay: (t) => bands[band(t.delayMinutes)][0],
+  Service: (t) => t.productName || t.type?.replace("_", " "),
+  Line: (t) => t.line,
+  Origin: (t) => t.originName || t.originCode,
+  Destination: (t) => t.destinationName || t.destinationCode,
+};
+
 export function options(trains: Trains, field: Field): string[] {
   if (field === "Delay") return bands.map(([label]) => label);
-  return [...new Set(trains.map((t) => valueOf(t, field)).filter((v) => v !== undefined))].sort(
-    (a, b) => a.localeCompare(b, undefined, { numeric: true }),
+  return [...new Set(trains.map(fieldValue[field]).filter((v) => v !== undefined))].sort((a, b) =>
+    a.localeCompare(b, undefined, { numeric: true }),
   );
 }
 export function filtered(trains: Trains, filters: Filter[]): Trains {
@@ -43,7 +39,7 @@ export function filtered(trains: Trains, filters: Filter[]): Trains {
   const groups = Array.from(Map.groupBy(filters, (f) => f.field));
   return trains.filter((train) =>
     groups.every(([field, choices]) =>
-      choices.some((choice) => choice.value === valueOf(train, field)),
+      choices.some((choice) => choice.value === fieldValue[field](train)),
     ),
   );
 }

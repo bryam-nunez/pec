@@ -115,22 +115,6 @@ function Matches({
   );
 }
 
-function Chips({ filters, apply }: Pick<Props, "filters" | "apply">): JSX.Element | null {
-  if (!filters.length) return null;
-  return (
-    <div className="flex gap-1 overflow-x-auto py-1">
-      <button className="chip" onClick={() => apply([])}>
-        Clear all
-      </button>
-      {filters.map((f) => (
-        <button key={f.field + f.value} className="chip" onClick={() => apply(toggle(filters, f))}>
-          {f.field} · {f.value} ×
-        </button>
-      ))}
-    </div>
-  );
-}
-
 function Search({
   stations,
   trains,
@@ -151,8 +135,8 @@ function Search({
         aria-expanded={expanded}
         aria-controls="matches"
         aria-activedescendant={expanded && active >= 0 ? "match-" + active : undefined}
-        placeholder="Search stations, trains, lines…"
-        className="h-full w-full px-3"
+        placeholder="Trains, stations…"
+        className="h-full w-full px-2 outline-none"
         value={query}
         onChange={(event) => {
           setQuery(event.target.value);
@@ -188,7 +172,8 @@ export function Toolbar(props: Props): JSX.Element {
         }
       }}
     >
-      <div className="flex h-11 rounded-xl border bg-background shadow-md">
+      <div className="search-bar">
+        <SearchIcon />
         <Search
           {...props}
           key={reset}
@@ -197,16 +182,10 @@ export function Toolbar(props: Props): JSX.Element {
             props.choose(item);
           }}
         />
-        <button
-          id="filters"
-          className="border-l px-3 font-medium"
-          aria-expanded={menu}
-          onClick={() => toggleMenu()}
-        >
-          Filters
-        </button>
+        <kbd aria-hidden="true">/</kbd>
+        <FilterButton menu={menu} toggleMenu={toggleMenu} />
       </div>
-      {menu ? (
+      {menu && (
         <FilterMenu
           {...props}
           apply={(filters) => {
@@ -214,8 +193,6 @@ export function Toolbar(props: Props): JSX.Element {
             props.apply(filters);
           }}
         />
-      ) : (
-        <Chips {...props} />
       )}
     </div>
   );
@@ -252,4 +229,50 @@ function useMenu(): {
       setMenu(!menu);
     },
   };
+}
+
+const icon = {
+  "aria-hidden": true,
+  width: 16,
+  height: 16,
+  viewBox: "0 0 24 24",
+  fill: "none",
+  stroke: "currentColor",
+  strokeWidth: 2,
+};
+function SearchIcon(): JSX.Element {
+  return (
+    <svg className="ml-3 text-muted-foreground" {...icon}>
+      <circle cx="10" cy="10" r="7" />
+      <path d="m15 15 6 6" />
+    </svg>
+  );
+}
+function FilterIcon(): JSX.Element {
+  return (
+    <svg {...icon}>
+      <path d="M3 7h3m6 0h9M3 17h9m6 0h3" />
+      <circle cx="9" cy="7" r="3" />
+      <circle cx="15" cy="17" r="3" />
+    </svg>
+  );
+}
+
+function FilterButton({
+  menu,
+  toggleMenu,
+}: {
+  menu: boolean;
+  toggleMenu: () => void;
+}): JSX.Element {
+  return (
+    <button
+      id="filters"
+      className="border-l px-3 font-medium"
+      aria-expanded={menu}
+      onClick={() => toggleMenu()}
+    >
+      <FilterIcon /> Filters
+    </button>
+  );
 }

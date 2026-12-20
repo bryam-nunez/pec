@@ -32,9 +32,11 @@ export function ControlCenter({
 
   return (
     <div className="workspace">
-      <Header source={source} open={() => ui.show(true)} />
+      <Header source={source} open={() => ui.show(true)}>
+        {toolbar}
+      </Header>
       <RailwayMap
-        controls={{ ...ui, toolbar }}
+        controls={ui}
         path={path}
         fleet={visible}
         selection={active?.id ?? null}
@@ -59,12 +61,21 @@ export function ControlCenter({
   );
 }
 
-function Header({ source, open }: { source: string; open: () => void }): JSX.Element {
+function Header({
+  source,
+  open,
+  children,
+}: {
+  source: string;
+  open: () => void;
+  children: JSX.Element;
+}): JSX.Element {
   return (
-    <header className="flex items-center gap-3 border-b px-4 py-4 sm:px-6">
-      <span className="font-bold tracking-tight">PEC</span>
-      <h1 className="hidden border-l pl-3 text-sm font-medium sm:block">Rail control center</h1>
-      <span className="ml-auto rounded-full border px-2.5 py-0.5 text-xs text-muted-foreground">
+    <header className="network-header">
+      <span className="text-lg font-bold tracking-tight">PEC</span>
+      <h1 className="sr-only">Rail control center</h1>
+      {children}
+      <span className="ml-auto whitespace-nowrap text-xs tabular-nums text-muted-foreground">
         {source}
       </span>
       <button

@@ -11,14 +11,20 @@
 .workspace footer {
   display: flex;
   align-items: center;
-  justify-content: space-evenly;
-  flex-wrap: wrap;
+  justify-content: space-between;
+  padding: 4px clamp(8px, 2vw, 24px);
+  font-variant-numeric: tabular-nums;
+  container-type: inline-size;
+  min-width: 0;
+  gap: 6px;
+  box-shadow: 0 -2px 6px #0000000a;
+  z-index: 1;
   font-size: 0.75rem;
   border-top: 1px solid var(--border);
-  min-height: 44px;
+  min-height: 46px;
 }
 .workspace footer button {
-  padding: 0.75rem 0.25rem;
+  padding: 9px 2px;
   font-weight: 500;
 }
 .workspace footer button:enabled:hover {
@@ -54,19 +60,114 @@
     border-radius: 0;
   }
 }
+
+.network-header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
+  padding: 10px 18px;
+  border-bottom: 1px solid var(--border);
+  position: relative;
+  z-index: 6;
+}
 .tools {
-  position: absolute;
-  top: 10px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: min(26rem, 100% - 112px);
-  z-index: 4;
-  font-size: 0.875rem;
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  max-width: 32rem;
+  margin-inline: auto;
+  font-size: 14px;
+}
+.search-bar {
+  display: flex;
+  height: 38px;
+  align-items: center;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--muted);
+}
+.search-bar:focus-within {
+  border-color: #00857c;
+  background: var(--background);
+  box-shadow: 0 0 0 2px #00857c20;
+}
+.search-bar kbd {
+  border: 1px solid var(--border);
+  background: var(--background);
+  padding: 0 6px;
+  border-radius: 4px;
+  color: var(--muted-foreground);
+  font-size: 12px;
+  margin-right: 10px;
+}
+#filters {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 26px;
+}
+#filters[aria-expanded="true"] {
+  color: #00716a;
+}
+.workspace footer .late-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 10px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+}
+.workspace footer .late-toggle[aria-pressed="true"],
+.workspace footer .late-toggle:enabled:hover {
+  color: #874408;
+  border-color: #f6cb83;
+  background: #fff5e3;
+  text-decoration: none;
+}
+.workspace footer .late-toggle:disabled span {
+  background: var(--muted-foreground);
+}
+@media (max-width: 767px) {
+  .network-header {
+    flex-wrap: wrap;
+    gap: 8px 14px;
+    padding: 8px 12px;
+  }
+  .tools {
+    order: 1;
+    flex-basis: 100%;
+    max-width: none;
+  }
+  .search-bar kbd {
+    display: none;
+  }
+  .search-bar input {
+    font-size: 16px;
+  }
+}
+@media (min-width: 768px) and (max-width: 875px) {
+  .search-bar kbd {
+    display: none;
+  }
+  .network-header {
+    padding-inline: 10px;
+    gap: 8px;
+  }
+}
+@media (max-width: 365px) {
+  .workspace footer {
+    font-size: 11px;
+  }
+  .workspace footer .late-toggle {
+    padding-inline: 5px;
+    gap: 3px;
+  }
 }
 .tools .menu {
   position: absolute;
   left: 0;
-  top: 48px;
+  top: 44px;
   width: 100%;
   background: var(--background);
   padding: 4px;
@@ -93,22 +194,14 @@
   border: 1px solid #aacdc7;
 }
 @container (max-width:659px) {
-  .tools {
-    left: 10px;
-    transform: none;
-    width: calc(100% - 60px);
-  }
   .card-area.expanded {
-    height: calc(100% - 145px);
+    height: calc(100% - 100px);
   }
 }
 @container (max-width:659px) {
   .workspace .legend {
     right: 50px;
     bottom: 10px;
-  }
-  .tools input {
-    font-size: 16px;
   }
 }
 .workspace .tools:focus-within .menu {
@@ -121,4 +214,45 @@
 .workspace summary:focus-visible {
   outline: 2px solid #00857c;
   outline-offset: -2px;
+}
+
+.workspace footer > button {
+  white-space: nowrap;
+  flex: none;
+}
+.short-count {
+  display: none;
+}
+.active-filters {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  align-items: center;
+  gap: 6px;
+  justify-content: safe center;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.workspace footer .chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+}
+@container (max-width:580px) {
+  footer:has(.active-filters) .detail-label,
+  footer:has(.active-filters) .full-count {
+    display: none;
+  }
+  footer:has(.active-filters) .short-count {
+    display: inline;
+  }
+  .workspace footer:has(.active-filters) .late-toggle {
+    gap: 3px;
+    padding-inline: 5px;
+  }
+  .workspace footer .chip {
+    padding-inline: 7px;
+    gap: 4px;
+  }
 }

@@ -119,11 +119,10 @@ export function RailwayMap(props: MapProps): JSX.Element {
   return (
     <main aria-label="Railway map" className="@container relative min-w-0 bg-muted">
       <div ref={container} className="absolute! inset-0" />
-      {props.controls.toolbar}
       {/* Measure the available card space even before a train is selected. */}
       <div
         ref={cardArea}
-        className="card-area pointer-events-none absolute inset-x-2 bottom-12 z-1 flex h-[48%] flex-col justify-end @min-[660px]:inset-x-auto @min-[660px]:top-24 @min-[660px]:left-4 @min-[660px]:h-auto @min-[660px]:w-[320px] @min-[660px]:justify-start"
+        className="card-area pointer-events-none absolute inset-x-2 bottom-12 z-1 flex h-[48%] flex-col justify-end @min-[660px]:inset-x-auto @min-[660px]:top-4 @min-[660px]:left-4 @min-[660px]:h-auto @min-[660px]:w-[320px] @min-[660px]:justify-start"
       >
         {props.children && <Sheet area={cardArea}>{props.children}</Sheet>}
       </div>
