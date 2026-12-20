@@ -49,7 +49,7 @@ The 345-report check resolved 297 exact stop lists and 23 trimmed sections local
 
 ## Why does the assistant use local tools instead of MCP?
 
-PEC keeps control of outbound railway requests. The model can call twenty-one approved tools. The server validates their parameters.
+PEC keeps control of outbound railway requests. The model can call twenty-two approved tools. The server validates their parameters.
 
 - `set_map_view` replaces filters with any single delay band, all late trains or all trains. Reset also restores layer visibility.
 - `configure_map` sends up to 24 choices in a single batch. Replace starts fresh, refine replaces only specified fields, add includes alternatives, and remove deselects listed choices. The browser resolves service, line, endpoints, station and layer names locally. A missing or ambiguous choice leaves the batch unapplied.
@@ -62,6 +62,7 @@ PEC keeps control of outbound railway requests. The model can call twenty-one ap
 - `nearby_trains` replaces train filters with a radius of 1–100 km (default 25). Madrid uses Atocha. Other cities use the mean of nearby same-city stations or a unique station match. Each new position is checked against that radius. The initial reply lists up to ten nearest trains.
 - `select_train` opens a public number in the sending tab. A duplicate requires a unique visible match. A unique hidden train clears incompatible filters.
 - `get_delay_trend` reads the last snapshot per feed minute for up to 60 minutes. Only totals, late and missing counts, worst delay and timestamps survive between snapshots. Gaps remain missing and disconnection clears the window.
+- `analyze_notices` counts recurring terms and repeated station IDs over the entire active Renfe feed. Topics overlap and some messages may not match the multilingual keyword list. The answer can cite example notice IDs. Counts describe current notices and cannot establish causes or changes over time.
 - `get_selected_notice` rechecks the ID attached by the sending tab against the same active feed. The provider receives only the matching notice, with the original text. An expired ID cannot select another message.
 - `get_notices` uses the shared queue and caches the [Renfe Cercanías feed](https://data.renfe.com/es/dataset/incidencias-avisos) for 20 seconds. PEC filters active periods and returns up to eight matching excerpts (Renfe, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). It rejects timestamps over two minutes old or over 30 seconds ahead. Recordings never query current notices.
 - `get_procedure` retrieves local summaries of [Renfe delay claims](https://www.renfe.com/es/es/ayuda/compromiso-puntualidad) and [Adif Acerca assistance](https://www.renfe.com/es/es/viajar/informacion-util/servicio-de-asistencia/que-es), reviewed on 20 December 2026. Recheck both before updating the summaries.

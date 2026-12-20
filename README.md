@@ -55,7 +55,7 @@ Select a train and ask **“Where is my train?”** The provider can receive tha
 
 You can also ask **“Where is train 05668?”**, **“How many trains are over 30 minutes late?”** or **“Which destinations have several late trains?”** Keep leading zeroes in train numbers. A shared destination alone cannot establish an incident or a common cause.
 
-Open **Alerts** in the footer for official Renfe Cercanías notices. Choose one to read the original message and highlight matched stations and service lines. **Ask AI** attaches that notice to your next question. The assistant checks that the notice is still active. A dash means coverage is unavailable or loading. The count excludes patterns detected from train delays.
+Open **Alerts** in the footer for official Renfe Cercanías notices. Choose one to read the original message and highlight matched stations and service lines. **Ask AI** attaches that notice to your next question. The assistant checks that the notice is still active. A dash means coverage is unavailable or loading. The count excludes patterns detected from train delays. Ask **“Can you see a pattern across all alerts?”** to compare recurring topics and stations across all current notices.
 
 Ask **“Where are several trains heavily delayed?”** to find stations reported as the next stop by at least two trains over 15 minutes late. This is a signal for investigation. Ask **“Are there official notices for Madrid?”** separately for [Renfe Cercanías notices](https://data.renfe.com/es/dataset/incidencias-avisos). Coverage is limited and a missing match cannot rule out disruption.
 

@@ -3,7 +3,7 @@ import { Effect } from "effect";
 import type { Toolkit } from "effect/ai";
 import type { railwayTools } from "../operators/intelligence/effectful/railway-tools";
 import { procedure } from "../operators/intelligence/pure/procedures";
-import { officialNotices } from "./notices";
+import { officialNotices, analyzeNotices } from "./notices";
 import { recent } from "../../interfaces/fleet-history";
 import { currentFleet } from "./fleet";
 import { recording } from "./settings";
@@ -12,6 +12,7 @@ export const insightHandlers: Pick<
   Toolkit.HandlersFrom<typeof railwayTools.tools>,
   | "search_railway"
   | "get_notices"
+  | "analyze_notices"
   | "get_procedure"
   | "select_train"
   | "nearby_trains"
@@ -20,6 +21,7 @@ export const insightHandlers: Pick<
   | "get_delay_trend"
 > = {
   search_railway: searchRailway,
+  analyze_notices: analyzeNotices,
   select_train: (query) => Effect.succeed(query),
   rank_trains: (query) => Effect.succeed(query),
   nearby_trains: (query) => Effect.succeed(query),

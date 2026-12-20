@@ -1,3 +1,4 @@
+import { patternReport } from "../pure/notice-patterns";
 import { directoryReport, directoryQuery } from "../../../../interfaces/railway-directory";
 import { period, historyReport } from "../../../../interfaces/punctuality";
 import { Schema } from "effect";
@@ -8,6 +9,11 @@ import { noticeReport } from "../../../../interfaces/notices";
 import { references } from "../pure/guide";
 import { procedureTopic } from "../pure/procedures";
 export const insightTools = [
+  Tool.make("analyze_notices", {
+    description:
+      "Find patterns across ALL active official Renfe Cercanías notices. Counts of overlapping keyword topics, repeated stations and example IDs. No search terms or selection required.",
+    success: patternReport,
+  }),
   Tool.make("search_railway", {
     description:
       "List current trains and local stations. Query by station, city, train number, line or empty string for all. Offset 0 for first page, 10 for next. Matches reported endpoints or next stops, not proximity. No map changes.",

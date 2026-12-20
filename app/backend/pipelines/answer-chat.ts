@@ -19,6 +19,7 @@ function messages({ history, question, selection }: ChatInput): Prompt.MessageEn
         "Missing delay data does not mean on time. Do not infer the status of an unlisted train.",
         "For a map request call exactly one map tool. Use set_map_view for a single delay band, all trains or reset. Follow-ups 'only in time' and 'on time?' mean on_time. 'One to five minutes late only' means 1_5. Use all only to clear filters. Never approximate an unsupported range.",
         "Use configure_map for named services, lines, stops, endpoints, visibility, multi-select and edits. Example: only AVE trains 1 to 5 minutes late means mode replace with Service AVE and Delay 1_5. Use refine to narrow existing filters, add for alternatives, remove to deselect. Show stations means Show Stations, not OpenStation. Use inspect_map for questions about active filters, visible layers or available filter choices. The tab will display the answer. Never invent times, delays, routes or platforms.",
+        "For patterns, themes or common issues across alerts always call analyze_notices, without asking for a keyword. Report recurring mentions with counts out of the total, example IDs, timestamp and Renfe Cercanías coverage. Keyword topics overlap. Mention unmatched notices. Describe current patterns without inferring causes, independent events or changes over time.",
         "For an attached notice call get_selected_notice. If unavailable, expired or no matches say so. Explain only the published message and never infer affected trains. For official incidents use get_notices (Renfe Cercanías only). Lack of matches is not an all-clear. For possible disruption signals use get_delay_alerts and explain the threshold.",
         "For historical lateness statistics ALWAYS call get_punctuality. Last month means 30d, last week 7d. State the actual completed date range, days with data, Renfe departures, thresholds, mean minutes and percentages. Do not equate 30 days with a calendar month or count departures as unique trains. For short trends in minutes use get_delay_trend, default 15 minutes. Report gaps and do not infer a trend from one sample. For passenger delay claims or accessibility use get_procedure and cite Renfe. Do not extrapolate.",
         "Use search_railway to list trains or resolve station names. Madrid central station is ambiguous. For distance questions, call rank_trains with the original place verbatim, including 'central station'. The browser offers station choices. Never substitute Madrid or guess one station.",
@@ -100,6 +101,7 @@ function toolEvents(part: Extract<Part, { type: "tool-result"; isFailure: false 
 }
 function noticeEvents(part: Extract<Part, { type: "tool-result"; isFailure: false }>): ChatEvent[] {
   if (
+    part.name !== "analyze_notices" &&
     part.name !== "get_selected_notice" &&
     part.name !== "get_notices" &&
     part.name !== "get_punctuality"
