@@ -1,11 +1,11 @@
 ---
 id: TASK-026
 title: Start one shared live or recorded fleet on server startup
-status: In Progress
+status: Done
 assignee:
   - '@codex'
 created_date: '2026-12-19T17:06:11Z'
-updated_date: '2026-12-19T17:12:20Z'
+updated_date: '2026-12-19T23:49:39Z'
 labels: []
 dependencies: []
 modified_files:
@@ -53,6 +53,8 @@ Share the capture parser, drive currentFleet from startup, verify with controlle
 
 <!-- SECTION:NOTES:BEGIN -->
 Verified one provider connection before requests in both server modes using a controlled provider. Two real development clients received 346 trains with identical timestamps at 17:11:28.345 UTC. Recorded production playback opened no upstream fleet connections.
+
+Reviewed completed criteria and verification recorded in 3cb513f.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

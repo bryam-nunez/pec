@@ -137,8 +137,11 @@ function createPreview(source: GeoJSONSource, offer: Offer): Preview {
 type Select = (selection: TrainSelection) => void;
 
 export type TrainLayer = {
+  map: GeoJSONSource["map"];
+  centerStation: (longitude: number, latitude: number) => void;
+
   reset: () => void;
-  select: Select;
+  select: (id: TrainSelection, position?: TrainPosition) => void;
   dismiss: () => void;
   highlight: (path?: RailPath | null) => void;
   update: (fleet: FleetSnapshot | null, selection: TrainSelection) => void;
@@ -202,10 +205,9 @@ export function createTrainLayer(
   let reports: Reports = new Map();
   let pointer: Point | undefined;
   let refreshing = false;
-
-  function select(id: TrainSelection): void {
-    const train = id && reports.get(id);
-    if (train) centerTrain(map, train, cardArea);
+  function select(id: TrainSelection, position?: TrainPosition): void {
+    const train = position ?? (id && reports.get(id));
+    if (train) centerTrain(map, train, cardArea, position ? 12 : 0);
     onSelect(id);
   }
 
@@ -238,7 +240,19 @@ export function createTrainLayer(
   }
 
   const reset = homeAction(source, dismiss, picker.cancel, onSelect);
-  return { update, select, dismiss, reset, highlight: drawPath.bind(null, source) };
+  return { ...mapActions(source, cardArea), select, update, dismiss, reset };
+}
+
+function mapActions(
+  source: GeoJSONSource,
+  cardArea: HTMLElement,
+): Pick<TrainLayer, "map" | "centerStation" | "highlight"> {
+  const { map } = source;
+  return {
+    map,
+    centerStation: (longitude, latitude) => centerTrain(map, { longitude, latitude }, cardArea, 12),
+    highlight: drawPath.bind(null, source),
+  };
 }
 
 function drawPath(source: GeoJSONSource, path?: RailPath | null): void {

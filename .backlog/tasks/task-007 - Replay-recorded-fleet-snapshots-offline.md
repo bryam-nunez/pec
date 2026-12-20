@@ -1,11 +1,11 @@
 ---
 id: TASK-007
 title: Replay recorded fleet snapshots offline
-status: In Progress
+status: Done
 assignee:
   - '@codex'
 created_date: '2026-12-16T23:05:17Z'
-updated_date: '2026-12-16T23:08:02Z'
+updated_date: '2026-12-19T23:49:22Z'
 labels: []
 dependencies: []
 references:
@@ -42,6 +42,8 @@ Expose an Effect stream and a local preview command. Use the original publicatio
 
 <!-- SECTION:NOTES:BEGIN -->
 Replayed all 16 snapshots at 60x. The Effect test clock verified uneven gaps and processing overhead. All 27 tests, type checks and structural checks passed.
+
+Reviewed completed criteria and verification recorded in 0957490.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

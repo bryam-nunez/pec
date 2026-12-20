@@ -1,11 +1,11 @@
 ---
 id: TASK-020
 title: Share queued railway data requests across passengers and AI tools
-status: In Progress
+status: Done
 assignee:
   - '@codex'
 created_date: '2026-12-19T14:54:48Z'
-updated_date: '2026-12-19T15:09:21Z'
+updated_date: '2026-12-19T23:49:34Z'
 labels: []
 dependencies: []
 ordinal: 20000
@@ -37,6 +37,8 @@ Expose typed route and stop lookups for passenger and chat callers on one proces
 Passenger priority was confirmed during pairing. Keep admission, scheduling and throttling private to the server service. An in-memory policy coordinates one process only.
 
 The initial direct lookups sent duplicate calls and ignored priority. A bounded map now keeps insertion order while allowing queued jobs to be promoted or removed. With both groups eligible, serve up to three passenger requests before a chat turn. The 100 ms global and 200 ms endpoint intervals, eight reserved places, timeouts and one retry are conservative local defaults. See docs/railway-data.md.
+
+Reviewed completed criteria and verification recorded in 6f25297.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

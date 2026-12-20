@@ -11,19 +11,33 @@ export function subscribeToFleet(
   onFleet: (fleet: FleetSnapshot | null) => void,
   onWarning: (message: string) => void,
 ): () => void {
-  const source = new EventSource("/api/fleet");
-  source.onmessage = (event: MessageEvent<string>): void => {
-    const snapshot = decode(event.data);
-    if (Option.isNone(snapshot)) {
-      onWarning("Invalid fleet update");
-      return;
-    }
-    onFleet(snapshot.value);
+  let source: EventSource;
+  let retry: ReturnType<typeof setTimeout> | undefined;
+  function connect(): void {
+    source = new EventSource("/api/fleet");
+    source.onmessage = (event: MessageEvent<string>): void => {
+      if (event.data === '"unavailable"') {
+        onWarning("Feed interrupted · Reconnecting…");
+        return;
+      }
+      const snapshot = decode(event.data);
+      if (Option.isNone(snapshot)) {
+        onWarning("Invalid fleet update");
+        return;
+      }
+      onFleet(snapshot.value);
+    };
+    source.onerror = (): void => {
+      onWarning("Reconnecting…");
+      // EventSource retries transient failures itself. A closed source needs a new subscription.
+      if (source.readyState === EventSource.CLOSED) retry = setTimeout(connect, 5000);
+    };
+  }
+  connect();
+  return (): void => {
+    clearTimeout(retry);
+    source.close();
   };
-  source.onerror = (): void => {
-    onWarning(source.readyState === EventSource.CLOSED ? "Disconnected" : "Reconnecting…");
-  };
-  return () => source.close();
 }
 
 export function LiveControlCenter({
@@ -38,10 +52,16 @@ export function LiveControlCenter({
 
   useEffect(
     () =>
-      subscribeToFleet((snapshot) => {
-        setFleet(snapshot);
-        setWarning(undefined);
-      }, setWarning),
+      subscribeToFleet(
+        (snapshot) => {
+          setFleet(snapshot);
+          setWarning(undefined);
+        },
+        (message) => {
+          setFleet(null);
+          setWarning(message);
+        },
+      ),
     [],
   );
 

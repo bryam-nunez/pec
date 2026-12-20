@@ -1,11 +1,11 @@
 ---
 id: TASK-031
 title: Measure and improve rail estimates for long-distance journeys
-status: In Progress
+status: Done
 assignee:
   - '@codex'
 created_date: '2026-12-19T21:05:44Z'
-updated_date: '2026-12-19T21:12:40Z'
+updated_date: '2026-12-19T23:49:43Z'
 labels: []
 dependencies: []
 references:
@@ -36,6 +36,12 @@ ordinal: 31000
 <!-- SECTION:PLAN:BEGIN -->
 Measure baseline, classify unresolved gaps, test and verify the highest-impact correction.
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Reviewed completed criteria and verification recorded in 9115fff.
+<!-- SECTION:NOTES:END -->
 
 ## Final Summary
 

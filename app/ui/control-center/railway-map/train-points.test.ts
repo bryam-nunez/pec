@@ -23,7 +23,7 @@ test("uses longitude first and keeps the train ID when it moves", () => {
   expect(next.features).toEqual([
     {
       type: "Feature",
-      properties: { id: train.id },
+      properties: { id: train.id, band: 2 },
       geometry: { type: "Point", coordinates: [-4.591029, 40.63991] },
     },
   ]);

@@ -1,3 +1,4 @@
+import { bands } from "../network";
 import type { LayerSpecification } from "maplibre-gl";
 
 // MapLibre adds point_count only to groups. A single train keeps its own ID.
@@ -30,8 +31,11 @@ export const trainLayers: LayerSpecification[] = [
     paint: {
       "circle-color": "#006e75",
       "circle-radius": ["interpolate", ["linear"], ["zoom"], 4, 4, 10, 6],
-      "circle-stroke-color": "#ffffff",
-      "circle-stroke-width": 1.5,
+      "circle-stroke-color": [
+        "to-color",
+        ["at", ["get", "band"], ["literal", bands.map(([, color]) => color)]],
+      ],
+      "circle-stroke-width": 3,
     },
   },
   {

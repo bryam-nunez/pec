@@ -1,11 +1,11 @@
 ---
 id: TASK-024
 title: Trim verified rail journeys and exclude bus legs
-status: In Progress
+status: Done
 assignee:
   - '@codex'
 created_date: '2026-12-19T16:31:55Z'
-updated_date: '2026-12-19T16:37:16Z'
+updated_date: '2026-12-19T23:49:37Z'
 labels: []
 dependencies: []
 references:
@@ -48,6 +48,8 @@ Import only confirmed rail trips, excluding active blocks involving a bus. Requi
 
 <!-- SECTION:NOTES:BEGIN -->
 Rebuilt all seven local indexes. Of 345 reports, 296 exact and 23 trimmed rail journeys matched the saved study. 17 used simulated fallback, including 15914. Excluded six bus-only and three mixed journeys. Chromium with a mock itinerary confirmed no delay-only request, then cancellation and a new request on next-stop change.
+
+Reviewed completed criteria and verification recorded in 205374a.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

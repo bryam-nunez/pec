@@ -1,74 +1,120 @@
-import { type JSX, useState } from "react";
+import type { JSX } from "react";
 import type { FleetSnapshot } from "@/app/interfaces/fleet";
 import { RailwayMap } from "./railway-map/railway-map";
 import { TrainPanel } from "./train-panel";
-import { type TrainSelection } from "./train-selection";
 import { useRailPath } from "./use-journey";
+import { useExplorer } from "./use-explorer";
+import { StationPanel } from "./station-panel";
+import { Summary } from "./summary";
+import { Assistant } from "./assistant";
+import { Toolbar } from "./toolbar";
+import "./workspace.css";
 
-function fleetLabel(count: number | null): string {
-  if (count === null) return "Waiting for fleet data…";
-  return count === 1 ? "1 train" : `${count} trains`;
-}
-
-type ControlCenterProps = {
-  fleet: FleetSnapshot | null;
-  warning?: string;
-  source?: string;
-};
+type ControlCenterProps = { fleet: FleetSnapshot | null; warning?: string; source?: string };
 
 export function ControlCenter({
   fleet,
   warning,
   source = "Preview",
 }: ControlCenterProps): JSX.Element {
-  const label = fleetLabel(fleet?.trains.length ?? null);
-  const [selection, setSelection] = useState<TrainSelection>(null);
-  const active = fleet?.trains.find((train) => train.id === selection);
+  const live = warning ? null : fleet;
+  const ui = useExplorer(live);
+  const { active, station, visible, select } = ui;
   const path = useRailPath(active);
-  if (selection && !active) setSelection(null);
+  const trains = live ? live.trains : [];
+  function pick(id: string | null): void {
+    const train = trains.find((t) => t.id === id);
+    if (train) ui.choose({ group: "Trains", train });
+    else select(null);
+  }
+  const data = networkCounts(ui, live);
+  const toolbar = <Toolbar key={ui.version} {...ui} trains={trains} />;
+
   return (
-    <div className="grid min-h-dvh grid-rows-[auto_minmax(18rem,1fr)_auto_auto] bg-background text-foreground md:grid-cols-[minmax(0,1fr)_clamp(18rem,28vw,26rem)] md:grid-rows-[auto_1fr_auto]">
-      <header className="flex items-center gap-3 border-b px-4 py-4 sm:px-6">
-        <span className="font-bold tracking-tight">PEC</span>
-        <h1 className="border-l pl-3 text-sm font-medium">Rail control center</h1>
-        <span className="ml-auto rounded-full border px-2.5 py-0.5 text-xs text-muted-foreground">
-          {source}
-        </span>
-      </header>
-      <RailwayMap path={path} fleet={fleet} selection={selection} onSelect={setSelection}>
-        {active && <TrainPanel path={path} train={active} onSelect={setSelection} />}
+    <div className="workspace">
+      <Header source={source} open={() => ui.show(true)} />
+      <RailwayMap
+        controls={{ ...ui, toolbar }}
+        path={path}
+        fleet={visible}
+        selection={active?.id ?? null}
+        onSelect={select}
+      >
+        {(active || station) && <Details ui={ui} path={path} pick={pick} trains={trains} />}
       </RailwayMap>
-      <Assistant />
-      <footer className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t px-4 py-3 text-xs sm:px-6">
-        <span className="font-medium">Network status</span>
-        <span role="status" className="flex items-center gap-2 text-muted-foreground">
-          <span
-            className={
-              warning
-                ? "size-2 rounded-full bg-amber-500"
-                : "size-2 rounded-full border border-current"
-            }
-            aria-hidden="true"
-          />
-          {warning ? `${label} · ${warning}` : label}
-        </span>
-      </footer>
+      {ui.assistant && (
+        <button
+          aria-label="Dismiss assistant"
+          className="fixed inset-0 z-[9] md:hidden"
+          onClick={() => ui.show(false)}
+        />
+      )}
+      <Assistant
+        focus={{ train: active, station, line: selectedLine(ui) }}
+        open={ui.assistant}
+        close={() => ui.show(false)}
+      />
+      <Summary filters={ui.filters} {...data} warning={warning} apply={ui.apply} select={pick} />
     </div>
   );
 }
 
-function Assistant(): JSX.Element {
+function Header({ source, open }: { source: string; open: () => void }): JSX.Element {
   return (
-    <aside
-      aria-labelledby="assistant-heading"
-      className="flex flex-col border-t md:col-start-2 md:row-[1/4] md:border-t-0 md:border-l"
-    >
-      <h2 id="assistant-heading" className="border-b px-5 py-4 text-sm leading-6 font-semibold">
+    <header className="flex items-center gap-3 border-b px-4 py-4 sm:px-6">
+      <span className="font-bold tracking-tight">PEC</span>
+      <h1 className="hidden border-l pl-3 text-sm font-medium sm:block">Rail control center</h1>
+      <span className="ml-auto rounded-full border px-2.5 py-0.5 text-xs text-muted-foreground">
+        {source}
+      </span>
+      <button
+        aria-label="Open assistant"
+        className="text-sm font-semibold md:hidden"
+        onClick={open}
+      >
         Assistant
-      </h2>
-      <p className="m-auto max-w-xs px-6 py-8 text-center text-sm text-muted-foreground">
-        Chat is unavailable in this preview.
-      </p>
-    </aside>
+      </button>
+    </header>
   );
+}
+function Details({
+  ui,
+  path,
+  pick,
+  trains,
+}: {
+  ui: ReturnType<typeof useExplorer>;
+  path: ReturnType<typeof useRailPath>;
+  pick: (id: string | null) => void;
+  trains: FleetSnapshot["trains"];
+}): JSX.Element | null {
+  const { active, station, open, stations, select } = ui;
+  return active ? (
+    <TrainPanel
+      path={path}
+      train={active}
+      onSelect={select}
+      openStation={(code, name) => open(stations.find((s) => s.code === code) ?? { code, name })}
+    />
+  ) : station ? (
+    <StationPanel
+      key={station.code}
+      station={station}
+      date={ui.date}
+      clock={ui.clock}
+      trains={trains}
+      select={pick}
+    />
+  ) : null;
+}
+
+function selectedLine(ui: ReturnType<typeof useExplorer>): string | undefined {
+  const lines = ui.filters.filter((f) => f.field === "Line");
+  return lines.length === 1 ? lines[0].value : undefined;
+}
+function networkCounts(
+  ui: ReturnType<typeof useExplorer>,
+  live: FleetSnapshot | null,
+): Pick<React.ComponentProps<typeof Summary>, "visible" | "total"> {
+  return { visible: ui.visible?.trains ?? [], total: live?.trains.length };
 }

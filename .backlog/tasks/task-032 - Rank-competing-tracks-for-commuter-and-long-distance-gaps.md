@@ -1,11 +1,11 @@
 ---
 id: TASK-032
 title: Rank competing tracks for commuter and long-distance gaps
-status: In Progress
+status: Done
 assignee:
   - '@codex'
 created_date: '2026-12-19T21:16:56Z'
-updated_date: '2026-12-19T21:19:35Z'
+updated_date: '2026-12-19T23:49:43Z'
 labels: []
 dependencies: []
 references:
@@ -32,6 +32,12 @@ ordinal: 32000
 <!-- SECTION:PLAN:BEGIN -->
 Score eligible candidates first and use geometry only to distinguish close contenders. Compare actual route arrays before and after.
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Reviewed completed criteria and verification recorded in bdbcbf4.
+<!-- SECTION:NOTES:END -->
 
 ## Final Summary
 

@@ -1,11 +1,11 @@
 ---
 id: TASK-030
 title: Recover missing railway bridges and reject unsupported U-turns
-status: In Progress
+status: Done
 assignee:
   - '@codex'
 created_date: '2026-12-19T19:30:15Z'
-updated_date: '2026-12-19T20:17:54Z'
+updated_date: '2026-12-19T23:49:42Z'
 labels: []
 dependencies: []
 modified_files:
@@ -51,6 +51,8 @@ Group the 51 remaining commuter gaps by location, inspect local evidence for the
 Generate a 2.15 MB zoom 12 layer from the same local archive. Load it lazily when the overview has no eligible route. Ambiguity or budget exhaustion stays unresolved. Reject turns of 150 degrees or more without a scheduled stop within 250 m. A platform projected onto the adjoining segment can explain a reversal at the join, as in Mérida on 00192.
 
 The 99% follow-up replaces zoom 12 with a 2.81 MB zoom 13 layer to retain the Ávila junction. Prune unsupported reversals immediately. If no eligible connection exists, retry alternative projections within 80 m. For a timetable gap with a scheduled stop, retry from mapped points up to 32 vertices and 2 km per side, retaining at least one original edge on each side. Keep the 15 m pairwise check, ordered stops, search limits and untouched provider geometry.
+
+Reviewed completed criteria and verification recorded in 9115fff.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

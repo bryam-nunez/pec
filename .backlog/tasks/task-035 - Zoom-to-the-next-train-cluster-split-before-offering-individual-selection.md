@@ -1,11 +1,11 @@
 ---
 id: TASK-035
 title: Zoom to the next train cluster split before offering individual selection
-status: In Progress
+status: Done
 assignee:
   - '@codex'
 created_date: '2026-12-19T22:00:28Z'
-updated_date: '2026-12-19T22:23:28Z'
+updated_date: '2026-12-19T23:49:46Z'
 labels: []
 dependencies: []
 modified_files:
@@ -38,6 +38,12 @@ Reproduce the group selection, use MapLibre expansion zoom, test overlapping rep
 
 Use one shared station-scale limit for cluster clicks and hover, keeping manual zoom available.
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Reviewed completed criteria and verification recorded in ec9bd0e. TASK-039 additionally clears train selection on cluster clicks.
+<!-- SECTION:NOTES:END -->
 
 ## Final Summary
 

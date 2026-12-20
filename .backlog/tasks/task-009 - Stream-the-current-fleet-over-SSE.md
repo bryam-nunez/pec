@@ -1,11 +1,11 @@
 ---
 id: TASK-009
 title: Stream the current fleet over SSE
-status: In Progress
+status: Done
 assignee:
   - '@codex'
 created_date: '2026-12-18T17:15:22Z'
-updated_date: '2026-12-18T17:17:56Z'
+updated_date: '2026-12-19T23:49:24Z'
 labels: []
 dependencies: []
 modified_files:
@@ -39,6 +39,8 @@ Test the route with isolated fleet state, encode changes as SSE, verify cancella
 
 <!-- SECTION:NOTES:BEGIN -->
 Production curl received HTTP 200 and data: null before the two-second client timeout. The route test observed a late subscriber receiving the current empty snapshot, both readers receiving a train and the second reader continuing after the first aborted.
+
+Reviewed completed criteria and verification recorded in 2687979.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

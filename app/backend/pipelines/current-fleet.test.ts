@@ -14,7 +14,7 @@ test("starts without a count and shares the latest valid snapshot with late read
   Effect.runSync(fleet.publish(latest));
   await expect(Effect.runPromise(fleet.publish({ trains: [] }))).rejects.toThrow("updatedAt");
 
-  const read = (): Promise<Option.Option<FleetSnapshot | null>> =>
+  const read = (): Promise<Option.Option<FleetSnapshot | null | "unavailable">> =>
     Effect.runPromise(Stream.runHead(fleet.changes));
   const readers = await Promise.all(Array.from({ length: 10 }, read));
   expect(readers.map(Option.getOrUndefined)).toEqual(Array(10).fill(latest));

@@ -4,6 +4,7 @@ import csv
 import io
 import json
 import math
+import re
 from collections import defaultdict
 from datetime import date, datetime, timedelta
 from pathlib import Path
@@ -88,6 +89,13 @@ def valid_line(line):
     return len(line) >= 2 and all(-180 <= x <= 180 and -90 <= y <= 90 for x, y in line)
 
 
+def clock(row, field, restriction):
+    value = row.get(field, "")
+    if row.get(restriction) == "1" or not re.fullmatch(r"\d{1,2}:[0-5]\d:[0-5]\d", value):
+        return ""
+    return value[:-3].zfill(5)  # GTFS hours can exceed 23 on overnight trips.
+
+
 def add_feed(feed, kind, indexes):
     services = service_dates(feed, indexes)
     stations = {r["stop_id"]: r["stop_name"] for r in rows(feed, "stops")}
@@ -100,21 +108,25 @@ def add_feed(feed, kind, indexes):
     calls = defaultdict(list)
     for row in rows(feed, "stop_times"):
         if row["trip_id"] in trips:
-            calls[row["trip_id"]].append((int(row["stop_sequence"]), row["stop_id"]))
+            calls[row["trip_id"]].append((int(row["stop_sequence"]), row["stop_id"],
+                                          clock(row, "arrival_time", "drop_off_type"),
+                                          clock(row, "departure_time", "pickup_type")))
 
     skipped = 0
     for trip, (key, days) in trips.items():
         ordered = sorted(calls[trip])
-        if len(ordered) < 2 or len(dict(ordered)) != len(ordered):
+        if len(ordered) < 2 or len({call[0] for call in ordered}) != len(ordered):
             skipped += 1
             continue
-        codes = [code for _, code in ordered]
+        codes = [call[1] for call in ordered]
         if any(code not in stations for code in codes):
             skipped += 1
             continue
         for day in days:
             index = indexes[day]
             index["trips"][key].append(codes)
+            times = [[arrival, departure] for _, _, arrival, departure in ordered]
+            index.setdefault("times", {}).setdefault(key, []).append(times)
             for code in codes:
                 index["stations"][code] = stations[code] or code
                 if code in coordinates and all(map(math.isfinite, coordinates[code])):

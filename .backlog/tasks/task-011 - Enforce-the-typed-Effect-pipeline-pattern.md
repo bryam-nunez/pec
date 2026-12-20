@@ -1,11 +1,11 @@
 ---
 id: TASK-011
 title: Enforce the typed Effect pipeline pattern
-status: In Progress
+status: Done
 assignee:
   - '@codex'
 created_date: '2026-12-19T11:04:05Z'
-updated_date: '2026-12-19T11:06:11Z'
+updated_date: '2026-12-19T23:49:26Z'
 labels: []
 dependencies: []
 modified_files:
@@ -40,6 +40,8 @@ Exercise the pattern against the old publisher and counterexamples. Use the exis
 
 <!-- SECTION:NOTES:BEGIN -->
 13 pipeline examples passed. The existing pre-commit ast-grep hook rejected the old publisher and accepted the rewrite in a temporary Git checkout. An identical .test.ts fixture was exempt. All 35 application tests and the full structural scan passed. Vite+ reported only the existing capture script warning.
+
+Reviewed completed criteria and verification recorded in 00abd5c.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

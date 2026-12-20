@@ -59,6 +59,7 @@ export async function runLive(
       );
     }
     if (signal.aborted) return;
+    Effect.runSync(fleet.disconnect);
     console.warn("Reconnecting to fleet in", delay, "ms");
     await pause(delay);
     delay = Math.min(delay * 2, 60000);

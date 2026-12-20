@@ -1,11 +1,11 @@
 ---
 id: TASK-036
 title: Center the map on each explicit train selection
-status: In Progress
+status: Done
 assignee:
   - '@codex'
 created_date: '2026-12-19T22:28:09Z'
-updated_date: '2026-12-19T22:32:42Z'
+updated_date: '2026-12-19T23:49:47Z'
 labels: []
 dependencies: []
 modified_files:
@@ -29,6 +29,12 @@ ordinal: 36000
 <!-- SECTION:PLAN:BEGIN -->
 Unify the two selection callbacks, check camera constraints, and verify centering with a replay.
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Reviewed completed criteria and verification recorded in bf9bbaf.
+<!-- SECTION:NOTES:END -->
 
 ## Final Summary
 

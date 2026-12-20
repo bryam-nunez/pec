@@ -1,11 +1,11 @@
 ---
 id: TASK-013
 title: Show individual train positions on the railway map
-status: In Progress
+status: Done
 assignee:
   - '@codex'
 created_date: '2026-12-19T11:37:25Z'
-updated_date: '2026-12-19T11:42:40Z'
+updated_date: '2026-12-19T23:49:28Z'
 labels: []
 dependencies: []
 ordinal: 13000
@@ -34,6 +34,8 @@ Test GeoJSON projection and snapshot changes. Add one MapLibre source and circle
 
 <!-- SECTION:NOTES:BEGIN -->
 Chromium received a controlled recording before the map finished loading. The rendered layer exposed 102 distinct IDs at 95 locations. Train 17113 moved at zoom 12 with the same center, canvas and source. A simulated disconnect kept it visible. Empty and null events cleared every point. Storybook displayed six markers and a matching count.
+
+Reviewed completed criteria and verification recorded in d41d0f5.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

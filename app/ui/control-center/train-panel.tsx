@@ -1,4 +1,4 @@
-import { type JSX, useEffect } from "react";
+import { type JSX } from "react";
 import type { TrainPosition } from "@/app/interfaces/fleet";
 import type { RailPath } from "@/app/interfaces/rail-path";
 import { Button } from "@/app/ui/shared/button";
@@ -9,24 +9,15 @@ import { type TrainSelection } from "./train-selection";
 import { journeyKey } from "@/app/interfaces/journey";
 
 type PanelProps = {
+  openStation?: (code: string, name: string) => void;
   path?: RailPath | null;
   train: TrainPosition;
   onSelect: (selection: TrainSelection) => void;
 };
 
-function useDismiss(onSelect: PanelProps["onSelect"]): void {
-  useEffect(() => {
-    function dismiss(event: KeyboardEvent): void {
-      if (event.key === "Escape") onSelect(null);
-    }
-    document.addEventListener("keydown", dismiss);
-    return (): void => document.removeEventListener("keydown", dismiss);
-  }, [onSelect]);
-}
-
 export function TrainPanel(props: PanelProps): JSX.Element {
   const { onSelect, train } = props;
-  useDismiss(onSelect);
+
   return (
     <aside
       aria-labelledby="trains-heading"
@@ -47,7 +38,12 @@ export function TrainPanel(props: PanelProps): JSX.Element {
           </span>
         </Button>
       </div>
-      <TrainJourney key={journeyKey(train)} train={train} path={props.path} />
+      <TrainJourney
+        openStation={props.openStation}
+        key={journeyKey(train)}
+        train={train}
+        path={props.path}
+      />
     </aside>
   );
 }

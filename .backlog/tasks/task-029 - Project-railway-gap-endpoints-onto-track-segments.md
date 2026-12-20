@@ -1,11 +1,11 @@
 ---
 id: TASK-029
 title: Project railway gap endpoints onto track segments
-status: In Progress
+status: Done
 assignee:
   - '@codex'
 created_date: '2026-12-19T17:55:57Z'
-updated_date: '2026-12-19T18:14:34Z'
+updated_date: '2026-12-19T23:49:41Z'
 labels: []
 dependencies: []
 modified_files:
@@ -50,6 +50,8 @@ Reproduce 00192 with the captured train and provider response, check duplicate r
 Accepted 15 m pairwise threshold. Checked all 16 eligible Zafra paths, maximum separation 11.4 m. Verified 101 points on the main estimate in MapLibre. Saved commuter gaps changed from 222 to 802 estimates across 1,213 gaps. Seguers still follows the railway. Zaragoza stays straight.
 
 Reproduced the diagonal on 00192. Its two records agree on all 11 station codes. Deduplicating ordered lists enables two estimates without a provider stop lookup. Verified in the running browser that the main gap follows 102 points and the Mérida gap follows 33. All seven supplied sections remain unchanged. The other four gaps stay straight. Reordered stops and extra visits still fall back.
+
+Reviewed completed criteria and verification recorded in e6604ca.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

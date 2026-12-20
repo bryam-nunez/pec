@@ -1,11 +1,11 @@
 ---
 id: TASK-019
 title: Preserve journey identifiers when recording fleet events
-status: In Progress
+status: Done
 assignee:
   - '@codex'
 created_date: '2026-12-19T14:54:48Z'
-updated_date: '2026-12-19T14:57:36Z'
+updated_date: '2026-12-19T23:49:33Z'
 labels: []
 dependencies: []
 ordinal: 19000
@@ -33,6 +33,8 @@ Exercise a commuter and a long-distance report through the recorder. Expand the 
 
 <!-- SECTION:NOTES:BEGIN -->
 Observed all four new cases fail against the original schema. The capture and replay check now retains available fields across 345 reports, including 231 trip IDs. The older 81-frame and 16-frame recordings replayed without any change.
+
+Reviewed completed criteria and verification recorded in 6f25297.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

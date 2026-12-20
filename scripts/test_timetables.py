@@ -6,10 +6,16 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from zipfile import ZipFile
 
-from timetables import build
+from timetables import build, clock
 
 
 class TimetablesTest(unittest.TestCase):
+    def test_times(self):
+        self.assertEqual(clock({"time": "8:09:00"}, "time", "pickup"), "08:09")
+        self.assertEqual(clock({"time": "25:10:00"}, "time", "pickup"), "25:10")
+        self.assertEqual(clock({"time": "11:60:00"}, "time", "pickup"), "")
+        self.assertEqual(clock({"time": "09:20:00", "pickup": "1"}, "time", "pickup"), "")
+
     def test_calendar_exceptions_padding_and_stop_order(self):
         with TemporaryDirectory() as folder:
             root = Path(folder)

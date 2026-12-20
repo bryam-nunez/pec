@@ -1,11 +1,11 @@
 ---
 id: TASK-022
 title: Open passenger journey details and return to the selected group
-status: In Progress
+status: Done
 assignee:
   - '@codex'
 created_date: '2026-12-19T15:59:11Z'
-updated_date: '2026-12-19T16:04:30Z'
+updated_date: '2026-12-19T23:49:35Z'
 labels: []
 dependencies: []
 references:
@@ -46,6 +46,8 @@ Test selection before editing. Replace the list with live train details and Back
 
 <!-- SECTION:NOTES:BEGIN -->
 The initial panel test failed because the list remained visible. Chromium exercised selection, unavailable stops, simulated stale and partial responses, Back and Close in Storybook. Keyed details and abort cleanup isolate requests. The current fleet and API were tested with fixtures.
+
+Reviewed completed criteria and verification recorded in 1ae248e. TASK-035 and TASK-040 replace the assistant list and group navigation with cluster zoom and a floating card.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

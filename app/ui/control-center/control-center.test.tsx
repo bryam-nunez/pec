@@ -23,15 +23,23 @@ test.each([
   expect(page).not.toContain("Waiting for fleet data");
 });
 
-test("warns that the last count may be stale while reconnecting", () => {
+test("hides the count during an outage", () => {
   const page = renderToStaticMarkup(
     <ControlCenter fleet={exampleFleet(102)} warning="Reconnecting…" />,
   );
-  expect(page).toContain("102 trains · Reconnecting…");
+  expect(page).not.toContain("102 trains");
+  expect(page).toContain("Reconnecting…");
 });
 
 test("identifies recorded snapshots in the header", () => {
   const page = renderToStaticMarkup(<LiveControlCenter recorded initialFleet={exampleFleet(1)} />);
   expect(page).toContain("Recording · ");
   expect(page).not.toContain("Live feed");
+});
+
+test("passengers can draft questions locally while sending stays disabled", () => {
+  const page = renderToStaticMarkup(<ControlCenter fleet={exampleFleet(1)} />);
+  expect(page).toContain('aria-label="Question for the assistant"');
+  expect(page).toContain("Sending is unavailable in preview.");
+  expect(page).toMatch(/<button disabled=""[^>]*>Send/);
 });

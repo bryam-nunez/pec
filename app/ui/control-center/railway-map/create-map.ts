@@ -1,3 +1,4 @@
+import { counts, stationLayers, delayRings } from "./overlays";
 import { layers, LIGHT } from "@protomaps/basemaps";
 import {
   type LayerSpecification,
@@ -163,6 +164,7 @@ export function createMap(container: HTMLElement): Map {
           data: { type: "FeatureCollection", features: [] },
           tolerance: 0,
         },
+        stations: { type: "geojson", data: { type: "FeatureCollection", features: [] } },
         trains: {
           type: "geojson",
           data: trainPoints(null),
@@ -170,7 +172,7 @@ export function createMap(container: HTMLElement): Map {
           cluster: true,
           clusterRadius: 36,
           // A group inherits the selection ring if any member is selected.
-          clusterProperties: { selected: ["max", ["coalesce", ["get", "selected"], 0]] },
+          clusterProperties: { ...counts, selected: ["max", ["coalesce", ["get", "selected"], 0]] },
           // Keep shared positions counted at the closest camera zoom.
           clusterMaxZoom: maxZoom,
           maxzoom: maxZoom + 1,
@@ -183,7 +185,7 @@ export function createMap(container: HTMLElement): Map {
             '<a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>',
         },
       },
-      layers: [...basemapLayers(), ...trainLayers],
+      layers: [...basemapLayers(), ...stationLayers, ...trainLayers],
     },
   });
   map.touchZoomRotate.disableRotation();
@@ -195,6 +197,7 @@ export function createMap(container: HTMLElement): Map {
 }
 
 function addControls(map: Map): void {
+  delayRings(map);
   map.addControl(new AttributionControl(), "bottom-left");
   // MapLibre starts its compact credits expanded. Use the native toggle once.
   void map.once("load", () => {

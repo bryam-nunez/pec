@@ -1,11 +1,11 @@
 ---
 id: TASK-038
 title: Identify trains by line or service and destination
-status: In Progress
+status: Done
 assignee:
   - '@codex'
 created_date: '2026-12-19T22:56:24Z'
-updated_date: '2026-12-19T23:03:48Z'
+updated_date: '2026-12-19T23:49:48Z'
 labels: []
 dependencies: []
 modified_files:
@@ -36,6 +36,12 @@ ordinal: 38000
 <!-- SECTION:PLAN:BEGIN -->
 Check SSE decoding, share passenger labels and contrast logic, test missing fields and verify with recorded examples.
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Reviewed completed criteria and verification recorded in 2545871.
+<!-- SECTION:NOTES:END -->
 
 ## Final Summary
 

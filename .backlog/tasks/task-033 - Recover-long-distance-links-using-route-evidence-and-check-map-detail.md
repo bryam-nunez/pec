@@ -1,11 +1,11 @@
 ---
 id: TASK-033
 title: Recover long-distance links using route evidence and check map detail
-status: In Progress
+status: Done
 assignee:
   - '@codex'
 created_date: '2026-12-19T21:24:15Z'
-updated_date: '2026-12-19T21:29:23Z'
+updated_date: '2026-12-19T23:49:44Z'
 labels: []
 dependencies: []
 references:
@@ -36,6 +36,12 @@ ordinal: 33000
 <!-- SECTION:PLAN:BEGIN -->
 Test exact matches, then investigate direction failures and trial local detailed tiles separately.
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Reviewed completed criteria and verification recorded in bdbcbf4.
+<!-- SECTION:NOTES:END -->
 
 ## Final Summary
 

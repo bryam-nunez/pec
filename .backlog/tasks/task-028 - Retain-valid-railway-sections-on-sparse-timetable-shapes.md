@@ -1,11 +1,11 @@
 ---
 id: TASK-028
 title: Retain valid railway sections on sparse timetable shapes
-status: In Progress
+status: Done
 assignee:
   - '@codex'
 created_date: '2026-12-19T17:44:36Z'
-updated_date: '2026-12-19T17:49:16Z'
+updated_date: '2026-12-19T23:49:40Z'
 labels: []
 dependencies: []
 modified_files:
@@ -44,6 +44,8 @@ Exercise a sparse rail trip, extract segment alignment and gap recovery, measure
 
 <!-- SECTION:NOTES:BEGIN -->
 Checked all 20 matching Zaragoza trips against the December 19 timetable using synthetic fleet reports. Each returned two solid runs and a straight estimate with zero provider calls. Verified MapLibre selection and the six-stop panel. Confirmed 189 of 231 commuter reports now have usable local geometry including 85 with graph estimates.
+
+Reviewed completed criteria and verification recorded in 6a42f6f.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

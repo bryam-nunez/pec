@@ -65,12 +65,16 @@ function StopCoverage({
   );
 }
 
+type OpenStation = (code: string, name: string) => void;
+
 export function JourneyStops({
+  openStation,
   train,
   state,
 }: {
   train: TrainPosition;
   state: State;
+  openStation?: OpenStation;
 }): JSX.Element {
   if (state === "loading") return <p role="status">Loading stops…</p>;
   if (state === "unavailable") return <p role="status">Stops unavailable</p>;
@@ -85,20 +89,12 @@ export function JourneyStops({
     <>
       <StopSource itinerary={state} />
       <StopCoverage train={train} state={state} detail={state.detail} />
-      <ol
-        aria-label={scheduled ? "Scheduled stops" : "Reported stops"}
-        className="ml-1 border-l border-muted-foreground/40"
-      >
-        {state.detail.stops.map((stop, index) => (
-          <li key={stop.stationCode + "-" + index} className="relative py-2 pl-4">
-            <span
-              aria-hidden="true"
-              className="absolute top-3.5 -left-[5px] size-2.5 rounded-full border-2 border-[#006e75] bg-background"
-            />
-            {stop.stationName || stop.stationCode}
-          </li>
-        ))}
-      </ol>
+      <Timeline
+        detail={state.detail}
+        train={train}
+        scheduled={scheduled}
+        openStation={openStation}
+      />
     </>
   );
 }
@@ -126,16 +122,18 @@ function PathStatus({ path }: { path?: RailPath | null }): JSX.Element {
 }
 
 export function TrainJourney({
+  openStation,
   train,
   path,
 }: {
   train: TrainPosition;
   path?: RailPath | null;
+  openStation?: OpenStation;
 }): JSX.Element {
   const state = useItinerary(train);
   return (
     <div className="min-h-0 overflow-y-auto overscroll-contain px-5 pb-4 text-sm">
-      <div className="bg-background py-4 @min-[660px]:sticky @min-[660px]:top-0">
+      <div className="bg-background py-4 z-1 @min-[660px]:sticky @min-[660px]:top-0">
         <TrainSummary label={trainLabel(train)} />
         <p className="mt-1 text-xs text-muted-foreground">
           From {train.originName || train.originCode || "Unknown origin"}
@@ -145,7 +143,54 @@ export function TrainJourney({
         <PathStatus path={path} />
       </div>
       <h3 className="mt-5 mb-2 border-t pt-4 font-semibold">Stops</h3>
-      <JourneyStops train={train} state={state} />
+      <JourneyStops openStation={openStation} train={train} state={state} />
     </div>
+  );
+}
+
+function Timeline({
+  detail,
+  train,
+  scheduled,
+  openStation,
+}: {
+  detail: Detail;
+  train: TrainPosition;
+  scheduled: boolean;
+  openStation?: OpenStation;
+}): JSX.Element {
+  const codes = detail.stops.map((stop) => stop.stationCode);
+  const target = train.nextStationCode ?? "";
+  const next = codes.indexOf(target) === codes.lastIndexOf(target) ? codes.indexOf(target) : -1;
+  return (
+    <ol
+      aria-label={scheduled ? "Scheduled stops" : "Reported stops"}
+      className="ml-1 border-l border-muted-foreground/40"
+    >
+      {detail.stops.map((stop, index) => (
+        <li key={stop.stationCode + "-" + index} className="relative py-2 pl-4">
+          <span
+            aria-hidden="true"
+            className="absolute top-3.5 -left-[5px] size-2.5 rounded-full border-2 border-[#006e75] bg-background"
+          />
+          <button
+            disabled={!openStation}
+            className="text-left hover:underline"
+            onClick={() => openStation?.(stop.stationCode, stop.stationName || stop.stationCode)}
+          >
+            {stop.stationName || stop.stationCode}
+          </button>
+          {next >= 0 && (
+            <small
+              className={
+                index === next ? "ml-2 font-bold text-teal-700" : "ml-2 text-muted-foreground"
+              }
+            >
+              {index === next ? "Next" : index < next ? "Earlier" : "Upcoming"}
+            </small>
+          )}
+        </li>
+      ))}
+    </ol>
   );
 }

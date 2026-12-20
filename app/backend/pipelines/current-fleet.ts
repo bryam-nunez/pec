@@ -3,14 +3,17 @@ import { FleetSnapshot } from "../../interfaces/fleet";
 
 const decodeFleetSnapshot = Schema.decodeUnknownEffect(FleetSnapshot);
 
+type Report = FleetSnapshot | null | "unavailable";
+
 type CurrentFleet = {
   current: Effect.Effect<FleetSnapshot | null>;
-  changes: Stream.Stream<FleetSnapshot | null>;
+  changes: Stream.Stream<Report>;
+  disconnect: Effect.Effect<void>;
   publish: (input: unknown) => Effect.Effect<void, Schema.SchemaError>;
 };
 
 export function makeCurrentFleet(): CurrentFleet {
-  const state = Effect.runSync(SubscriptionRef.make<FleetSnapshot | null>(null));
+  const state = Effect.runSync(SubscriptionRef.make<Report>(null));
 
   function updateFleet(snapshot: FleetSnapshot): Effect.Effect<void> {
     return SubscriptionRef.set(state, snapshot);
@@ -25,7 +28,10 @@ export function makeCurrentFleet(): CurrentFleet {
   }
 
   return {
-    current: SubscriptionRef.get(state),
+    current: Effect.map(SubscriptionRef.get(state), (report) =>
+      report === "unavailable" ? null : report,
+    ),
+    disconnect: SubscriptionRef.set(state, "unavailable"),
     changes: SubscriptionRef.changes(state),
     publish,
   };

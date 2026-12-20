@@ -1,11 +1,11 @@
 ---
 id: TASK-017
 title: Select trains from the map in the side panel
-status: In Progress
+status: Done
 assignee:
   - '@codex'
 created_date: '2026-12-19T14:11:20Z'
-updated_date: '2026-12-19T14:22:31Z'
+updated_date: '2026-12-19T23:49:31Z'
 labels: []
 dependencies: []
 ordinal: 17000
@@ -34,6 +34,8 @@ Exercise a Madrid group, reuse MapLibre member lookup, and keep selected IDs in 
 
 <!-- SECTION:NOTES:BEGIN -->
 Chromium with simulated fleet updates: selected 20327 from the four-train Madrid group. Its delay changed from 7 to 24 minutes, the row moved to the top and the highlight followed the train out of the cluster. Verified direct selection in Cádiz, dismissal, stale lookups, departed IDs, the fleet count, hover, camera position, a scrollable 35-train list and emulated phone taps at 390 × 844. The Train Clusters Storybook interaction passed.
+
+Reviewed completed criteria and verification recorded in 2e720a1. TASK-035 and TASK-040 replace the assistant list and group navigation with cluster zoom and a floating card.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

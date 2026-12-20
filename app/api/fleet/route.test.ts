@@ -48,3 +48,17 @@ test("streams the current fleet and future updates independently to each connect
   expect((await second.read()).value).toBe(`data: ${JSON.stringify(latest)}\n\n`);
   await second.cancel();
 });
+
+test("clears every browser during an outage and resumes when a report arrives", async () => {
+  const second = connect();
+  await second.read();
+  const update = `data: ${JSON.stringify(next)}\n\n`;
+  Effect.runSync(currentFleet.disconnect);
+  expect((await second.read()).value).toBe('data: "unavailable"\n\n');
+  const late = connect();
+  expect((await late.read()).value).toBe('data: "unavailable"\n\n');
+  Effect.runSync(currentFleet.publish(next));
+  expect((await late.read()).value).toBe(update);
+  await late.cancel();
+  await second.cancel();
+});

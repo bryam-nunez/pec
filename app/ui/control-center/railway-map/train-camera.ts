@@ -13,10 +13,11 @@ export function centerTrain(
   map: Camera,
   train: Pick<TrainPosition, "longitude" | "latitude">,
   card: Pick<HTMLElement, "offsetWidth" | "offsetLeft" | "offsetTop">,
+  minimum = 0,
 ): void {
   const center = new LngLat(train.longitude, train.latitude);
   // The mainland overview locks panning. Check the same bounds as the map.
-  let zoom = map.getZoom();
+  let zoom = Math.max(minimum, map.getZoom());
   while (zoom < stationZoom) {
     const allowed = map.transform.applyConstrain(center, zoom).center;
     if (allowed.lng === center.lng && allowed.lat === center.lat) break;

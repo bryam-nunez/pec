@@ -1,11 +1,11 @@
 ---
 id: TASK-018
 title: Verify passenger journeys across both Renfe timetables
-status: In Progress
+status: Done
 assignee:
   - '@codex'
 created_date: '2026-12-19T14:42:04Z'
-updated_date: '2026-12-19T14:48:58Z'
+updated_date: '2026-12-19T23:49:32Z'
 labels: []
 dependencies: []
 type: spike
@@ -35,6 +35,8 @@ Inspect the raw SSE event and data discarded by the recorder. Compare active Ren
 
 <!-- SECTION:NOTES:BEGIN -->
 A raw 19 December fleet event had 231 commuter reports with tripId and 114 other reports without it. Both Renfe schedules were filtered for the service date. Checked endpoints, stop order, split trips and alignment to shapes. Probed 19 targeted routes and 5 stop lists. The local, Git-ignored sample in recordings/journey-study-20261219 reproduces the table in docs/passenger-journeys.md offline.
+
+Reviewed completed criteria and verification recorded in 6f25297.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

@@ -1,11 +1,11 @@
 ---
 id: TASK-027
 title: Follow unambiguous railway geometry across scheduled journey gaps
-status: In Progress
+status: Done
 assignee:
   - '@codex'
 created_date: '2026-12-19T17:31:49Z'
-updated_date: '2026-12-19T17:36:08Z'
+updated_date: '2026-12-19T23:49:39Z'
 labels: []
 dependencies: []
 modified_files:
@@ -47,6 +47,8 @@ Test uniqueness and stop order. Build a reusable graph from the local overview. 
 
 <!-- SECTION:NOTES:BEGIN -->
 Rebuilt local December 19–25 indexes. Checked the matching 15627 service with a synthetic selection and the provider response. MapLibre rendered one 59-point dashed estimate. All 18 gaps in the older eight partial journeys retained straight estimates.
+
+Reviewed completed criteria and verification recorded in 1dd2e00.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

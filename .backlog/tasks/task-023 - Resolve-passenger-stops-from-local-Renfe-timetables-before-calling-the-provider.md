@@ -3,11 +3,11 @@ id: TASK-023
 title: >-
   Resolve passenger stops from local Renfe timetables before calling the
   provider
-status: In Progress
+status: Done
 assignee:
   - '@codex'
 created_date: '2026-12-19T16:12:08Z'
-updated_date: '2026-12-19T16:21:14Z'
+updated_date: '2026-12-19T23:49:36Z'
 labels: []
 dependencies: []
 references:
@@ -51,6 +51,8 @@ Test local resolution and fallback with synthetic schedules. Compile both local 
 
 <!-- SECTION:NOTES:BEGIN -->
 Built 19–25 December daily indexes (5.1 MiB) offline from the two study ZIPs. Skipped 182 unusable commuter trip records across the week. All 345 saved reports passed the browser response schema, with 213 commuter and 89 other local matches and 43 simulated provider calls. No stop sequence differed from the direct matches in the study.
+
+Reviewed completed criteria and verification recorded in 205374a.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

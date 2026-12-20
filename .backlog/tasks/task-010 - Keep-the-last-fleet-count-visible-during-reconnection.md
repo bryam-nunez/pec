@@ -1,11 +1,11 @@
 ---
 id: TASK-010
 title: Keep the last fleet count visible during reconnection
-status: In Progress
+status: Done
 assignee:
   - '@codex'
 created_date: '2026-12-19T09:59:01Z'
-updated_date: '2026-12-19T10:02:32Z'
+updated_date: '2026-12-19T23:49:25Z'
 labels: []
 dependencies: []
 ordinal: 10000
@@ -34,6 +34,8 @@ Test the footer warning and subscription lifecycle, connect a client wrapper to 
 
 <!-- SECTION:NOTES:BEGIN -->
 Chromium received real null over SSE. Simulated messages and error/open events gave 102 trains, 102 trains with Reconnecting through reopen, 105 trains, zero, then waiting. One connection and the same map node persisted. The subscription test verifies cleanup. Storybook uses the offline shell.
+
+Reviewed completed criteria and verification recorded in 9be9904. TASK-041 supersedes count retention on outages.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

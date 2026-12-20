@@ -1,11 +1,11 @@
 ---
 id: TASK-021
 title: Share cached journeys with bounded stale fallback
-status: In Progress
+status: Done
 assignee:
   - '@codex'
 created_date: '2026-12-19T15:44:35Z'
-updated_date: '2026-12-19T15:48:37Z'
+updated_date: '2026-12-19T23:49:35Z'
 labels: []
 dependencies: []
 references:
@@ -42,6 +42,8 @@ Exercise timed lookups with TestClock. Share validated results per endpoint and 
 
 <!-- SECTION:NOTES:BEGIN -->
 Four initial tests failed before implementation. A bounded Map stores completed responses so the queue retains passenger priority and cancellation for overlapping refreshes. The simulated clock covers recovery, age at failure, eviction, Madrid midnight, null itineraries and definitive errors.
+
+Reviewed completed criteria and verification recorded in fc440f4.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

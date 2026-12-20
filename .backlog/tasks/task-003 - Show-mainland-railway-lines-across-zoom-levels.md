@@ -1,11 +1,11 @@
 ---
 id: TASK-003
 title: Show mainland railway lines across zoom levels
-status: In Progress
+status: Done
 assignee:
   - '@codex'
 created_date: '2026-12-16T21:45:19Z'
-updated_date: '2026-12-16T21:53:50Z'
+updated_date: '2026-12-19T23:49:21Z'
 labels: []
 dependencies: []
 references:
@@ -46,6 +46,8 @@ Read local zoom 11 vector tiles, clip and deduplicate railway lines into GeoJSON
 
 <!-- SECTION:NOTES:BEGIN -->
 Generated 4091 polylines in about 9 seconds. Two runs produced identical bytes, 58389 unique segments and a 1.23 MB file. NGINX served 429 KB compressed. Chromium showed only the overview at 10.9 and only tracks at 11 and 14. Tested desktop, phone, zoom floor and missing overview. No external railway requests observed.
+
+Reviewed completed criteria and verification recorded in 036ff0f.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

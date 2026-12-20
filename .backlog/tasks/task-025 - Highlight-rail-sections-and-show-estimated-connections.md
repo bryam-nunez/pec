@@ -1,11 +1,11 @@
 ---
 id: TASK-025
 title: Highlight rail sections and show estimated connections
-status: In Progress
+status: Done
 assignee:
   - '@codex'
 created_date: '2026-12-19T16:45:27Z'
-updated_date: '2026-12-19T16:58:18Z'
+updated_date: '2026-12-19T23:49:38Z'
 labels: []
 dependencies: []
 references:
@@ -58,6 +58,8 @@ Passenger review selected B. Derive dashed links only in the map layer.
 
 <!-- SECTION:NOTES:BEGIN -->
 Verified saved reports in the resolver and injected the results in local Storybook. MapLibre rendered one section for 03153 and five for 05817. Projected breaks at overview zoom measured 1.2, 23.2, 0.6 and 13.5 px. Closing cleared the line.
+
+Reviewed completed criteria and verification recorded in 5233528.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

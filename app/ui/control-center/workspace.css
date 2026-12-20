@@ -1,0 +1,124 @@
+.workspace {
+  display: grid;
+  height: 100dvh;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  background: var(--background);
+  color: var(--foreground);
+}
+.workspace button:enabled {
+  cursor: pointer;
+}
+.workspace footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-evenly;
+  flex-wrap: wrap;
+  font-size: 0.75rem;
+  border-top: 1px solid var(--border);
+  min-height: 44px;
+}
+.workspace footer button {
+  padding: 0.75rem 0.25rem;
+  font-weight: 500;
+}
+.workspace footer button:enabled:hover {
+  text-decoration: underline;
+}
+.assistant {
+  display: none;
+  flex-direction: column;
+  overflow: auto;
+  background: var(--background);
+}
+.assistant.shown {
+  display: flex;
+  position: fixed;
+  inset: auto 0 0;
+  max-height: 85dvh;
+  z-index: 10;
+  border-radius: 20px 20px 0 0;
+  box-shadow: 0 0 0 100vh #0004;
+}
+@media (min-width: 48rem) {
+  .workspace {
+    grid-template-columns: minmax(0, 1fr) clamp(18rem, 28vw, 26rem);
+  }
+  .assistant,
+  .assistant.shown {
+    display: flex;
+    grid-area: 1/2/4/3;
+    position: static;
+    max-height: none;
+    box-shadow: none;
+    border-left: 1px solid var(--border);
+    border-radius: 0;
+  }
+}
+.tools {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(26rem, 100% - 112px);
+  z-index: 4;
+  font-size: 0.875rem;
+}
+.tools .menu {
+  position: absolute;
+  left: 0;
+  top: 48px;
+  width: 100%;
+  background: var(--background);
+  padding: 4px;
+  box-shadow: 0 5px 20px #0002;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  max-height: calc(100dvh - 190px);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.chip {
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  flex: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  border-radius: 16px;
+  padding: 5px 10px;
+  background: #e6f6f3;
+  color: #104744;
+  font-size: 12px;
+  border: 1px solid #aacdc7;
+}
+@container (max-width:659px) {
+  .tools {
+    left: 10px;
+    transform: none;
+    width: calc(100% - 60px);
+  }
+  .card-area.expanded {
+    height: calc(100% - 145px);
+  }
+}
+@container (max-width:659px) {
+  .workspace .legend {
+    right: 50px;
+    bottom: 10px;
+  }
+  .tools input {
+    font-size: 16px;
+  }
+}
+.workspace .tools:focus-within .menu {
+  z-index: 1;
+}
+.assistant textarea {
+  min-height: 3rem;
+}
+.workspace button:focus-visible,
+.workspace summary:focus-visible {
+  outline: 2px solid #00857c;
+  outline-offset: -2px;
+}

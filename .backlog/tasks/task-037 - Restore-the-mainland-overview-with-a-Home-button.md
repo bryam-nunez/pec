@@ -1,11 +1,11 @@
 ---
 id: TASK-037
 title: Restore the mainland overview with a Home button
-status: In Progress
+status: Done
 assignee:
   - '@codex'
 created_date: '2026-12-19T22:39:07Z'
-updated_date: '2026-12-19T22:48:48Z'
+updated_date: '2026-12-19T23:49:47Z'
 labels: []
 dependencies: []
 modified_files:
@@ -28,6 +28,12 @@ ordinal: 37000
 <!-- SECTION:PLAN:BEGIN -->
 Use MapLibre attribution positioning, reset the camera and selection together, and verify in the browser.
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Reviewed completed criteria and verification recorded in 8229726.
+<!-- SECTION:NOTES:END -->
 
 ## Final Summary
 

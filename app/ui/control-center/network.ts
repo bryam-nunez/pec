@@ -1,0 +1,133 @@
+import type { TrainPosition } from "@/app/interfaces/fleet";
+import type { Station } from "@/app/interfaces/stations";
+
+export const bands = [
+  ["On time or early", "#00857c", 0],
+  ["1–5 min", "#facc15", 5],
+  ["6–15 min", "#fb923c", 15],
+  ["16–30 min", "#ef4444", 30],
+  ["Over 30 min", "#881337", Infinity],
+  ["Unknown", "#94a3b8", Infinity],
+] as const;
+export function band(minutes: number | null): number {
+  return minutes === null ? 5 : bands.findIndex(([, , limit]) => minutes <= limit);
+}
+
+export const dimensions = ["Service", "Line", "Delay", "Origin", "Destination"] as const;
+export type Field = (typeof dimensions)[number];
+export type Filter = { field: Field; value: string };
+export type Trains = readonly TrainPosition[];
+
+function valueOf(t: TrainPosition, field: Field): string | undefined {
+  switch (field) {
+    case "Delay":
+      return bands[band(t.delayMinutes)][0];
+    case "Service":
+      return t.productName || t.type?.replace("_", " ");
+    case "Line":
+      return t.line;
+    case "Origin":
+      return t.originName || t.originCode;
+    case "Destination":
+      return t.destinationName || t.destinationCode;
+  }
+}
+export function options(trains: Trains, field: Field): string[] {
+  if (field === "Delay") return bands.map(([label]) => label);
+  return [...new Set(trains.map((t) => valueOf(t, field)).filter((v) => v !== undefined))].sort(
+    (a, b) => a.localeCompare(b, undefined, { numeric: true }),
+  );
+}
+export function filtered(trains: Trains, filters: Filter[]): Trains {
+  if (!filters.length) return trains;
+  const groups = Array.from(Map.groupBy(filters, (f) => f.field));
+  return trains.filter((train) =>
+    groups.every(([field, choices]) =>
+      choices.some((choice) => choice.value === valueOf(train, field)),
+    ),
+  );
+}
+export function toggle(filters: Filter[], item: Filter): Filter[] {
+  const rest = filters.filter((f) => f.field !== item.field || f.value !== item.value);
+  return rest.length === filters.length ? [...rest, item] : rest;
+}
+export type Result =
+  | { group: "Stations"; station: Station }
+  | { group: "Trains"; train: TrainPosition }
+  | { group: "Lines" | "Services" | "Destinations"; filter: Filter };
+
+function normalize(text: string): string {
+  return text
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .replace(/[^a-z0-9]/g, "");
+}
+
+// One insertion, deletion, substitution or swapped pair within a word.
+function near(word: string, query: string): boolean {
+  if (query.length < 4 || Math.abs(word.length - query.length) > 1) return false;
+  let i = 0;
+  while (i < query.length && word[i] === query[i]) i++;
+  const a = word.slice(i),
+    b = query.slice(i);
+  return (
+    a.slice(1) === b ||
+    a === b.slice(1) ||
+    a.slice(1) === b.slice(1) ||
+    (a[0] === b[1] && a[1] === b[0] && a.slice(2) === b.slice(2))
+  );
+}
+
+function score(text: string, q: string): number {
+  const key = normalize(text);
+  if (key === q) return 0;
+  if (key.startsWith(q)) return 1;
+  if (key.includes(q)) return 2;
+  return text.split(/[\s-]/).some((word) => near(normalize(word), q)) ? 3 : 4;
+}
+
+function ranked<T>(items: readonly T[], q: string, labels: (item: T) => string[]): T[] {
+  return items
+    .map((item) => ({ item, rank: Math.min(...labels(item).map((name) => score(name, q))) }))
+    .filter((match) => match.rank < 4)
+    .sort((a, b) => a.rank - b.rank)
+    .slice(0, 8)
+    .map((match) => match.item);
+}
+
+export function search(query: string, stations: Station[], trains: Trains): Result[] {
+  const q = normalize(query);
+  if (!q) return [];
+  const results: Result[] = [];
+  for (const station of ranked(stations, q, (s) => [s.code, s.name]))
+    results.push({ group: "Stations", station });
+  for (const train of ranked(trains, q, (t) => [
+    t.trainCode,
+    t.line ?? "",
+    t.productName ?? "",
+    t.destinationName ?? "",
+    [t.line, t.destinationName].join(" "),
+  ]))
+    results.push({ group: "Trains", train });
+  for (const field of ["Line", "Service", "Destination"] as const) {
+    for (const value of ranked(options(trains, field), q, (item) => [item]))
+      results.push({ group: `${field}s`, filter: { field, value } });
+  }
+  return results;
+}
+
+// Endpoints and next stops remain searchable when the local index is missing.
+export function reportedStations(trains: Trains): Station[] {
+  const byCode = new Map<string, Station>();
+  for (const t of trains) {
+    for (const [code, name] of [
+      [t.originCode, t.originName],
+      [t.destinationCode, t.destinationName],
+      [t.nextStationCode, t.nextStationName],
+    ]) {
+      if (code && name) byCode.set(code, { code, name });
+    }
+  }
+  return [...byCode.values()];
+}

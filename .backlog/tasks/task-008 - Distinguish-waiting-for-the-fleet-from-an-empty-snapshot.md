@@ -1,11 +1,11 @@
 ---
 id: TASK-008
 title: Distinguish waiting for the fleet from an empty snapshot
-status: In Progress
+status: Done
 assignee:
   - '@codex'
 created_date: '2026-12-18T15:09:51Z'
-updated_date: '2026-12-18T15:13:16Z'
+updated_date: '2026-12-19T23:49:23Z'
 labels: []
 dependencies: []
 references:
@@ -45,6 +45,8 @@ Test the footer and shared snapshot separately. Use the existing fleet contract 
 
 <!-- SECTION:NOTES:BEGIN -->
 The production page rendered the map and waiting label without a count. Server rendering tests cover unknown, zero, one and ten. Ten late readers saw the latest snapshot after an invalid publish failed. 32 tests passed, Vite+ checks and both builds passed.
+
+Reviewed completed criteria and verification recorded in 8171cf5.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

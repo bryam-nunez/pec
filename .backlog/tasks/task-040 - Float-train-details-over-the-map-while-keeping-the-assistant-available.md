@@ -1,11 +1,11 @@
 ---
 id: TASK-040
 title: Float train details over the map while keeping the assistant available
-status: In Progress
+status: Done
 assignee:
   - '@codex'
 created_date: '2026-12-19T23:18:08Z'
-updated_date: '2026-12-19T23:21:22Z'
+updated_date: '2026-12-19T23:49:50Z'
 labels: []
 dependencies: []
 modified_files:
@@ -33,6 +33,12 @@ ordinal: 40000
 <!-- SECTION:PLAN:BEGIN -->
 Place the existing train panel in a responsive map overlay, account for its footprint when centering, and verify selection and dismissal on desktop and phone.
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Reviewed completed criteria and verification recorded in d348bbc.
+<!-- SECTION:NOTES:END -->
 
 ## Final Summary
 

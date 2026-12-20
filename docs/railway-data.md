@@ -171,3 +171,14 @@ At 20:45:48 UTC the provider classified 108 trains as long-distance. One had no 
 The last three steps left all 102 previously estimated links unchanged. Journeys without an unresolved internal gap rose from 62 to 70 of 83. For example, 08575 and 17505 share the same 28 reported and scheduled stops in order. This corroborates six estimated links for 08575 without assigning it the departure times or identity of 17505.
 
 The check requires all 70 original study gap IDs and at least 117 estimates. Eighteen gaps remain, including disconnected tracks and two boundaries with coincident endpoints on 71813 and 71832. A zero-length boundary earns no estimate. This measures the availability of estimates on one sample. It cannot verify the track actually used.
+
+## Station boards
+
+Rebuild existing indexes with the importer above to include times. Older indexes still provide routes and station names. A missing board shows an unavailable message. The importer keeps stop order, suppresses prohibited pickups and drop-offs, and preserves GTFS hours after midnight.
+
+- `GET /api/stations?date=2026-12-19` lists rail stations and available coordinates.
+- Append `&code=17000` for the station’s calls on that service day. The server reads the same daily index as the journey resolver. It makes no provider request.
+
+The board starts at the fleet snapshot time in Madrid, or the current Madrid time while waiting. The whole-day view includes earlier calls. Times are scheduled. An overnight call shows its day offset on the originating service day. The board does not merge adjacent days or predict arrival times.
+
+A live link requires one timetable variant and one matching report for the service day, trip identifier and endpoints. A reported next station must also occur on that route. A separate list shows trains reporting this station as their next stop, even when their schedule cannot be matched. The board covers the station independently of map filters. Missing or conflicting schedule evidence never removes a train from SSE.

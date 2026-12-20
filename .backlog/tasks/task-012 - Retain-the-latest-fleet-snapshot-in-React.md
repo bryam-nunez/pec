@@ -1,11 +1,11 @@
 ---
 id: TASK-012
 title: Retain the latest fleet snapshot in React
-status: In Progress
+status: Done
 assignee:
   - '@codex'
 created_date: '2026-12-19T11:16:07Z'
-updated_date: '2026-12-19T11:18:28Z'
+updated_date: '2026-12-19T23:49:27Z'
 labels: []
 dependencies: []
 ordinal: 12000
@@ -33,6 +33,8 @@ Exercise same-count updates and initial rendering. Keep the latest validated sna
 
 <!-- SECTION:NOTES:BEGIN -->
 Chromium received the real initial null. Injecting two recorded 102-train events into the production page changed the longitude of ld-17113 in the rendered workspace props from -4.5857377 to -4.591029. Simulated reconnect and invalid data preserved it. Empty and null messages gave zero and waiting respectively. The same map node and one subscription remained.
+
+Reviewed completed criteria and verification recorded in dc9ed0c.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

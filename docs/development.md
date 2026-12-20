@@ -153,10 +153,10 @@ outside the border. The detailed extract excludes the islands, Ceuta and Melilla
 
 To see trains without a live provider, run `vp run storybook` and open **Control Center → Workspace**. The synthetic reports use coordinates from a 16 December 2026 recording (Renfe/Adif via RadarDeTrenes).
 
-- **Train Positions** shows six individual dots. **Reconnecting** keeps them visible with a warning.
+- **Train Positions** shows six individual dots. **Reconnecting** clears the trains and shows an error.
 - [Train Clusters](http://127.0.0.1:6006/?path=/story/control-center-workspace--train-clusters) shows four trains near Madrid and a single dot at Cádiz. Hover over Madrid to see four trains, two running late and a worst delay of seven minutes. The Cádiz dot shows the service and destination above train `00005`, 11 minutes late. Moving away or zooming closes the preview.
 - Select a train, then hover over the Madrid group. Its preview leaves the selection intact. Click or tap the group. The card closes, the route clears and the map centers on the group and zooms until one dot separates. Hover over the remaining three to see their delay summary. The footer still reads “5 trains”.
-- Click the remaining three. They share coordinates, so automatic zoom stops at 14.5. Check that the station area is still visible and manual zoom still works. Hover or tap to see a list on the map with `00002` first. Move into the list and choose a train. The floating card opens on the left, or above the bottom controls on narrow maps. Scroll through the stops and close it with ×, Escape or an empty spot on the map. The assistant stays visible throughout. Single dots such as `00005` open directly. Check that either selection centers the train in the uncovered map area. Pan away and wait for a fleet update. The map should stay put until you click the train again.
+- Click the remaining three. They share coordinates, so automatic zoom stops at 14.5. Check that the station area is still visible and manual zoom still works. Hover or tap to see a list on the map with `00002` first. Move into the list and choose a train. The floating card opens on the left, or above the bottom controls on narrow maps. Scroll through the stops and close it with ×, Escape or an empty spot on the map. The desktop assistant stays visible throughout. Single dots such as `00005` open directly. Check that either selection centers the train in the uncovered map area. Pan away and wait for a fleet update. The map should stay put until you click the train again.
 - [Unknown Delays](http://127.0.0.1:6006/?path=/story/control-center-workspace--unknown-delays) uses the same positions with all delays missing. Madrid still shows four trains. Both delay metrics read “Unknown”.
 - **Empty Fleet** and **Preview** clear the dots and counts. The footer distinguishes an empty fleet from waiting for data.
 
@@ -239,7 +239,7 @@ plus startup. Speed must be a positive finite number.
 
 ## Preview components in Storybook
 
-Run `vp run storybook` and open [Control Center → Workspace → Preview](http://127.0.0.1:6006/?path=/story/control-center-workspace--preview) or [Phone](http://127.0.0.1:6006/?path=/story/control-center-workspace--phone). The [stories](../app/ui/control-center/control-center.stories.tsx) render the [shell](../app/ui/control-center/control-center.tsx) independently of the fleet stream. Preview and Phone check the waiting state and layout. EmptyFleet shows zero trains and Reconnecting keeps the last count visible with a warning. At 48rem and above, the assistant spans the full right edge alongside the header, map and status bar. Below that width it moves underneath to keep the map readable.
+Run `vp run storybook` and open [Control Center → Workspace → Preview](http://127.0.0.1:6006/?path=/story/control-center-workspace--preview) or [Phone](http://127.0.0.1:6006/?path=/story/control-center-workspace--phone). The [stories](../app/ui/control-center/control-center.stories.tsx) render the [shell](../app/ui/control-center/control-center.tsx) independently of the fleet stream. Preview and Phone check the waiting state and layout. EmptyFleet shows zero trains and Reconnecting shows an error and removes the count. At 48rem and above, the assistant spans the full right edge alongside the header, map and status bar. Below that width the Assistant button opens a drawer.
 
 Place `*.stories.tsx` next to the component. Give each meaningful state a named export with example inputs in `args`. For [control center scenarios](architecture.md#grow-the-ui-through-examples), compose the real components with simulated snapshots. Run `vp run build:storybook` to create the static catalog in `storybook-static/`. The catalog build checks bundling. Run tests separately.
 
@@ -293,3 +293,22 @@ The [prepare-commit skill](../.agents/skills/prepare-commit/SKILL.md) writes a d
 ## Local task board
 
 Use Backlog.md 1.57.4 to manage tasks. Run `backlog board` for terminal Kanban or `backlog browser` for the local task editor. [Backlog settings](../.backlog/config.yaml) disable automatic commits and remote operations. Manage task records through the CLI or task editor. Link relevant source paths in the task and see the [architecture guide](architecture.md) for a walkthrough.
+
+## Passenger walkthrough
+
+Run `vp dev` with the [local timetables](railway-data.md#station-boards) for the fleet date. A new page starts at the mainland overview with an empty draft and no selection or filters.
+
+| Action                                               | Expected result                                                                                                                                                                                  |
+| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Press `/` and type `chamartn`                        | Search finds Chamartín despite the missing letter. Up and Down move through grouped results. Enter selects one.                                                                                  |
+| Search by train number, line, service or destination | A train opens its journey. A category filters the map. Selecting a hidden train clears conflicting filters.                                                                                      |
+| Press `F`                                            | Combine alternatives within a field. Each field narrows the others. Check the preview count, apply and remove individual chips.                                                                  |
+| Select the footer total, late count or worst delay   | Clear filters, narrow to late trains or center the most delayed matching train.                                                                                                                  |
+| Open the ring legend                                 | Teal means early or on time. Yellow, orange, red and dark red indicate 1–5, 6–15, 16–30 and over 30 minutes. Gray means unknown.                                                                 |
+| Press `+` or `-`                                     | Zoom the map. Station circles appear from zoom 9 and labels from 11.                                                                                                                             |
+| Select a train, then a stop                          | A unique next stop anchors earlier and upcoming stops. The station replaces the train card. Switch between departures and arrivals. Select a linked live train to return to its journey.         |
+| Open Assistant on a phone                            | A drawer shows the same draft as the desktop panel. Select a suggestion, edit it and remove the context chip. Switching selections updates context and preserves the draft. Sending is disabled. |
+| Drag or tap the handle on a narrow map               | The card expands or collapses above the map controls.                                                                                                                                            |
+| Press Escape or Home outside a text field            | Escape dismisses the active view. Home also clears filters and restores the overview. Search handles its own Escape.                                                                             |
+
+Search, filtering and station boards use local data. Selecting a train still uses the shared journey service. The assistant makes no requests and stores no drafts across reloads.

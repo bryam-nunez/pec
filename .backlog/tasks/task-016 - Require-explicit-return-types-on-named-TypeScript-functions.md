@@ -1,11 +1,11 @@
 ---
 id: TASK-016
 title: Require explicit return types on named TypeScript functions
-status: In Progress
+status: Done
 assignee:
   - '@codex'
 created_date: '2026-12-19T13:50:01Z'
-updated_date: '2026-12-19T13:59:27Z'
+updated_date: '2026-12-19T23:49:30Z'
 labels: []
 dependencies: []
 ordinal: 16000
@@ -33,6 +33,8 @@ Probe the installed rule on examples, configure existing tools, annotate the rep
 
 <!-- SECTION:NOTES:BEGIN -->
 Oxlint initially reported 50 missing annotations, including functions returning functions. The installed version allows named callback expressions and object methods when their calling context supplies a type. Added TS and TSX ast-grep examples and extended the existing hook to check TSX. Both hooks rejected unannotated examples and passed their annotated equivalents with the inline anonymous callbacks untouched.
+
+Reviewed completed criteria and verification recorded in 0b191e5.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

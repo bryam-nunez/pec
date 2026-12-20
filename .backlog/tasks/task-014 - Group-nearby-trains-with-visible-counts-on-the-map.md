@@ -1,11 +1,11 @@
 ---
 id: TASK-014
 title: Group nearby trains with visible counts on the map
-status: In Progress
+status: Done
 assignee:
   - '@codex'
 created_date: '2026-12-19T12:15:20Z'
-updated_date: '2026-12-19T12:25:51Z'
+updated_date: '2026-12-19T23:49:29Z'
 labels: []
 dependencies: []
 ordinal: 14000
@@ -34,6 +34,8 @@ Exercise a recorded shared location with a nearby train and a distant train. Con
 
 <!-- SECTION:NOTES:BEGIN -->
 Chromium initially showed three overlapping reports with no count at zoom 22. With the new layers the five-report example showed four near Madrid and a dot at Cádiz. At zoom 10 the Madrid group split into three and one. Zoom 22 kept the three distinct IDs in one group. Replacements changed three to two to one without moving the camera. Empty and null snapshots cleared all layers. At 1280 × 800 the 102-report recording yielded 14 groups and five individual dots, accounting for all 102 IDs once.
+
+Reviewed completed criteria and verification recorded in 9aeb1ac.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

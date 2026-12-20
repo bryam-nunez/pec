@@ -1,4 +1,5 @@
 "use client";
+import { type Controls, Legend, Sheet, useStations } from "./map-controls";
 
 import "maplibre-gl/dist/maplibre-gl.css";
 import type { GeoJSONSource } from "maplibre-gl";
@@ -10,6 +11,7 @@ import type { ClusterChoices, TrainSelection } from "../train-selection";
 import type { TrainLayer } from "./train-interactions";
 
 type MapProps = {
+  controls: Controls;
   children?: ReactNode;
   path?: RailPath | null;
   fleet: FleetSnapshot | null;
@@ -108,6 +110,7 @@ export function RailwayMap(props: MapProps): JSX.Element {
   const [choices, setChoices] = useState<ClusterChoices>();
   const view = useRailwayMap(props.onSelect, setChoices);
   const { container, cardArea, status, missingOverview, layer } = view;
+  useStations(layer, props.controls);
   const { fleet, selection, path } = props;
   // The map and the first fleet message can arrive in either order.
   useEffect(() => layer?.update(fleet, selection), [layer, fleet, selection]);
@@ -116,15 +119,21 @@ export function RailwayMap(props: MapProps): JSX.Element {
   return (
     <main aria-label="Railway map" className="@container relative min-w-0 bg-muted">
       <div ref={container} className="absolute! inset-0" />
+      {props.controls.toolbar}
       {/* Measure the available card space even before a train is selected. */}
       <div
         ref={cardArea}
-        className="pointer-events-none absolute inset-x-2 bottom-12 z-1 flex h-[48%] flex-col justify-end @min-[660px]:inset-x-auto @min-[660px]:top-4 @min-[660px]:left-4 @min-[660px]:h-auto @min-[660px]:w-[320px] @min-[660px]:justify-start"
+        className="card-area pointer-events-none absolute inset-x-2 bottom-12 z-1 flex h-[48%] flex-col justify-end @min-[660px]:inset-x-auto @min-[660px]:top-24 @min-[660px]:left-4 @min-[660px]:h-auto @min-[660px]:w-[320px] @min-[660px]:justify-start"
       >
-        {props.children}
+        {props.children && <Sheet area={cardArea}>{props.children}</Sheet>}
       </div>
-      {status === "ready" && layer && <HomeButton reset={layer.reset} />}
-      {choices && layer && (
+      {status === "ready" && layer && (
+        <>
+          <Legend />
+          <HomeButton reset={props.controls.reset} />
+        </>
+      )}
+      {fleet && choices && layer && (
         <TrainChoices
           choices={choices}
           fleet={props.fleet}
@@ -132,6 +141,17 @@ export function RailwayMap(props: MapProps): JSX.Element {
           dismiss={layer.dismiss}
         />
       )}
+      <MapStatus status={status} missingOverview={missingOverview} />
+    </main>
+  );
+}
+
+function MapStatus({
+  status,
+  missingOverview,
+}: Pick<RailwayMapState, "status" | "missingOverview">): JSX.Element {
+  return (
+    <>
       {missingOverview && status === "ready" && (
         <p
           role="status"
@@ -150,6 +170,6 @@ export function RailwayMap(props: MapProps): JSX.Element {
             : "Map unavailable. Check the local archive and WebGL support."}
         </p>
       )}
-    </main>
+    </>
   );
 }

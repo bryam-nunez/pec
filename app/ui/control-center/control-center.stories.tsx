@@ -17,6 +17,10 @@ type Story = StoryObj<typeof meta>;
 export const Preview: Story = {
   play: async ({ canvas }) => {
     const map = canvas.getByRole("main", { name: "Railway map" });
+    if (!window.matchMedia("(min-width: 48rem)").matches) {
+      await expect(canvas.getByRole("button", { name: "Open assistant" })).toBeVisible();
+      return;
+    }
     const assistant = canvas.getByRole("complementary", { name: "Assistant" });
     const header = canvas.getByRole("banner");
     const footer = canvas.getByRole("contentinfo");
@@ -26,18 +30,14 @@ export const Preview: Story = {
     await expect(assistant).toBeVisible();
     const area = map.getBoundingClientRect();
     const panel = assistant.getBoundingClientRect();
-    if (window.matchMedia("(min-width: 48rem)").matches) {
-      const top = header.getBoundingClientRect();
-      const bottom = footer.getBoundingClientRect();
-      await expect(panel.left).toBe(area.right);
-      await expect(panel.left).toBe(top.right);
-      await expect(panel.left).toBe(bottom.right);
-      await expect(panel.top).toBe(top.top);
-      await expect(panel.bottom).toBe(bottom.bottom);
-    } else {
-      await expect(panel.top).toBe(area.bottom);
-      await expect(panel.bottom).toBe(footer.getBoundingClientRect().top);
-    }
+
+    const top = header.getBoundingClientRect();
+    const bottom = footer.getBoundingClientRect();
+    await expect(panel.left).toBe(area.right);
+    await expect(panel.left).toBe(top.right);
+    await expect(panel.left).toBe(bottom.right);
+    await expect(panel.top).toBe(top.top);
+    await expect(panel.bottom).toBe(bottom.bottom);
   },
 };
 
@@ -183,6 +183,6 @@ export const TrainClusters: Story = {
 export const Reconnecting: Story = {
   args: { fleet, warning: "Reconnecting…" },
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole("contentinfo")).toHaveTextContent("6 trains · Reconnecting…");
+    await expect(canvas.getByRole("contentinfo")).toHaveTextContent("Reconnecting…");
   },
 };

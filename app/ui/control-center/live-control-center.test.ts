@@ -35,6 +35,8 @@ test("keeps the subscription through errors and closes it on cleanup", ({ onTest
   expect(constructor).toHaveBeenCalledWith("/api/fleet");
   source.onerror();
   expect(warn).toHaveBeenCalledWith("Reconnecting…");
+  source.onmessage({ data: '"unavailable"' });
+  expect(warn).toHaveBeenLastCalledWith("Feed interrupted · Reconnecting…");
   source.onmessage({ data: "broken" });
   expect(receive).not.toHaveBeenCalled();
   source.onmessage({ data: "null" });
@@ -68,4 +70,26 @@ test("delivers changed positions even when the fleet count stays the same", ({
 
   expect(receive).toHaveBeenNthCalledWith(1, first);
   expect(receive).toHaveBeenNthCalledWith(2, moved);
+});
+
+test("replace a closed EventSource and cancel pending retries on cleanup", ({ onTestFinished }) => {
+  vi.useFakeTimers();
+  const { source, constructor } = mockSource();
+  onTestFinished(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+  Object.assign(constructor, { CLOSED: 2 });
+  const stop = subscribeToFleet(
+    vi.fn<Parameters<typeof subscribeToFleet>[0]>(),
+    vi.fn<(warning: string) => void>(),
+  );
+  source.readyState = 2;
+  source.onerror();
+  vi.advanceTimersByTime(5000);
+  expect(constructor).toHaveBeenCalledTimes(2);
+  source.onerror();
+  stop();
+  vi.advanceTimersByTime(5000);
+  expect(constructor).toHaveBeenCalledTimes(2);
 });

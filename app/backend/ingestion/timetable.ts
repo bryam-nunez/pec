@@ -9,6 +9,12 @@ import type { RailwayError } from "./railway-provider.ts";
 
 const Timetable = Schema.Struct({
   railOnly: Schema.Literal(true),
+  times: Schema.optionalKey(
+    Schema.Record(
+      Schema.String,
+      Schema.Array(Schema.Array(Schema.Tuple([Schema.String, Schema.String]))),
+    ),
+  ),
   shapes: Schema.optionalKey(Schema.Record(Schema.String, Schema.Array(Coordinate))),
   coordinates: Schema.optionalKey(Schema.Record(Schema.String, Coordinate)),
   shapeIds: Schema.optionalKey(Schema.Record(Schema.String, Schema.String)),

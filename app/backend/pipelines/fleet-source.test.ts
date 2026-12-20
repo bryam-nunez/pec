@@ -6,7 +6,7 @@ import { runLive, playRecording } from "./fleet-source";
 
 const snapshot = { updatedAt: "2026-12-19T13:00:00.000Z", trains: [] };
 
-test("a broken feed reconnects and publishes the next valid event", async () => {
+test("a broken feed reconnects, resets backoff on a report and clears on EOF", async () => {
   const fleet = makeCurrentFleet();
   const controller = new AbortController();
   const open = vi.fn<() => Promise<ReadableStream<string>>>(
@@ -29,7 +29,7 @@ test("a broken feed reconnects and publishes the next valid event", async () => 
   await runLive(fleet, controller.signal, open, pause);
   expect(open).toHaveBeenCalledTimes(2);
   expect(delays).toEqual([97000, 5000]);
-  expect(Effect.runSync(fleet.current)).toEqual(snapshot);
+  expect(Effect.runSync(fleet.current)).toBeNull();
 });
 
 test("recorded playback finishes with the last snapshot for late passengers", async () => {

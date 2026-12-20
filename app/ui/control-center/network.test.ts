@@ -1,0 +1,39 @@
+import { expect, test } from "vite-plus/test";
+import { band, filtered, search, toggle, type Filter } from "./network";
+import { exampleFleet } from "./example-fleet";
+
+const trains = exampleFleet(3).trains.map((train, i) => ({
+  ...train,
+  line: ["C1", "C2", "C3"][i],
+  productName: "Cercanías",
+  destinationName: "Málaga",
+  delayMinutes: [0, 12, null][i],
+}));
+
+test("each delay maps to the same category on the map and in filters", () => {
+  expect([-3, 0, 1, 5, 6, 15, 16, 30, 31, null].map(band)).toEqual([0, 0, 1, 1, 2, 2, 3, 3, 4, 5]);
+});
+
+test("combine fields while accepting multiple options in one field", () => {
+  const filters: Filter[] = [
+    { field: "Line", value: "C2" },
+    { field: "Line", value: "C3" },
+    { field: "Delay", value: "Unknown" },
+  ];
+  expect(filtered(trains, filters)).toEqual([trains[2]]);
+  expect(filtered(trains, toggle(filters, filters[2]))).toEqual(trains.slice(1));
+});
+
+test("local search ignores accents, tolerates a typo and groups matching journeys", () => {
+  const stations = [{ name: "Madrid-Chamartín", code: "17000" }];
+  for (const query of ["chamartn", "chamatrin", "CHAMARTIN", "17000"]) {
+    expect(search(query, stations, trains)[0]).toEqual({ group: "Stations", station: stations[0] });
+  }
+  expect(search("c2 malaga", stations, trains)).toContainEqual({
+    group: "Trains",
+    train: trains[1],
+  });
+  expect(search("malag", stations, trains).at(-1)?.group).toBe("Destinations");
+  expect(search("cercanias", stations, trains).at(-1)?.group).toBe("Services");
+  expect(search("C1", stations, trains).at(-1)?.group).toBe("Lines");
+});

@@ -1,11 +1,11 @@
 ---
 id: TASK-039
 title: Clear train details when a passenger clicks a cluster
-status: In Progress
+status: Done
 assignee:
   - '@codex'
 created_date: '2026-12-19T23:08:24Z'
-updated_date: '2026-12-19T23:10:16Z'
+updated_date: '2026-12-19T23:49:49Z'
 labels: []
 dependencies: []
 modified_files:
@@ -27,6 +27,12 @@ ordinal: 39000
 <!-- SECTION:PLAN:BEGIN -->
 Exercise selection followed by cluster clicks, reuse the existing deselection callback and verify the map flow.
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Reviewed completed criteria and verification recorded in 95c9bcb.
+<!-- SECTION:NOTES:END -->
 
 ## Final Summary
 

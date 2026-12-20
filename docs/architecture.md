@@ -2,11 +2,11 @@
 
 PEC is a deployable [proof of concept](../assignment.md) for monitoring Spain’s railway network. The map is the main workspace. A right-hand assistant panel supports investigation without covering the map. Show a quiet network summary by default and reveal detail when the operator selects a train or incident.
 
-**Current checkout.** The [control center](../app/ui/control-center/control-center.tsx) shows an interactive [map](../app/ui/control-center/railway-map/railway-map.tsx) of mainland Spain with railway lines. The assistant stays mounted while train details appear over the map. It occupies the full height of the right column and follows the map on narrow screens. The [page](../app/page.tsx) reads the [current fleet](../app/backend/pipelines/current-fleet.ts) on each request. Before the first valid snapshot the footer says “Waiting for fleet data…” and leaves the map available. An empty snapshot reports zero trains.
+**Current checkout.** The [control center](../app/ui/control-center/control-center.tsx) shows an interactive [map](../app/ui/control-center/railway-map/railway-map.tsx) of mainland Spain with railway lines. The assistant stays mounted while train details appear over the map. It occupies the full right column on desktop and opens in a drawer on phones. See the [passenger walkthrough](development.md#passenger-walkthrough). The [page](../app/page.tsx) reads the [current fleet](../app/backend/pipelines/current-fleet.ts) on each request. Before the first valid snapshot the footer says “Waiting for fleet data…” and leaves the map available. An empty snapshot reports zero trains.
 
-One server process shares the latest validated snapshot in memory. Invalid input leaves it unchanged. A restart clears it. [Server startup](../instrumentation.ts) starts one [fleet source](../app/backend/pipelines/fleet-source.ts) per process. Development uses Vinext registration. The production start script sets `PEC_SERVE=1` to start at entry load before the first request. The source and state survive module reloads. Restart the server to change source settings or ingestion code.
+One server process shares the latest validated snapshot in memory. A failed publish never stores invalid input. When the live reader disconnects it clears the shared snapshot. A restart clears it. [Server startup](../instrumentation.ts) starts one [fleet source](../app/backend/pipelines/fleet-source.ts) per process. Development uses Vinext registration. The production start script sets `PEC_SERVE=1` to start at entry load before the first request. The source and state survive module reloads. Restart the server to change source settings or ingestion code.
 
-Live mode shares the recorder’s SSE parser. It treats blank origin, destination and next station codes as missing so one unknown stop cannot block a fleet update. A dropped connection, invalid event or 90 seconds without a valid snapshot triggers a reconnect. Retries start at five seconds and double up to a minute, respecting longer provider rate limits. A valid snapshot resets the delay. The header shows the last publication time. During upstream outages that value can age even if the browser remains connected. Recorded mode uses the existing replay clock instead. Chat remains pending.
+Live mode shares the recorder’s SSE parser. It treats blank origin, destination and next station codes as missing so one unknown stop cannot block a fleet update. A dropped connection, invalid event or 90 seconds without a valid snapshot triggers a reconnect. Retries start at five seconds and double up to a minute, respecting longer provider rate limits. A valid snapshot resets the delay. The header shows the last publication time. During upstream outages the server emits the JSON string `"unavailable"` to current and new subscribers and clears the timestamp. Recorded mode uses the existing replay clock instead. The assistant supports local drafts only.
 
 The [fleet endpoint](../app/api/fleet/route.ts) serves `GET /api/fleet` as Server-Sent Events. Each connection immediately receives the current value and then each new snapshot as JSON. The first message after connecting or reconnecting is `null` if the server is waiting for data. A snapshot with `trains: []` reports zero trains. Clients receive no earlier history. Disconnecting ends only that client's subscription.
 
@@ -14,7 +14,7 @@ The [live control center](../app/ui/control-center/live-control-center.tsx) star
 
 The map uses one GeoJSON source for trains. When the map is ready, React passes each snapshot and selection to the [train layer](../app/ui/control-center/railway-map/train-interactions.ts). It indexes reports by ID and calls `setData` with [one point per report](../app/ui/control-center/railway-map/train-points.ts). Each point carries the train's `id` and coordinates in longitude, latitude order. Replacing the collection removes departed trains and keeps the camera in place. Waiting and empty snapshots clear points, counts and previews.
 
-[MapLibre](../app/ui/control-center/railway-map/create-map.ts) groups nearby points using a 36-pixel cluster radius. The [train layers](../app/ui/control-center/railway-map/train-layers.ts) draw a teal dot for one train and a numbered circle for a group. The number counts reports close together on the map. They may be at different stations. Zooming in separates nearby positions. Trains sharing coordinates keep a count even at maximum zoom. The footer always includes the full snapshot, including trains outside the view.
+[MapLibre](../app/ui/control-center/railway-map/create-map.ts) groups nearby points using a 36-pixel cluster radius. The [train layers](../app/ui/control-center/railway-map/train-layers.ts) draw a teal dot for one train and a numbered circle for a group. The number counts reports close together on the map. They may be at different stations. Zooming in separates nearby positions. Trains sharing coordinates keep a count even at maximum zoom. The footer summarizes all matching trains, including those outside the viewport. The source receives the filtered snapshot. Cluster arcs represent the proportion of trains in each delay band.
 
 Individual previews, map choices and journey details share a [passenger label](../app/ui/control-center/train-label.tsx). Lead with the reported line or service and destination. Show the next station, delay and train number below. Older reports without a line, service or destination use the number as the heading. The badge uses the provider’s six-digit hex service color or a teal fallback. Several lines can share one color, so the text always identifies the line. Labels are display metadata and never change selection or trigger a timetable lookup.
 
@@ -22,7 +22,7 @@ For a group, MapLibre's `getClusterLeaves` returns the member points. The browse
 
 The map reuses one popup. After a snapshot changes, it checks what is under the pointer once the new points have rendered. Leaving the marker, navigating the map or replacing the fleet invalidates pending lookups. A late response cannot reopen an old preview.
 
-While the browser retries, the last fleet stays available and the footer shows “Reconnecting…”. A stopped connection shows “Disconnected”. Invalid messages preserve the fleet with a warning. Only a valid message clears the warning. A `null` message clears the fleet and restores the waiting state. Leaving the workspace closes the connection.
+The browser clears train markers, counts, train details and route geometry on an upstream outage, browser connection error or invalid event. The footer explains the failure. A valid snapshot restores the network. A `null` event returns to waiting. Scheduled station data can be viewed independently. Leaving the workspace closes the connection.
 
 ## How selection follows a train
 
@@ -34,7 +34,7 @@ Choose a row or click a single dot to open [journey details](../app/ui/control-c
 
 The [journey card](../app/ui/control-center/train-panel.tsx) floats at the upper left on maps at least 660 pixels wide. On narrower maps it sits above the bottom controls. The map measures the card area before selection to position the marker without resizing the map. The stop list scrolls within the card. Selecting another train updates that same card.
 
-Home cancels pending cluster clicks, dismisses previews and clears selection. The camera returns to the minimum zoom and center calculated for the current viewport. The live feed continues.
+Home cancels pending cluster clicks, dismisses previews and clears the search, filters and selection. The camera returns to the minimum zoom and center calculated for the current viewport. The live feed continues.
 
 The panel displays the current SSE report immediately. `GET /api/trains/{id}` returns `{ live, itinerary }` and `?view=path` returns `{ live, path }`. The [handler](../app/api/trains/[id]/route.ts) checks the fleet again after each [lookup](railway-data.md). Only an absent train returns 404. Missing or superseded evidence leaves a live report with no usable enrichment.
 
@@ -81,9 +81,7 @@ Suppose train 03112 is selected. Its delay changes from 5 to 17 minutes.
 1. **Ingestion** validates the provider snapshot and converts the delay to the agreed unit. The server owns the upstream connection, retry policy and provider limits. Opening another browser tab should reuse the feed.
 2. **The pipeline** runs operators in order. A pure operator calculates a delay from supplied times. An effectful operator can persist an observation. Use Effect to make external dependencies and possible failures explicit. Pass the observation time into pure calculations.
 3. **The API** sends the updated snapshot using the shared interface. The browser keeps the latest snapshot separately from the selected ID.
-4. **The UI** looks up 03112 in the new snapshot. The details now show 17 minutes without a second click. If the feed stops, show when the last update arrived and mark stale data. An unavailable feed and a valid empty fleet need distinct displays.
-
-A passenger-facing warning for stale upstream data remains open.
+4. **The UI** looks up 03112 in the new snapshot. The details now show 17 minutes without a second click. If the feed stops, remove live information and display the error. An unavailable feed and a valid empty fleet need distinct displays.
 
 ## Keep the interface stable
 

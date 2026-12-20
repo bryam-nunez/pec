@@ -1,11 +1,11 @@
 ---
 id: TASK-004
 title: Lock map inputs and verify reproducible outputs
-status: In Progress
+status: Done
 assignee:
   - '@codex'
 created_date: '2026-12-16T22:04:09Z'
-updated_date: '2026-12-16T22:11:33Z'
+updated_date: '2026-12-19T23:49:21Z'
 labels: []
 dependencies: []
 references:
@@ -41,6 +41,8 @@ Commit the exact mainland polygon and build metadata. Check version and SHA-256 
 
 <!-- SECTION:NOTES:BEGIN -->
 A clean extraction from the pinned 20261216 source produced the same railway GeoJSON. Repeated merges matched byte for byte. The previous experimental archive had 15 fewer references to an ocean tile, with identical tile payloads. Verified SHA-256 for both clean outputs. Isolated fixtures rejected boundary, build and output drift and preserved installed data.
+
+Reviewed completed criteria and verification recorded in 036ff0f.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
