@@ -118,7 +118,10 @@ test.each(["openai", "anthropic"])(
     expect(second).toContain("T-2");
     expect(second).toContain("17");
     expect(second).not.toMatch(/internal-|latitude|T-[134]/);
-    expect(result).toBe('{"delta":"Train T-2 is 17 minutes late."}\n{"done":true}\n');
+    const usage = provider === "anthropic" ? '{"tokens":4}\n' : "";
+    expect(result).toBe(
+      usage + '{"delta":"Train T-2 is 17 minutes late."}\n' + usage + '{"done":true}\n',
+    );
   },
 );
 
@@ -235,4 +238,19 @@ test("the model can look up an explicit public number without receiving internal
   const body = await new Response(requests.mock.calls[1][1]?.body).text();
   expect(body).toContain("Lake");
   expect(body).not.toContain("internal");
+});
+
+test.each([
+  ["set_map_view", { view: "late" }, '"map":"late"'],
+  ["search_guide", { query: "scheduled stops" }, "docs/railway-data.md"],
+  ["get_delay_alerts", {}, "unavailable"],
+] as const)("runs %s through the approved handlers", async (tool, args, expected) => {
+  requests
+    .mockResolvedValueOnce(openai(true, tool, JSON.stringify(args)))
+    .mockResolvedValueOnce(openai(false));
+  const text = await ask("openai");
+  expect(requests).toHaveBeenCalledTimes(2);
+  const body = await new Response(requests.mock.calls[1][1]?.body).text();
+  expect(tool === "get_delay_alerts" ? body : text).toContain(expected);
+  expect(text).toContain('"done":true');
 });

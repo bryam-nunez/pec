@@ -148,6 +148,7 @@ test("Anthropic sends the tab key and uses the versioned URL exactly once", asyn
   );
   expect(await events({ ...question, connection: tab })).toEqual([
     { delta: "A platform" },
+    { tokens: 4 },
     { done: true },
   ]);
   const [target, init] = fetchModel.mock.calls[0];

@@ -1,3 +1,4 @@
+import type { MapView } from "@/app/interfaces/chat-map";
 import { Schema } from "effect";
 import { chatEvent, chatAnswer, answerLimit, type ChatEvent } from "@/app/interfaces/chat";
 
@@ -24,19 +25,49 @@ function parseEvent(line: string): ChatEvent {
   return event;
 }
 
+export type Actions = { map?: (view: MapView) => void; usage?: (count: number) => void };
+
 export async function readAnswer(
   body: ReadableStream<Uint8Array>,
   update: (text: string) => void,
+  actions: Actions = {},
 ): Promise<string> {
   let answer = "";
+  let map: MapView | undefined;
+  const sources = new Set<string>();
   for await (const event of events(body)) {
+    if ("map" in event) {
+      map = event.map;
+      continue;
+    }
+    if ("tokens" in event) {
+      actions.usage?.(event.tokens);
+      continue;
+    }
+    if ("sources" in event) {
+      for (const name of event.sources) sources.add(name);
+      continue;
+    }
     if ("done" in event) {
-      if (!Schema.is(chatAnswer)({ answer })) throw new Error("Empty reply");
-      return answer;
+      return complete(answer, sources, map, actions);
     }
     answer += event.delta;
     if (answer.length > answerLimit) throw new Error("Reply too long");
     update(answer);
   }
   throw new Error("Incomplete reply");
+}
+
+function complete(
+  answer: string,
+  sources: Set<string>,
+  map: MapView | undefined,
+  actions: Actions,
+): string {
+  if (!Schema.is(chatAnswer)({ answer })) throw new Error("Empty reply");
+  const cited = sources.size
+    ? answer + "\n\n**References**\n" + Array.from(sources, (name) => "- " + name).join("\n")
+    : answer;
+  if (map) actions.map?.(map);
+  return cited.length <= answerLimit ? cited : answer;
 }

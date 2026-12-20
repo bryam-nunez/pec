@@ -1,3 +1,4 @@
+import { mapView } from "./chat-map";
 import { Schema } from "effect";
 import { connection } from "./model";
 
@@ -26,6 +27,9 @@ export const chatInput = Schema.Struct({
 export type ChatInput = typeof chatInput.Type;
 export type Turn = typeof turn.Type;
 export const chatEvent = Schema.Union([
+  Schema.Struct({ map: mapView }),
+  Schema.Struct({ tokens: Schema.Int }),
+  Schema.Struct({ sources: Schema.Array(Schema.String) }),
   Schema.Struct({ delta: Schema.String }),
   Schema.Struct({ done: Schema.Literal(true) }),
 ]);

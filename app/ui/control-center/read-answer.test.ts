@@ -24,3 +24,18 @@ test.each([
   if (!body) throw new Error("Missing test stream");
   await expect(readAnswer(body, () => undefined)).rejects.toThrow(/reply/);
 });
+
+test("only a completed answer applies a map action and citations stay unique", async () => {
+  const actions: string[] = [];
+  const text = '{"map":"late"}\n{"delta":"Answer"}\n{"sources":["guide","guide"]}\n';
+  const first = new Response(text).body;
+  const second = new Response(text + '{"done":true}\n').body;
+  if (!first || !second) throw new Error("Missing streams");
+  const hooks = { map: (view: string): number => actions.push(view) };
+  await expect(readAnswer(first, () => undefined, hooks)).rejects.toThrow("Incomplete");
+  expect(actions).toEqual([]);
+  expect(await readAnswer(second, () => undefined, hooks)).toBe(
+    "Answer\n\n**References**\n- guide",
+  );
+  expect(actions).toEqual(["late"]);
+});

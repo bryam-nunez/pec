@@ -1,4 +1,5 @@
-import { readAnswer } from "./read-answer";
+import { useActivity, type Activity } from "./activity";
+import { readAnswer, type Actions } from "./read-answer";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { historyLimit, questionLimit, type ChatInput, type Turn } from "@/app/interfaces/chat";
 
@@ -6,6 +7,7 @@ async function requestAnswer(
   input: ChatInput,
   signal: AbortSignal,
   update: (text: string) => void,
+  actions: Actions,
 ): Promise<string> {
   const response = await fetch("/api/chat", {
     method: "POST",
@@ -16,10 +18,11 @@ async function requestAnswer(
     signal,
   });
   if (!response.ok || !response.body) throw new Error("Chat unavailable");
-  return readAnswer(response.body, update);
+  return readAnswer(response.body, update, actions);
 }
 
 export type Chat = {
+  stats: Activity;
   turns: Turn[];
   pending?: string;
   partial: string;
@@ -60,7 +63,12 @@ function useChatHistory(): {
   };
 }
 
-export function useChat(connection: ChatInput["connection"], clearDraft: () => void): Chat {
+export function useChat(
+  connection: ChatInput["connection"],
+  clearDraft: () => void,
+  map: Actions["map"],
+): Chat {
+  const { stats, measure } = useActivity();
   const history = useChatHistory();
   const [pending, setPending] = useState<string>();
   const [partial, setPartial] = useState("");
@@ -84,13 +92,8 @@ export function useChat(connection: ChatInput["connection"], clearDraft: () => v
     setPending(question);
     setPartial("");
     const turns = history.turns.slice(-historyLimit);
-    void requestAnswer(
-      { question, history: turns, connection, selection },
-      controller.signal,
-      (text) => {
-        if (!controller.signal.aborted) setPartial(text);
-      },
-    )
+    const input = { question, history: turns, connection, selection };
+    void measuredAnswer(input, controller.signal, measure, { map, update: setPartial })
       .then((answer) => {
         if (controller.signal.aborted) return;
         history.setTurns([...history.turns, { question, answer }]);
@@ -105,7 +108,7 @@ export function useChat(connection: ChatInput["connection"], clearDraft: () => v
         setPending(undefined);
       });
   }
-  return { turns: history.turns, pending, partial, error, send, clear, undo: history.undo };
+  return { stats, turns: history.turns, pending, partial, error, send, clear, undo: history.undo };
 }
 
 function newChatKey(event: KeyboardEvent): boolean {
@@ -142,4 +145,29 @@ export function useNewChatShortcut(chat: Chat, configured: boolean): void {
     document.addEventListener("keydown", handle);
     return (): void => document.removeEventListener("keydown", handle);
   }, [configured]);
+}
+
+function measuredAnswer(
+  input: ChatInput,
+  signal: AbortSignal,
+  measure: ReturnType<typeof useActivity>["measure"],
+  ui: { map: Actions["map"]; update: (text: string) => void },
+): Promise<string> {
+  return measure(
+    (usage) =>
+      requestAnswer(
+        input,
+        signal,
+        (text) => {
+          if (!signal.aborted) ui.update(text);
+        },
+        {
+          usage,
+          map: (view) => {
+            if (!signal.aborted) ui.map?.(view);
+          },
+        },
+      ),
+    signal,
+  );
 }

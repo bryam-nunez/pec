@@ -1,0 +1,24 @@
+import { fleetQuestions } from "./fleet-questions";
+import type { ChatInput } from "@/app/interfaces/chat";
+import { Effect } from "effect";
+import type { Toolkit } from "effect/ai";
+import type { railwayTools } from "../operators/intelligence/effectful/railway-tools";
+import { searchGuide } from "../operators/intelligence/pure/guide";
+import { delayAlerts } from "../operators/intelligence/pure/delay-alerts";
+import { currentFleet } from "./fleet";
+import { recording } from "./settings";
+const extras: Pick<
+  Toolkit.HandlersFrom<typeof railwayTools.tools>,
+  "set_map_view" | "get_delay_alerts" | "search_guide"
+> = {
+  set_map_view: ({ view }) => Effect.succeed(view),
+  get_delay_alerts: () =>
+    Effect.map(currentFleet.current, (snapshot) => delayAlerts(snapshot, recording !== undefined)),
+  search_guide: ({ query }) => Effect.succeed(searchGuide(query)),
+};
+
+export function passengerHandlers(
+  selection: ChatInput["selection"],
+): typeof extras & ReturnType<typeof fleetQuestions> {
+  return { ...extras, ...fleetQuestions(selection, recording !== undefined) };
+}

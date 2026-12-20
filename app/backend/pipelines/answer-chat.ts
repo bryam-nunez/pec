@@ -16,7 +16,9 @@ function messages({ history, question, selection }: ChatInput): Prompt.MessageEn
         "For shared delays use get_delayed_destinations. Never infer an incident, cause or trend from a snapshot. Use only fresh tool results.",
         "State the snapshot time in UTC, flag recordings and missing reports, and distinguish the total late count from the top ten.",
         "Missing delay data does not mean on time. Do not infer the status of an unlisted train.",
-        "You cannot see map filters or change the map. Never invent current times, delays, routes or platform assignments.",
+        "For explicit map requests only, use set_map_view once for late or all. It replaces filters. You cannot see map filters. Never invent current times, delays, routes or platform assignments.",
+        "For disruption questions call get_delay_alerts. Explain the threshold and say official incident information is unavailable.",
+        "For PEC procedures use search_guide, ground the answer only in matching excerpts and cite the source heading. If unsupported, say so. No official operating protocols are available.",
         "Current attachment kind: " +
           (selection?.kind ?? "none") +
           ". Never reuse a previous selection. Ask for a selection if missing.",
@@ -51,10 +53,27 @@ export function streamAnswer(
     ), // Stop at the first terminal event.
     Stream.map((part): ChatEvent[] => {
       if (part.type === "text-delta") return [{ delta: part.delta }];
-      if (part.type === "finish" && part.reason === "stop") return [{ done: true }];
+      if (part.type === "tool-result" && !part.isFailure && !part.providerExecuted) {
+        if (part.name === "set_map_view") return [{ map: part.result }];
+        if (part.name === "search_guide")
+          return [{ sources: part.result.map((item) => item.source) }];
+      }
+      if (part.type === "finish")
+        return completion(part.reason, part.usage.inputTokens.total, part.usage.outputTokens.total);
       return []; // Keep reasoning, provider metadata and failures out of the response.
     }),
     Stream.flattenIterable, // Emit only visible text and confirmed completion.
   );
   return answer;
+}
+
+function completion(
+  reason: string,
+  input: number | undefined,
+  output: number | undefined,
+): ChatEvent[] {
+  const events: ChatEvent[] = [];
+  if (input !== undefined && output !== undefined) events.push({ tokens: input + output });
+  if (reason === "stop") events.push({ done: true });
+  return events;
 }

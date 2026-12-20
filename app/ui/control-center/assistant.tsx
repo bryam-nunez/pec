@@ -1,5 +1,7 @@
+import { ChatHeader } from "./chat-header";
+import type { MapView } from "@/app/interfaces/chat-map";
 import { Answer } from "./answer";
-import { ModelSettings, SettingsButton } from "./model-settings";
+import { ModelSettings } from "./model-settings";
 import { useModelSettings, type ModelState } from "./use-model-settings";
 import { type JSX, useState, useRef, useEffect } from "react";
 import { type Focus, focusKey, contextLabel, attachment } from "./chat-focus";
@@ -8,11 +10,12 @@ import { questionLimit } from "@/app/interfaces/chat";
 
 type AssistantProps = {
   focus: Focus;
+  map?: (view: MapView) => void;
   open: boolean;
   close: () => void;
 };
 
-export function Assistant({ focus, open, close }: AssistantProps): JSX.Element {
+export function Assistant({ focus, open, close, map }: AssistantProps): JSX.Element {
   const model = useModelSettings();
   const [draft, setDraft] = useState("");
   return (
@@ -39,6 +42,7 @@ export function Assistant({ focus, open, close }: AssistantProps): JSX.Element {
         <Conversation
           key={model.settings.revision}
           close={close}
+          map={map}
           focus={focus}
           model={model}
           draft={draft}
@@ -46,33 +50,6 @@ export function Assistant({ focus, open, close }: AssistantProps): JSX.Element {
         />
       </aside>
     </>
-  );
-}
-
-function ClearButton({ clear }: { clear: () => void }): JSX.Element {
-  return (
-    <button
-      type="button"
-      title="Clear conversation (Ctrl+Shift+O)"
-      aria-keyshortcuts="Control+Shift+O"
-      aria-label="Clear conversation"
-      onClick={clear}
-      className="grid size-10 place-items-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground"
-    >
-      <svg
-        aria-hidden="true"
-        width="19"
-        height="19"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.8"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      >
-        <path d="M3 6h18M9 6V3h6v3M5 6l1 14a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1l1-14M10 10v7m4-7v7" />
-      </svg>
-    </button>
   );
 }
 
@@ -99,26 +76,21 @@ function SetupNotice({ model }: { model: ModelState }): JSX.Element {
 type ConversationProps = {
   close: () => void;
   focus: Focus;
+  map?: (view: MapView) => void;
   model: ModelState;
   draft: string;
   setDraft: (value: string) => void;
 };
-function Conversation({ close, focus, model, draft, setDraft }: ConversationProps): JSX.Element {
+function Conversation(props: ConversationProps): JSX.Element {
+  const { close, focus, model, draft, setDraft, map } = props;
   const { custom, connection } = model.settings;
-  const chat = useChat(custom ? connection : "server", () => setDraft(""));
+  const chat = useChat(custom ? connection : "server", () => setDraft(""), map);
   const name = custom ? connection.name : model.options?.server?.name;
   const configured = model.state === "configured";
   useNewChatShortcut(chat, configured);
   return (
     <>
-      <div className="assistant-header flex items-center gap-1 border-b px-4 py-3">
-        <h2 className="mr-auto font-semibold">AI assistant</h2>
-        {(chat.turns.length > 0 || chat.pending) && <ClearButton clear={chat.clear} />}
-        <SettingsButton open={model.open} />
-        <button className="size-9 md:hidden" aria-label="Close AI assistant" onClick={close}>
-          ✕
-        </button>
-      </div>
+      <ChatHeader chat={chat} close={close} open={model.open} />
       {chat.undo && (
         <div
           role="status"

@@ -1,4 +1,4 @@
-import { fleetQuestions } from "./fleet-questions";
+import { passengerHandlers } from "./passenger-tools";
 import { Effect, type Layer } from "effect";
 import {
   railwayTools,
@@ -17,7 +17,7 @@ const missing = Effect.succeed({ status: "no-selection" } as const);
 
 export function railwayHandlers(selection: ChatInput["selection"]): Layer.Layer<RailwayHandlers> {
   return railwayTools.toLayer({
-    ...fleetQuestions(selection, recorded),
+    ...passengerHandlers(selection),
     get_station_trains: () =>
       selection?.kind === "station"
         ? Effect.map(currentFleet.current, (snapshot) =>
