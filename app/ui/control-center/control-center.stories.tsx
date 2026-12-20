@@ -14,6 +14,26 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
+async function checkAlignment(
+  map: HTMLElement,
+  assistant: HTMLElement,
+  header: HTMLElement,
+  footer: HTMLElement,
+): Promise<void> {
+  const area = map.getBoundingClientRect();
+  const panel = assistant.getBoundingClientRect();
+
+  const top = header.getBoundingClientRect();
+  const bottom = footer.getBoundingClientRect();
+  await expect(panel.left).toBe(area.right);
+  await expect(panel.left).toBe(top.right);
+  await expect(panel.left).toBe(bottom.right);
+  await expect(panel.top).toBe(top.top);
+  const title = within(assistant).getByRole("heading", { name: "AI assistant" });
+  await expect(title.parentElement?.getBoundingClientRect().bottom).toBe(top.bottom);
+  await expect(panel.bottom).toBe(bottom.bottom);
+}
+
 export const Preview: Story = {
   play: async ({ canvas }) => {
     const map = canvas.getByRole("main", { name: "Railway map" });
@@ -28,22 +48,28 @@ export const Preview: Story = {
     await expect(footer).toHaveTextContent("Waiting for fleet data…");
     await expect(map).toBeVisible();
     await expect(assistant).toBeVisible();
-    const area = map.getBoundingClientRect();
-    const panel = assistant.getBoundingClientRect();
-
-    const top = header.getBoundingClientRect();
-    const bottom = footer.getBoundingClientRect();
-    await expect(panel.left).toBe(area.right);
-    await expect(panel.left).toBe(top.right);
-    await expect(panel.left).toBe(bottom.right);
-    await expect(panel.top).toBe(top.top);
-    await expect(panel.bottom).toBe(bottom.bottom);
+    await checkAlignment(map, assistant, header, footer);
   },
 };
 
 export const Phone: Story = {
   ...Preview,
   globals: { viewport: { value: "mobile1", isRotated: false } },
+};
+
+export const PhoneSettings: Story = {
+  ...Phone,
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Open AI assistant" }));
+    const gear = canvas.getByRole("button", { name: "Model settings" });
+    await userEvent.click(gear);
+    const dialog = canvas.getByRole("dialog", { name: "Model settings" });
+    await expect(dialog).toBeVisible();
+    await userEvent.keyboard("f");
+    await expect(canvas.queryByRole("complementary", { name: "Filters" })).not.toBeInTheDocument();
+    await userEvent.click(canvas.getByRole("button", { name: "Close model settings" }));
+    await expect(gear).toBeVisible();
+  },
 };
 
 export const TrainStops: Story = {

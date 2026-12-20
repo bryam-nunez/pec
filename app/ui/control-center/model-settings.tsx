@@ -1,107 +1,77 @@
-import { type JSX, useState } from "react";
-import { Schema } from "effect";
-import {
-  checkResponse,
-  modelOptions,
-  type CheckResult,
-  type Connection,
-  type ModelOptions,
-} from "@/app/interfaces/model";
+import type { JSX } from "react";
+import type { Connection, ModelOptions } from "@/app/interfaces/model";
+import type { ModelState, SettingsState } from "./use-model-settings";
 
-const messages: Record<CheckResult, string> = {
-  connected: "Connected",
-  unauthorized: "Token rejected. Check provider access.",
-  limited: "Provider rate limit reached. Try later.",
-  invalid: "Check the approved URL, model and token.",
-  unavailable: "No usable reply. Check the URL, model and provider.",
-};
-
-async function load(): Promise<ModelOptions> {
-  const response = await fetch("/api/model", { cache: "no-store" });
-  if (!response.ok) throw new Error("Missing settings");
-  const data: unknown = await response.json();
-  if (!Schema.is(modelOptions)(data)) throw new Error("Invalid settings");
-  return data;
-}
-
-async function verify(input: Connection | "server"): Promise<string> {
-  const response = await fetch("/api/model", {
-    method: "POST",
-    headers: { "Content-Type": "application/json", "X-PEC-Action": "test-model" },
-    body: JSON.stringify(input),
-  });
-  const result: unknown = await response.json();
-  return Schema.is(checkResponse)(result) ? messages[result.status] : messages.unavailable;
-}
-
-export function ModelSettings(): JSX.Element {
-  const [options, setOptions] = useState<ModelOptions>();
-  const [error, setError] = useState(false);
-  function open(): void {
-    setError(false);
-    void load()
-      .then(setOptions)
-      .catch(() => setError(true));
-  }
+function SettingsButton({ open }: { open: () => void }): JSX.Element {
   return (
-    <details
-      className="mx-4 rounded-xl border p-3 text-sm"
-      onToggle={(event) => {
-        if (event.currentTarget.open && !options) open();
-      }}
+    <button
+      type="button"
+      aria-label="Model settings"
+      title="Model settings"
+      aria-haspopup="dialog"
+      className="grid size-10 place-items-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground"
+      onClick={open}
     >
-      <summary className="cursor-pointer font-semibold">Model settings</summary>
-      {options ? (
-        <Settings options={options} />
-      ) : error ? (
-        <button onClick={open}>Retry loading settings</button>
-      ) : (
-        <p>Loading…</p>
-      )}
-    </details>
+      <svg
+        aria-hidden="true"
+        width="20"
+        height="20"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinejoin="round"
+      >
+        <path d="M10 2h4l.6 2.5 2 .9 2.3-1.3 2.9 4.8-2.1 1.6v3l2.1 1.6-2.9 4.8-2.3-1.3-2 .9L14 22h-4l-.6-2.5-2-.9-2.3 1.3-2.9-4.8 2.1-1.6v-3L2.2 8.9l2.9-4.8 2.3 1.3 2-.9Z" />
+        <circle cx="12" cy="12" r="3.5" />
+      </svg>
+    </button>
+  );
+}
+
+export function ModelSettings({ model }: { model: ModelState }): JSX.Element {
+  const { dialog, open, options, settings, state } = model;
+  return (
+    <>
+      <SettingsButton open={open} />
+      <dialog
+        ref={dialog}
+        aria-labelledby="model-title"
+        onKeyDown={(event) => event.stopPropagation()}
+        className="m-auto max-h-[90dvh] w-[min(26rem,92vw)] overflow-y-auto rounded-2xl border bg-background p-5 text-sm text-foreground shadow-xl backdrop:bg-black/35"
+      >
+        <div className="mb-3 flex items-center justify-between">
+          <h2 id="model-title" className="text-base font-semibold">
+            Model settings
+          </h2>
+          <button
+            type="button"
+            aria-label="Close model settings"
+            className="size-9 rounded-lg hover:bg-muted"
+            onClick={() => dialog.current?.close()}
+          >
+            ✕
+          </button>
+        </div>
+        {options ? (
+          <Settings options={options} settings={settings} />
+        ) : state === "unavailable" ? (
+          <p role="status">
+            Settings are unavailable. Check your connection, then reopen Model settings.
+          </p>
+        ) : (
+          <p>Loading…</p>
+        )}
+      </dialog>
+    </>
   );
 }
 
 const field = "block w-full min-w-0 rounded-lg border p-2 text-sm";
-type SettingsState = {
-  custom: boolean;
-  switchSource: (tab: boolean) => void;
-  status: string;
-  connection: Connection;
-  update: FieldsProps["update"];
-  test: () => void;
-};
-function useSettings(options: ModelOptions): SettingsState {
+type SettingsProps = { options: ModelOptions; settings: SettingsState };
+function Settings({ options, settings }: SettingsProps): JSX.Element {
   const { server, endpoints } = options;
-  const [custom, setCustom] = useState(!server);
-  const [status, setStatus] = useState("");
-  const [connection, setConnection] = useState<Connection>({
-    provider: server?.provider ?? "openai",
-    url: endpoints[0] ?? "",
-    model: server?.model ?? "",
-    name: server?.name ?? "",
-    token: "",
-  });
-  function update(patch: Partial<Connection>): void {
-    setStatus("");
-    setConnection({ ...connection, ...patch });
-  }
-  function test(): void {
-    setStatus("Testing…");
-    void verify(custom ? connection : "server")
-      .then(setStatus)
-      .catch(() => setStatus(messages.unavailable));
-  }
-  function switchSource(tab: boolean): void {
-    setCustom(tab);
-    setStatus("");
-  }
-  return { custom, switchSource, status, connection, update, test };
-}
-
-function Settings({ options }: { options: ModelOptions }): JSX.Element {
-  const { server, endpoints } = options;
-  const { custom, switchSource, status, connection, update, test } = useSettings(options);
+  const { custom, switchSource, status, connection, update, test } = settings;
   if (!endpoints.length) return <p>Set PEC_AI_URL or PEC_AI_ALLOWED_URLS on the server first.</p>;
   return (
     <form

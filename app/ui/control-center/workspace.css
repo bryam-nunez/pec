@@ -73,6 +73,14 @@
   position: relative;
   z-index: 6;
 }
+@media (min-width: 48rem) {
+  .network-header,
+  .assistant-header {
+    height: 3rem;
+    padding-block: 0;
+    flex-shrink: 0;
+  }
+}
 .workspace footer .late-toggle {
   display: inline-flex;
   align-items: center;

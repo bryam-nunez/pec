@@ -1,15 +1,10 @@
 import { ModelSettings } from "./model-settings";
+import { useModelSettings, type ModelState } from "./use-model-settings";
 import { type JSX, useState } from "react";
 import type { TrainPosition } from "@/app/interfaces/fleet";
 import type { Station } from "@/app/interfaces/stations";
 
 type Focus = { train?: TrainPosition; station?: Station; line?: string };
-function prompts({ train, station, line }: Focus): string[] {
-  if (train) return ["Where does this train stop next?", "Is my train running late?"];
-  if (station) return ["What are the next departures?", "Which trains are arriving here?"];
-  if (line) return ["Which stops are on this line?", "Are there delays on this line?"];
-  return ["Which trains are running late?", "Help me find a station"];
-}
 function Context({ label }: { label?: string }): JSX.Element | null {
   const [removed, setRemoved] = useState(false);
   if (!label || removed) return null;
@@ -30,6 +25,8 @@ type AssistantProps = {
 };
 
 export function Assistant({ focus, open, close }: AssistantProps): JSX.Element {
+  const model = useModelSettings();
+  const configured = model.state === "configured";
   return (
     <>
       {open && (
@@ -50,45 +47,50 @@ export function Assistant({ focus, open, close }: AssistantProps): JSX.Element {
           }
         }}
       >
-        <div className="flex items-center justify-between border-b p-4">
-          <h2 className="font-semibold">AI assistant</h2>
+        <div className="assistant-header flex items-center gap-1 border-b px-4 py-3">
+          <h2 className="mr-auto font-semibold">AI assistant</h2>
+          <ModelSettings model={model} />
           <button className="size-9 md:hidden" aria-label="Close AI assistant" onClick={close}>
             ✕
           </button>
         </div>
-        <div className="mt-auto overflow-y-auto py-4">
-          <ModelSettings />
-          <Draft focus={focus} />
+        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto pb-4">
+          <div className="my-auto shrink-0">{!configured && <SetupNotice model={model} />}</div>
+          <fieldset disabled={!configured} className="min-w-0 shrink-0 disabled:opacity-45">
+            <Draft focus={focus} configured={configured} />
+          </fieldset>
         </div>
       </aside>
     </>
   );
 }
 
-function Draft({ focus }: { focus: Focus }): JSX.Element {
+function SetupNotice({ model }: { model: ModelState }): JSX.Element {
+  if (model.state === "checking")
+    return (
+      <p role="status" className="px-4 text-sm text-muted-foreground">
+        Checking AI configuration…
+      </p>
+    );
+  return (
+    <div role="status" className="mx-4 rounded-xl border bg-muted p-4 text-sm">
+      <strong>
+        {model.state === "unavailable" ? "Couldn’t load AI settings" : "AI not configured"}
+      </strong>
+      <p className="mt-1 text-muted-foreground">
+        Click the <strong>Model settings</strong> gear beside <strong>AI assistant</strong> to
+        configure AI.
+      </p>
+    </div>
+  );
+}
+
+function Draft({ focus, configured }: { focus: Focus; configured: boolean }): JSX.Element {
   const [draft, setDraft] = useState("");
   const { train, station, line } = focus;
   const label = contextLabel(focus);
   return (
-    <div className="grid gap-3 p-4 text-sm">
-      <div className="flex items-center justify-between">
-        <strong>Ask about your journey</strong>
-        <span className="rounded-full bg-muted px-2 py-1 text-xs text-muted-foreground">
-          Preview
-        </span>
-      </div>
-      {prompts(focus).map((prompt) => (
-        <button
-          key={prompt}
-          className="rounded-xl border p-3 text-left hover:bg-muted"
-          onClick={() => {
-            setDraft(prompt);
-            document.getElementById("question")?.focus();
-          }}
-        >
-          {prompt}
-        </button>
-      ))}
+    <div className="p-4 text-sm">
       <div className="grid gap-2 rounded-xl border p-3 focus-within:ring-2 focus-within:ring-teal-700">
         <Context key={train?.id ?? station?.code ?? line ?? "empty"} label={label} />
         <textarea
@@ -101,8 +103,8 @@ function Draft({ focus }: { focus: Focus }): JSX.Element {
           onChange={(event) => setDraft(event.target.value)}
         />
         <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
-          Sending is unavailable in preview.
-          <button disabled className="rounded-lg bg-muted px-3 py-2">
+          {configured && "Sending is unavailable in preview."}
+          <button disabled className="ml-auto rounded-lg bg-muted px-3 py-2">
             Send ↑
           </button>
         </div>

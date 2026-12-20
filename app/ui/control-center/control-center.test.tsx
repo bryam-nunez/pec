@@ -38,11 +38,16 @@ test("identifies recorded snapshots in the header", () => {
   expect(page).not.toContain("Live feed");
 });
 
-test("passengers can draft questions locally while sending stays disabled", () => {
+test("chat stays disabled while the assistant checks configuration", () => {
   const page = renderToStaticMarkup(<ControlCenter fleet={exampleFleet(1)} />);
   expect(page).toContain('aria-label="Question for the assistant"');
-  expect(page).toContain("Model settings");
-  expect(page).toContain("Sending is unavailable in preview.");
+  expect(page).toMatch(/AI assistant<\/h2><button[^>]*aria-label="Model settings"/);
+  expect(page).toContain('aria-haspopup="dialog"');
+  expect(page).toContain('aria-labelledby="model-title"');
+  expect(page).toContain("Checking AI configuration");
+  expect(page).not.toContain("Ask about your journey");
+  expect(page).not.toContain("Which trains are running late?");
+  expect(page).toMatch(/<fieldset disabled=""[^>]*>.*Question for the assistant/);
   expect(page).toMatch(/<button disabled=""[^>]*>Send/);
 });
 

@@ -10,7 +10,9 @@ PEC requires no database. The server keeps the current fleet and lookup caches i
 
 ## Test an AI connection
 
-In **AI → Model settings**, choose the server configuration or enter a token for this tab. **Test connection** sends only “Reply with OK.” through PEC. A successful response verifies the model can return text. Chat and railway tools remain disabled.
+Without a configured provider, the assistant shows **AI not configured** and disables drafting. Clearing the tab token disables drafting again and keeps the existing draft.
+
+Click the **Model settings** gear beside **AI assistant**. Choose the server configuration or enter a token for this tab. **Test connection** sends only “Reply with OK.” through PEC. A successful response verifies the model can return text. Chat and railway tools remain disabled.
 
 For local development, set these variables in the Git-ignored `.env.local` and restart `vp dev`. For a production server or container, inject them at runtime. Keep tokens out of client-prefixed variables and images.
 

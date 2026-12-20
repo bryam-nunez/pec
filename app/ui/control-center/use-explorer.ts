@@ -34,7 +34,8 @@ function modified(e: KeyboardEvent): boolean {
 function useKeys(layer: TrainLayer | undefined, reset: () => void, escape: () => void): void {
   useEffect(() => {
     function handle(e: KeyboardEvent): void {
-      if (modified(e)) return;
+      // A modal owns its keyboard shortcuts, including the native Escape action.
+      if (modified(e) || document.querySelector("dialog:modal")) return;
       if (
         e.target instanceof HTMLElement &&
         e.target.closest("input,textarea,select,[contenteditable=true]")
