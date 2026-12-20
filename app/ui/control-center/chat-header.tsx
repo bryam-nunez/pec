@@ -1,5 +1,3 @@
-import type { FleetSnapshot } from "@/app/interfaces/fleet";
-import { ActivityPanel } from "./activity";
 import { SettingsButton } from "./model-settings";
 import type { Chat } from "./use-chat";
 import type { JSX } from "react";
@@ -33,12 +31,10 @@ function ClearButton({ clear }: { clear: () => void }): JSX.Element {
 
 export function ChatHeader({
   chat,
-  fleet,
   close,
   open,
 }: {
   chat: Chat;
-  fleet?: FleetSnapshot | null;
   close: () => void;
   open: () => void;
 }): JSX.Element {
@@ -46,7 +42,6 @@ export function ChatHeader({
     <div className="assistant-header flex items-center gap-1 border-b px-4 py-3">
       <h2 className="mr-auto font-semibold">AI assistant</h2>
       {(chat.turns.length > 0 || chat.pending) && <ClearButton clear={chat.clear} />}
-      {chat.stats.requests > 0 && <ActivityPanel stats={chat.stats} fleet={fleet} />}
       <SettingsButton open={open} />
       <button className="size-9 md:hidden" aria-label="Close AI assistant" onClick={close}>
         ✕

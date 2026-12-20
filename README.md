@@ -69,7 +69,7 @@ Ask **“What were last month’s delay statistics?”** for [RadarDeTrenes punc
 
 Ask **“How does PEC verify scheduled stops?”** for a cited explanation from the local railway guide. The provider can receive up to three relevant passages. Guide references open the relevant GitHub heading and source files. Retrieval uses bundled documentation and makes no GitHub requests. PEC has no official operating manuals.
 
-After your first request, open **AI activity** beside the assistant title to see finished chat requests, errors, cancellations, last request duration and reported tokens for this tab and configuration. The panel also shows fleet totals, median and p95 request duration over the last 50 requests. Missing token reports are excluded. Reloading or switching configuration resets the counters.
+Use the pulse button in the main header for [AI usage and response times](#monitoring) across tabs.
 
 A tool-assisted answer can use up to four model requests. The connection test checks basic text generation only.
 

@@ -3,7 +3,6 @@ import { expect, test, vi } from "vite-plus/test";
 import { mapControls, type MapTarget } from "./map-commands";
 import { filtered, type Filter } from "./network";
 import { exampleFleet } from "./example-fleet";
-import { initial, record, percentile } from "./activity-summary";
 
 const trains = exampleFleet(2).trains.map((train, i) => ({
   ...train,
@@ -58,19 +57,6 @@ test("select a unique public number after narrowing the map", () => {
   target.visible = [trains[1]];
   controls.showView({ trainCode: "05668" });
   expect(target.select).toHaveBeenCalledWith(trains[1]);
-});
-test("activity retains the last 50 durations and counts missing usage separately", () => {
-  let stats = initial;
-  for (let elapsed = 1; elapsed <= 51; elapsed++)
-    stats = record(stats, {
-      elapsed,
-      failed: elapsed === 1,
-      cancelled: elapsed === 2,
-      tokens: elapsed === 3 ? 5 : null,
-    });
-  expect(stats).toMatchObject({ requests: 51, errors: 1, cancelled: 1, reported: 1, tokens: 5 });
-  expect(stats.timings).toHaveLength(50);
-  expect(percentile(stats.timings, 0.95)).toBe(49);
 });
 test("furthest uses all positions even beyond 100 km and does not change the active view", () => {
   const target = tab();

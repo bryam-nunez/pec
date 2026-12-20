@@ -94,7 +94,7 @@ function Conversation(props: ConversationProps): JSX.Element {
   useNewChatShortcut(chat, configured);
   return (
     <>
-      <ChatHeader fleet={props.fleet} chat={chat} close={close} open={model.open} />
+      <ChatHeader chat={chat} close={close} open={model.open} />
       {chat.undo && (
         <div
           role="status"

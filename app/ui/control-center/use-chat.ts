@@ -1,5 +1,4 @@
 import type { LocalList } from "@/app/interfaces/chat-map";
-import { useActivity, type Activity } from "./activity";
 import { readAnswer, type Actions } from "./read-answer";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { historyLimit, questionLimit, type ChatInput, type Turn } from "@/app/interfaces/chat";
@@ -27,7 +26,6 @@ async function requestAnswer(
 }
 
 export type Chat = {
-  stats: Activity;
   turns: LocalTurn[];
   pending?: string;
   partial: string;
@@ -90,7 +88,6 @@ export function useChat(
   clearDraft: () => void,
   map: Actions["map"],
 ): Chat {
-  const { stats, measure } = useActivity();
   const view = useCurrentMap(map);
   const history = useChatHistory();
   const [pending, setPending] = useState<string>();
@@ -117,7 +114,7 @@ export function useChat(
     const input = { question, history: publicHistory(history.turns), connection, selection };
     const local: { list?: LocalList } = {};
     const ui = { map: collectList(view, local), update: setPartial };
-    void measuredAnswer(input, controller.signal, measure, ui)
+    void streamReply(input, controller.signal, ui)
       .then((answer) => {
         if (controller.signal.aborted) return;
         history.setTurns([...history.turns, { question, answer, ...local }]);
@@ -132,7 +129,7 @@ export function useChat(
         setPending(undefined);
       });
   }
-  return { stats, turns: history.turns, pending, partial, error, send, clear, undo: history.undo };
+  return { turns: history.turns, pending, partial, error, send, clear, undo: history.undo };
 }
 
 function newChatKey(event: KeyboardEvent): boolean {
@@ -171,27 +168,21 @@ export function useNewChatShortcut(chat: Chat, configured: boolean): void {
   }, [configured]);
 }
 
-function measuredAnswer(
+function streamReply(
   input: ChatInput,
   signal: AbortSignal,
-  measure: ReturnType<typeof useActivity>["measure"],
   ui: { map: Actions["map"]; update: (text: string) => void },
 ): Promise<string> {
-  return measure(
-    (usage) =>
-      requestAnswer(
-        input,
-        signal,
-        (text) => {
-          if (!signal.aborted) ui.update(text);
-        },
-        {
-          usage,
-          map: (view) => {
-            if (!signal.aborted) return ui.map?.(view);
-          },
-        },
-      ),
+  return requestAnswer(
+    input,
     signal,
+    (text) => {
+      if (!signal.aborted) ui.update(text);
+    },
+    {
+      map: (view) => {
+        if (!signal.aborted) return ui.map?.(view);
+      },
+    },
   );
 }
