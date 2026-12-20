@@ -46,3 +46,6 @@ export const noticeReport = Schema.Union([
     ),
   }),
 ]);
+
+export type NoticeReport = typeof noticeReport.Type;
+export type Notice = Extract<NoticeReport, { status: "published" }>["notices"][number];

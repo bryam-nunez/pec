@@ -1,9 +1,9 @@
 import { searchRailway } from "./railway-directory";
-import { Effect, Option } from "effect";
+import { Effect } from "effect";
 import type { Toolkit } from "effect/ai";
 import type { railwayTools } from "../operators/intelligence/effectful/railway-tools";
 import { procedure } from "../operators/intelligence/pure/procedures";
-import { published } from "../operators/intelligence/pure/notices";
+import { officialNotices } from "./notices";
 import { recent } from "../../interfaces/fleet-history";
 import { currentFleet } from "./fleet";
 import { recording } from "./settings";
@@ -27,10 +27,13 @@ export const insightHandlers: Pick<
   get_punctuality: ({ window }) => railwayData.chat.history(window),
   get_delay_trend: ({ minutes }) =>
     Effect.map(currentFleet.history, (h) => recent(h, minutes, recording !== undefined)),
-  get_notices: ({ query }) =>
-    recording !== undefined
-      ? Effect.succeed({ status: "recording" as const })
-      : Effect.map(railwayData.chat.alerts, ({ feed, now }) =>
-          published(Option.getOrUndefined(feed), query, now),
-        ),
+  get_notices: ({ query }) => officialNotices(query),
 };
+export function selectedNotice(
+  id: string | undefined,
+): Pick<Toolkit.HandlersFrom<typeof railwayTools.tools>, "get_selected_notice"> {
+  return {
+    get_selected_notice: () =>
+      id ? officialNotices("", { id }) : Effect.succeed({ status: "unavailable" as const }),
+  };
+}

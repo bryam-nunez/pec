@@ -47,6 +47,7 @@ class TimetablesTest(unittest.TestCase):
             saturday = json.loads((root / "2026-12-19.json").read_text())
             sunday = json.loads((root / "2026-12-20.json").read_text())
             self.assertEqual(saturday["shapeIds"], {"commuter:special": "line"})
+            self.assertEqual(saturday["noticeRoutes"], {"rail": {"label": "rail", "shapes": ["line"]}})
             self.assertEqual(saturday["shapes"]["line"], [[-4, 40], [-3, 41]])
             self.assertEqual(sunday["shapes"], {})
             self.assertEqual(saturday["coordinates"], {"01": [-4, 40], "02": [-3, 41]})

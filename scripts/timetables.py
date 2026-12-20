@@ -78,9 +78,23 @@ def add_shapes(feed, indexes):
         line = [[x, y] for _, x, y in sorted(points)]
         if len({n for n, _, _ in points}) == len(points) and valid_line(line):
             shapes[key] = line
-    by_trip = {"commuter:" + row["trip_id"]: row.get("shape_id") for row in rows(feed, "trips")}
+    by_trip = {}
+    routes = defaultdict(set)
+    labels = {row["route_id"]: row.get("route_short_name") or row["route_id"]
+              for row in rows(feed, "routes") if row["route_type"] == "2"}
+    for row in rows(feed, "trips"):
+        shape = row.get("shape_id")
+        by_trip["commuter:" + row["trip_id"]] = shape
+        if row["route_id"] in labels and shape in shapes:
+            routes[row["route_id"]].add(shape)
     for index in indexes.values():
         ids = {key: by_trip[key] for key in index["trips"] if by_trip.get(key) in shapes}
+        # GTFS-RT refers to route IDs. A line label alone is ambiguous across cities.
+        available = set(ids.values())
+        index["noticeRoutes"] = {
+            route: {"label": labels[route], "shapes": sorted(keys & available)}
+            for route, keys in routes.items() if keys & available
+        }
         index["shapeIds"] = ids
         index["shapes"] = {key: shapes[key] for key in sorted(set(ids.values()))}
 

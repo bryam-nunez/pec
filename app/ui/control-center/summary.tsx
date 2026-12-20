@@ -1,8 +1,10 @@
+import type { Board } from "@/app/interfaces/notice-board";
 import type { JSX } from "react";
 import { toggle, runningLate, type Trains, type Filter } from "./network";
 import { summarizeDelays } from "./railway-map/train-preview";
 
 type Stats = {
+  alerts?: { data?: Board; open: boolean; toggle: () => void };
   filters: Filter[];
   visible: Trains;
   total?: number;
@@ -10,7 +12,15 @@ type Stats = {
   apply: (f: Filter[]) => void;
   select: (id: string) => void;
 };
-export function Summary({ filters, visible, total, warning, apply, select }: Stats): JSX.Element {
+export function Summary({
+  alerts,
+  filters,
+  visible,
+  total,
+  warning,
+  apply,
+  select,
+}: Stats): JSX.Element {
   const chips = <ActiveFilters filters={filters} apply={apply} />;
   if (warning || total === undefined)
     return (
@@ -23,6 +33,7 @@ export function Summary({ filters, visible, total, warning, apply, select }: Sta
           <span role="status">Waiting for fleet data…</span>
         )}
         {chips}
+        <AlertPill alerts={alerts} />
       </footer>
     );
   const { late, worstDelay } = summarizeDelays(visible.map((t) => t.delayMinutes));
@@ -45,6 +56,7 @@ export function Summary({ filters, visible, total, warning, apply, select }: Sta
           Worst<span className="metric-detail"> delay</span>
         </span>
       </button>
+      <AlertPill alerts={alerts} />
     </footer>
   );
 }
@@ -104,5 +116,34 @@ function ActiveFilters({ filters, apply }: Pick<Stats, "filters" | "apply">): JS
         </button>
       )}
     </div>
+  );
+}
+
+function AlertPill({ alerts }: Pick<Stats, "alerts">): JSX.Element | null {
+  if (!alerts) return null;
+  const count = alerts.data?.status === "published" ? alerts.data.items.length : "—";
+  return (
+    <button
+      className="alerts-pill"
+      aria-label={"Service alerts " + count}
+      title="Official Cercanías alerts"
+      aria-expanded={alerts.open}
+      aria-controls="service-alerts"
+      onClick={alerts.toggle}
+    >
+      <svg
+        width="14"
+        height="14"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        aria-hidden="true"
+      >
+        <path d="M12 3 2 21h20L12 3ZM12 9v5m0 2v2" />
+      </svg>
+      <strong>{count}</strong>
+      <span>Alerts</span>
+    </button>
   );
 }

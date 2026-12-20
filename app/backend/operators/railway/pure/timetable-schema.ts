@@ -9,6 +9,12 @@ export const Timetable = Schema.Struct({
       Schema.Array(Schema.Array(Schema.Tuple([Schema.String, Schema.String]))),
     ),
   ),
+  noticeRoutes: Schema.optionalKey(
+    Schema.Record(
+      Schema.String,
+      Schema.Struct({ label: Schema.String, shapes: Schema.Array(Schema.String) }),
+    ),
+  ),
   shapes: Schema.optionalKey(Schema.Record(Schema.String, Schema.Array(Coordinate))),
   coordinates: Schema.optionalKey(Schema.Record(Schema.String, Coordinate)),
   shapeIds: Schema.optionalKey(Schema.Record(Schema.String, Schema.String)),

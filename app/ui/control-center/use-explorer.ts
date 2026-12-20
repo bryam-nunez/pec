@@ -1,3 +1,4 @@
+import { useNotices, type Alerts } from "./use-notices";
 import { useState, useCallback, useEffect } from "react";
 import type { FleetSnapshot, TrainPosition } from "@/app/interfaces/fleet";
 import type { Station, StationMap } from "@/app/interfaces/stations";
@@ -14,6 +15,8 @@ const madrid = new Intl.DateTimeFormat("sv-SE", {
 const empty: Station[] = [];
 type Explorer = ReturnType<typeof useFilters> &
   MapControls & {
+    alerts: Alerts;
+    toggleAlerts: () => void;
     active?: TrainPosition;
     station?: Station;
     stations: Station[];
@@ -76,6 +79,7 @@ function useKeys(layer: TrainLayer | undefined, reset: () => void, escape: () =>
 function useSelection(
   fleet: FleetSnapshot | null,
   setMenu: Explorer["setMenu"],
+  close: () => void,
 ): Pick<Explorer, "active" | "station" | "open" | "select"> {
   const [id, setId] = useState<string | null>(null);
   const [station, setStation] = useState<Station>();
@@ -83,30 +87,34 @@ function useSelection(
   if (id && !active) setId(null);
   const select = useCallback(
     (value: string | null) => {
+      close();
       setStation(undefined);
       setId(value);
       if (value) setMenu(false);
     },
-    [setMenu],
+    [setMenu, close],
   );
   const open = useCallback(
     (s: Station) => {
+      close();
       setId(null);
       setStation(s);
       setMenu(false);
     },
-    [setMenu],
+    [setMenu, close],
   );
   return { active, station, open, select };
 }
 
-export function useExplorer(fleet: FleetSnapshot | null): Explorer {
+export function useExplorer(fleet: FleetSnapshot | null, live: boolean): Explorer {
   const [layer, ready] = useState<TrainLayer>();
   const [assistant, show] = useState(false);
   const [date, clock] = madrid.format(fleet ? Date.parse(fleet.updatedAt) : Date.now()).split(" ");
   const schedule = useLocalData(date) ?? undefined;
   const panel = useFilters(fleet, date, layer);
-  const selection = useSelection(panel.visible, panel.setMenu);
+  const alerts = useNotices(live, layer);
+  const selection = useSelection(panel.visible, panel.setMenu, alerts.close);
+  const toggleAlerts = (): void => toggleNotices(alerts, panel.setMenu, selection.select);
   function reset(): void {
     panel.resetFilters();
     panel.setMenu(false);
@@ -131,10 +139,11 @@ export function useExplorer(fleet: FleetSnapshot | null): Explorer {
   useKeys(layer, controls.reset, () => {
     if (panel.menu) return panel.setMenu(false);
     if (assistant) return show(false);
+    if (alerts.open) return alerts.close();
     layer?.dismiss();
     selection.select(null);
   });
-  const data = { schedule, stations, date, clock };
+  const data = { schedule, stations, date, clock, alerts, toggleAlerts };
   return {
     ...selection,
     ...data,
@@ -160,4 +169,15 @@ function fitArea(
     ],
     { padding: 42, maxZoom: 13 },
   );
+}
+
+function toggleNotices(
+  alerts: Alerts,
+  setMenu: Explorer["setMenu"],
+  select: Explorer["select"],
+): void {
+  if (alerts.open) return alerts.close();
+  setMenu(false);
+  select(null);
+  alerts.display();
 }

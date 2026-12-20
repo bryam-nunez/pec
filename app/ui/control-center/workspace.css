@@ -380,3 +380,23 @@
   color: #ffe3b0;
   border-color: #916221;
 }
+
+.workspace footer .alerts-pill[aria-expanded="true"] {
+  background: var(--foreground);
+  color: var(--background);
+}
+.workspace footer .alerts-pill[aria-expanded="true"] > span {
+  color: inherit;
+}
+@container (max-width: 470px) {
+  .workspace footer > button > span {
+    display: none;
+  }
+  .workspace footer > button {
+    padding-inline: 6px;
+    gap: 3px;
+  }
+  .workspace footer > button > strong {
+    font-size: 12px;
+  }
+}

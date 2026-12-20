@@ -14,29 +14,54 @@ function normalize(text: string): string {
 function codes(alert: Alert, key: "stopId" | "routeId"): string[] {
   return [...new Set(alert.informedEntity.flatMap((item) => (item[key] ? [item[key]] : [])))];
 }
+// Renfe may split one notice across multiple groups of informed entities.
+function activeNotices(feed: Notices, at: number): Array<{ id: string; alert: Alert }> {
+  const grouped = new Map<string, Alert[]>();
+  for (const { id, alert } of feed.entity) {
+    if (!active(alert, at)) continue;
+    const entries = grouped.get(id) ?? [];
+    entries.push(alert);
+    grouped.set(id, entries);
+  }
+  return Array.from(grouped, ([id, entries]) => {
+    const messages = entries.map((alert) => {
+      const text = alert.descriptionText.translation;
+      return (text.find((t) => t.language === "es") ?? text[0]).text;
+    });
+    const text = [...new Set(messages)].join("\n\n");
+    return {
+      id,
+      alert: {
+        informedEntity: entries.flatMap((entry) => entry.informedEntity),
+        descriptionText: { translation: [{ text }] },
+      },
+    };
+  });
+}
 export function published(
   feed: Notices | undefined,
   query: string,
   now: number,
+  scope?: { id?: string; board?: boolean },
 ): typeof noticeReport.Type {
   if (!feed) return { status: "unavailable" };
   const at = Number(feed.header.timestamp);
   const age = now - at * 1000;
   if (age > 120000 || age < -30000) return { status: "outdated" };
-  const current = feed.entity.filter((item) => active(item.alert, at));
+  const current = activeNotices(feed, at);
   const key = normalize(query);
   const matches = current.flatMap(({ id, alert }) => {
-    const text = alert.descriptionText.translation;
-    const message = (text.find((t) => t.language === "es") ?? text[0]).text;
+    if (scope?.id !== undefined && scope.id !== id) return [];
+    const message = alert.descriptionText.translation[0].text;
     const stops = codes(alert, "stopId"),
       routes = codes(alert, "routeId");
     if (!normalize([message, ...stops, ...routes].join(" ")).includes(key)) return [];
     return [
       {
         id,
-        message: message.slice(0, 600),
-        stops: stops.slice(0, 20),
-        routes: routes.slice(0, 20),
+        message: scope ? message : message.slice(0, 600),
+        stops: scope ? stops : stops.slice(0, 20),
+        routes: scope ? routes : routes.slice(0, 20),
       },
     ];
   });
@@ -46,6 +71,6 @@ export function published(
     source: noticeSource,
     total: current.length,
     matching: matches.length,
-    notices: matches.slice(0, 8),
+    notices: scope?.board ? matches : matches.slice(0, 8),
   };
 }

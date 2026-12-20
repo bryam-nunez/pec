@@ -49,7 +49,7 @@ The 345-report check resolved 297 exact stop lists and 23 trimmed sections local
 
 ## Why does the assistant use local tools instead of MCP?
 
-PEC keeps control of outbound railway requests. The model can call twenty approved tools. The server validates their parameters.
+PEC keeps control of outbound railway requests. The model can call twenty-one approved tools. The server validates their parameters.
 
 - `set_map_view` replaces filters with any single delay band, all late trains or all trains. Reset also restores layer visibility.
 - `configure_map` sends up to 24 choices in a single batch. Replace starts fresh, refine replaces only specified fields, add includes alternatives, and remove deselects listed choices. The browser resolves service, line, endpoints, station and layer names locally. A missing or ambiguous choice leaves the batch unapplied.
@@ -62,6 +62,7 @@ PEC keeps control of outbound railway requests. The model can call twenty approv
 - `nearby_trains` replaces train filters with a radius of 1–100 km (default 25). Madrid uses Atocha. Other cities use the mean of nearby same-city stations or a unique station match. Each new position is checked against that radius. The initial reply lists up to ten nearest trains.
 - `select_train` opens a public number in the sending tab. A duplicate requires a unique visible match. A unique hidden train clears incompatible filters.
 - `get_delay_trend` reads the last snapshot per feed minute for up to 60 minutes. Only totals, late and missing counts, worst delay and timestamps survive between snapshots. Gaps remain missing and disconnection clears the window.
+- `get_selected_notice` rechecks the ID attached by the sending tab against the same active feed. The provider receives only the matching notice, with the original text. An expired ID cannot select another message.
 - `get_notices` uses the shared queue and caches the [Renfe Cercanías feed](https://data.renfe.com/es/dataset/incidencias-avisos) for 20 seconds. PEC filters active periods and returns up to eight matching excerpts (Renfe, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). It rejects timestamps over two minutes old or over 30 seconds ahead. Recordings never query current notices.
 - `get_procedure` retrieves local summaries of [Renfe delay claims](https://www.renfe.com/es/es/ayuda/compromiso-puntualidad) and [Adif Acerca assistance](https://www.renfe.com/es/es/viajar/informacion-util/servicio-de-asistencia/que-es), reviewed on 20 December 2026. Recheck both before updating the summaries.
 - `search_guide` ranks paragraphs from six sections of this file using English keyword overlap and a phrase bonus. The application bundles the source at build time. The [local registry](../app/interfaces/guide-sources.ts) maps each heading to implementation files. Only those reviewed paths become links on the upstream main branch. GitHub receives no retrieval requests. It returns up to three excerpts to the provider and lists the retrieved sections below the answer. These references identify available evidence and cannot verify each model claim. It cannot choose a URL, bypass the cache, force a refresh or raise its priority. We exclude external MCP servers because an independent server could make requests outside those controls.
@@ -225,3 +226,11 @@ PEC maps are implemented in React with MapLibre GL JS. The browser component in 
 Live map updates start with server-sent events from `/api/fleet`. The browser filters each fleet snapshot and updates a GeoJSON source named `trains`. MapLibre draws the new positions without recreating the map. Filters and selection belong to the current tab.
 
 Map clustering is configured in `create-map.ts`. MapLibre groups nearby points within a 36-pixel clustering radius. Clicking a cluster zooms in. When trains overlap at the cluster zoom limit the passenger can pick one from the list. Selecting a train opens its details and highlights available route geometry.
+
+## Official alerts on the map
+
+The footer polls `GET /api/notices` every 30 seconds in live mode. Each tab shares the server’s cached [Renfe Cercanías data](https://data.renfe.com/es/dataset/incidencias-avisos). The card preserves the official text and uses Madrid time for the feed timestamp. Zero means the current feed reports no active notices. Failed, outdated and recorded feeds have separate states.
+
+Opening an item requests `GET /api/notices?id=…`. Only exact GTFS stop IDs and route IDs can add map highlights. The importer stores route labels and their matching shape IDs in `noticeRoutes`. Rebuild older timetable files to enable line highlights. Amber lines show scheduled service coverage and do not establish which individual trains or track segments are disrupted. Unmatched references leave the original message available.
+
+Selecting **Ask AI** adds a removable attachment without sending a question. Only the server can resolve the notice. Detected delay clusters remain available separately through chat.

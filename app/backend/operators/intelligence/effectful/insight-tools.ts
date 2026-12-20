@@ -46,6 +46,11 @@ export const insightTools = [
     }),
     success: trendReport,
   }),
+  Tool.make("get_selected_notice", {
+    description:
+      "Retrieve the currently attached official Renfe notice by its verified ID. No matches means it is no longer actively reported.",
+    success: noticeReport,
+  }),
   Tool.make("get_notices", {
     description:
       "Official Renfe Cercanías alerts by keyword, stop or route code. Empty query for all. Up to eight excerpts. Other services are outside coverage.",
