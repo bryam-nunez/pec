@@ -165,6 +165,28 @@ export function Header({ ui, theme, ...feed }: HeaderProps): JSX.Element {
       <h1 className="sr-only">Rail control center</h1>
       <FeedStatus {...feed} />
       <div className="ml-auto flex items-center gap-1">
+        <a
+          className="header-action"
+          href="/monitoring"
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="Open monitoring in a new tab"
+          title="Monitoring"
+        >
+          <svg
+            width="18"
+            height="18"
+            aria-hidden="true"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinejoin="round"
+            strokeLinecap="round"
+          >
+            <path d="M2 12h5l3-9 4 18 3-9h5" />
+          </svg>
+        </a>
         <ThemeButton {...theme} />
         <span aria-hidden="true" className="header-divider h-4" />
         <RepositoryLink />

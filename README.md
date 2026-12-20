@@ -84,3 +84,26 @@ Each tab keeps its conversation in memory. Reloading, closing the tab, switching
 The PEC server may process chat content only while handling the current request. It must never retain chat history or put prompts, replies, tool arguments or results into logs, traces, analytics or conversation caches. Shared railway caches may hold validated railway data independently of any conversation.
 
 The configured model provider receives the messages and context needed to answer. Its retention policy is separate from PEC's. Only enable a provider you trust with that information.
+
+## Monitoring
+
+Open the pulse icon in the header to view [Monitoring](/monitoring) in a separate tab.
+The dashboard refreshes every 30 seconds. Choose 1, 6 or 24 hours of activity across
+tabs connected to this server. All times use Europe/Madrid.
+
+- **System** counts requests to the six application API routes, HTTP errors (400 and
+  above) and time to create each response. Streaming responses count at setup.
+  Dashboard polling, static files and map tiles are excluded.
+- **AI assistant** counts model requests made during chat, including tool rounds.
+  Provider usage reports supply input plus output tokens. Missing reports make
+  totals incomplete. First text and completion timings measure the answer stream
+  separately from HTTP setup. Connection tests count under the model API route.
+- **Railway** counts each published snapshot once across all tabs. Current readings
+  include late trains, unknown delays and last observed official alert totals.
+  The dashboard adds no requests to railway providers. An interruption clears
+  the current train readings until the next snapshot arrives.
+
+The server keeps 1,440 one-minute buckets in memory. Restarting clears them.
+The current minute is partial. Bars group 1, 6 or 24 minutes each. Timing percentiles
+use histogram upper bounds. Metrics retain counts and timings only, without chat
+text, train identifiers, credentials or per-tab histories.

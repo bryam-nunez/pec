@@ -1,9 +1,13 @@
+import { timed } from "@/app/backend/runtime/monitoring";
 import { answerChat } from "@/app/backend/runtime/chat";
 
 export const dynamic = "force-dynamic";
 const headers = { "Cache-Control": "no-store" };
 
-export async function POST(request: Request): Promise<Response> {
+export function POST(request: Request): Promise<Response> {
+  return timed("chat", () => handlePOST(request));
+}
+async function handlePOST(request: Request): Promise<Response> {
   if (
     request.headers.get("content-type") !== "application/json" ||
     request.headers.get("x-pec-action") !== "chat" ||

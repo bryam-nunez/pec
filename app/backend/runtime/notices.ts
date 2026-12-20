@@ -1,3 +1,4 @@
+import { metrics } from "./monitoring";
 import { noticePatterns, type patternReport } from "../operators/intelligence/pure/notice-patterns";
 import { stationCatalog } from "./stations";
 import { Effect, Option } from "effect";
@@ -24,6 +25,12 @@ export async function noticeResponse(request: Request): Promise<Response> {
     officialNotices("", id === null ? { board: true } : { id }),
     { signal: request.signal },
   );
+  if (id === null)
+    metrics.notices(
+      report.status === "published"
+        ? { status: report.status, asOf: report.asOf, count: report.total }
+        : { status: report.status },
+    );
   const headers = { "Cache-Control": "no-store" };
   if (report.status !== "published") return Response.json(report, { headers });
   const date = madrid.format(Date.parse(report.asOf));

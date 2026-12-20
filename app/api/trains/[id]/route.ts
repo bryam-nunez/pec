@@ -1,9 +1,16 @@
+import { timed } from "@/app/backend/runtime/monitoring";
 import { passengerJourney } from "@/app/backend/runtime/railway";
 
 export const dynamic = "force-dynamic";
 const headers = { "Cache-Control": "no-store" };
 
-export async function GET(
+export function GET(
+  request: Request,
+  context: { params: Promise<{ id: string }> },
+): Promise<Response> {
+  return timed("trains", () => handleGET(request, context));
+}
+async function handleGET(
   request: Request,
   context: { params: Promise<{ id: string }> },
 ): Promise<Response> {

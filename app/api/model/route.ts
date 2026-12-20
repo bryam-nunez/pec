@@ -1,13 +1,20 @@
+import { measured, timed } from "@/app/backend/runtime/monitoring";
 import { modelOptions, verifyModel } from "@/app/backend/runtime/model";
 
 export const dynamic = "force-dynamic";
 const headers = { "Cache-Control": "no-store" };
 
 export function GET(): Response {
+  return measured("model", () => handleGET());
+}
+function handleGET(): Response {
   return Response.json(modelOptions(), { headers });
 }
 
-export async function POST(request: Request): Promise<Response> {
+export function POST(request: Request): Promise<Response> {
+  return timed("model", () => handlePOST(request));
+}
+async function handlePOST(request: Request): Promise<Response> {
   if (
     request.headers.get("content-type") !== "application/json" ||
     request.headers.get("x-pec-action") !== "test-model" ||

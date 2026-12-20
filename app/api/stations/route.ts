@@ -1,8 +1,12 @@
+import { timed } from "@/app/backend/runtime/monitoring";
 import { readStations } from "@/app/backend/runtime/stations";
 
 export const dynamic = "force-dynamic";
 
-export async function GET(request: Request): Promise<Response> {
+export function GET(request: Request): Promise<Response> {
+  return timed("stations", () => handleGET(request));
+}
+async function handleGET(request: Request): Promise<Response> {
   const query = new URL(request.url).searchParams;
   const date = query.get("date");
   if (!date || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return new Response(null, { status: 400 });
