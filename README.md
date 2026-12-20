@@ -34,6 +34,8 @@ Click or tap anywhere in the conversation to start typing. Drag across a message
 
 Replies appear as the model generates them. Only completed answers enter conversation history. If the stream is interrupted, PEC removes the partial reply and restores your question for editing or retry. A question including its label can contain up to 4,000 characters. Each request includes up to eight previous question and answer pairs from this tab.
 
+Assistant replies render Markdown as they stream, including lists, tables and code blocks. HTML appears as source text. Links and images stay inert, and your questions remain plain text.
+
 Press **Ctrl+Shift+O** to start a new chat and focus the question box. You can also click the trash icon beside **Model settings** to clear this tab’s conversation and stop any reply in progress. Your draft, settings and map selection stay in place. **Undo** restores completed turns for five seconds. Sending another message ends that window immediately. Clearing the tab cannot recall messages already sent to the provider.
 
 ## Assistant privacy requirements

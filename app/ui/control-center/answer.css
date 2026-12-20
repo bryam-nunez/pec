@@ -1,0 +1,76 @@
+.chat-answer {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  & > * + * {
+    margin-top: 0.65rem;
+  }
+  & :is(h1, h2, h3, h4, h5, h6) {
+    font-weight: 650;
+    line-height: 1.35;
+    margin-bottom: 0.4rem;
+  }
+  & :is(h1, h2) {
+    font-size: 1rem;
+  }
+  & :is(ul, ol) {
+    padding-inline-start: 1.45rem;
+  }
+  & ol {
+    list-style-type: decimal;
+  }
+  & ul {
+    list-style-type: disc;
+  }
+  & li + li,
+  & li > :is(ul, ol) {
+    margin-top: 0.35rem;
+  }
+  & li::marker {
+    color: var(--muted-foreground);
+    font-variant-numeric: tabular-nums;
+  }
+  & blockquote {
+    border-inline-start: 3px solid var(--border);
+    padding-inline-start: 0.75rem;
+  }
+  & :not(pre) > code {
+    padding: 0.1rem 0.3rem;
+    border-radius: 0.3rem;
+    background: var(--muted);
+    font-size: 0.9em;
+  }
+  & .source-block {
+    border: 1px solid var(--border);
+    border-radius: 0.75rem;
+    overflow: hidden;
+  }
+  & .source-label {
+    padding: 0.35rem 0.75rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--muted-foreground);
+    background: var(--muted);
+  }
+  & pre {
+    overflow-x: auto;
+    white-space: pre;
+    padding: 0.75rem;
+    font-size: 0.8125rem;
+    line-height: 1.5;
+    tab-size: 2;
+  }
+  & table {
+    width: 100%;
+    font-size: 0.8125rem;
+    font-variant-numeric: tabular-nums;
+  }
+  & th {
+    background: var(--muted);
+    font-weight: 600;
+  }
+  & :is(th, td) {
+    border: 1px solid var(--border);
+    padding: 0.3rem 0.5rem;
+    overflow-wrap: normal;
+  }
+}

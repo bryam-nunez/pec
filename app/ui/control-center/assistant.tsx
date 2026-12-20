@@ -1,3 +1,4 @@
+import { Answer } from "./answer";
 import { ModelSettings, SettingsButton } from "./model-settings";
 import { useModelSettings, type ModelState } from "./use-model-settings";
 import { type JSX, useState, useRef, useEffect } from "react";
@@ -175,19 +176,14 @@ function Transcript({ chat }: { chat: Chat }): JSX.Element {
       {chat.turns.map((turn, index) => (
         <div key={index} className="space-y-3">
           <Question text={turn.question} />
-          <p>{turn.answer}</p>
+          <Answer text={turn.answer} />
         </div>
       ))}
       {chat.pending && (
         <>
           <Question text={chat.pending} />
           {chat.partial ? (
-            <p>
-              {chat.partial}
-              <span aria-hidden="true" className="motion-safe:animate-pulse">
-                ▍
-              </span>
-            </p>
+            <Answer text={chat.partial} streaming />
           ) : (
             <p role="status" className="text-muted-foreground">
               Waiting for a reply…
