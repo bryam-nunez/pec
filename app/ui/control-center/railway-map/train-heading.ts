@@ -31,6 +31,25 @@ function movement(previous: Observation | undefined, train: TrainPosition): numb
   return bearing(from, [train.longitude, train.latitude], 10);
 }
 
+// Different timetable variants can share a leg without proving the whole itinerary.
+function agreedLeg(
+  train: TrainPosition,
+  trips: readonly (readonly string[])[],
+  next: string,
+): string | undefined {
+  const relevant = trips.filter((codes) => codes.includes(next));
+  if (relevant.length < 2) return;
+  const following = new Set<string>();
+  for (const codes of relevant) {
+    const order = resolveStopOrder(train, [codes]);
+    if (!order?.full) return;
+    const onward = order.codes[order.codes.indexOf(next) + 1];
+    if (!onward) return;
+    following.add(onward);
+  }
+  if (following.size === 1) return following.values().next().value;
+}
+
 function onwardStop(train: TrainPosition, schedule?: StopOrders): string | undefined {
   const next = train.nextStationCode;
   if (!next || !schedule || next === train.destinationCode || serviceDay(train) !== schedule.date)
@@ -38,8 +57,9 @@ function onwardStop(train: TrainPosition, schedule?: StopOrders): string | undef
   const id = train.type === "commuter" ? train.tripId : train.trainCode;
   if (!id || !train.type) return;
   const trips = schedule.trips[train.type + ":" + id];
-  const order = trips && resolveStopOrder(train, trips);
-  if (!order) return;
+  if (!trips) return;
+  const order = resolveStopOrder(train, trips);
+  if (!order) return agreedLeg(train, trips, next);
   return order.codes[order.codes.indexOf(next) + 1];
 }
 

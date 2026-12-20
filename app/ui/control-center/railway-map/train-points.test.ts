@@ -124,3 +124,51 @@ test("13087 at Calañas points toward El Tamujoso without extending past Jabugo"
     }).size,
   ).toBe(0);
 });
+
+test("18030 uses the agreed leg at Santa Cruz even when the routes diverge after Almuradiel", () => {
+  const report = {
+    ...train,
+    id: "ld-18030",
+    type: "long_distance",
+    trainCode: "18030",
+    originCode: "17000",
+    nextStationCode: "50200",
+    destinationCode: "50202",
+    longitude: -3.451493,
+    latitude: 38.644428,
+    observedAt: "2026-12-20T10:00:00Z",
+    delayMinutes: 14,
+  } as const;
+  const stations = [
+    { code: "50200", name: "Santa Cruz de Mudela", point: [-3.451493, 38.644428] as const },
+    { code: "50202", name: "Almuradiel", point: [-3.501935, 38.514267] as const },
+  ];
+  const common = [
+    "17000",
+    "18000",
+    "60200",
+    "60203",
+    "60300",
+    "60301",
+    "60400",
+    "50100",
+    "50102",
+    "50200",
+    "50202",
+  ];
+  const variants = [
+    [...common, "50300", "03100"],
+    [...common, "50207", "03001", "03100"],
+    ["50207", "50300"],
+    ["50300", "03001"],
+  ];
+  function heading(routes: string[][]): number | undefined {
+    return createHeadingTracker()([report], stations, {
+      date: "2026-12-20",
+      trips: { "long_distance:18030": routes },
+    }).get(report.id);
+  }
+  expect(heading(variants)).toBeCloseTo(197, 0);
+  expect(heading([...variants, ["17000", "50200", "other", "50202", "03100"]])).toBeUndefined();
+  expect(heading([...variants, ["17000", "50200", "50200", "50202", "03100"]])).toBeUndefined();
+});
