@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
-import { Schema } from "effect";
+import { subscribe } from "./subscribe";
+import { Option, Schema } from "effect";
 import {
   board,
   coverage,
@@ -10,32 +11,37 @@ import {
 import type { TrainLayer } from "./railway-map/train-interactions";
 import { paintNotice } from "./railway-map/notice-overlay";
 
+const decodeBoard = Schema.decodeUnknownOption(Schema.fromJsonString(board));
+export function subscribeToNotices(set: (board: Board) => void): () => void {
+  let expiry: ReturnType<typeof setTimeout> | undefined;
+  function unavailable(): void {
+    clearTimeout(expiry);
+    set({ status: "unavailable" });
+  }
+  const stop = subscribe(
+    "/api/notices",
+    (data) => {
+      clearTimeout(expiry);
+      const report = decodeBoard(data);
+      if (Option.isNone(report)) return unavailable();
+      const value = report.value;
+      if (value.status === "published") {
+        const remaining = Date.parse(value.asOf) + 120000 - Date.now();
+        if (!(remaining > 0)) return set({ status: "outdated" });
+        expiry = setTimeout(() => set({ status: "outdated" }), remaining);
+      }
+      set(value);
+    },
+    unavailable,
+  );
+  return (): void => {
+    clearTimeout(expiry);
+    stop();
+  };
+}
 function useBoard(enabled: boolean): Board | undefined {
   const [data, set] = useState<Board>();
-  useEffect(() => {
-    if (!enabled) return;
-    const controller = new AbortController();
-    let timer: ReturnType<typeof setTimeout>;
-    async function refresh(): Promise<void> {
-      try {
-        const response = await fetch("/api/notices", {
-          signal: controller.signal,
-          cache: "no-store",
-        });
-        if (!response.ok) throw new Error();
-        const report = Schema.decodeUnknownSync(board)(await response.json());
-        if (!controller.signal.aborted) set(report);
-      } catch {
-        if (!controller.signal.aborted) set({ status: "unavailable" });
-      }
-      if (!controller.signal.aborted) timer = setTimeout(() => void refresh(), 30000);
-    }
-    void refresh();
-    return (): void => {
-      controller.abort();
-      clearTimeout(timer);
-    };
-  }, [enabled]);
+  useEffect(() => (enabled ? subscribeToNotices(set) : undefined), [enabled]);
   return enabled ? data : { status: "recording" };
 }
 function useCoverage(item: BoardItem | undefined, layer?: TrainLayer): string {

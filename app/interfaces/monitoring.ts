@@ -16,6 +16,7 @@ const network = Schema.Struct({
 export type Network = typeof network.Type;
 const noticeStatus = Schema.Struct({
   status: Schema.String,
+  retrySeconds: Schema.optionalKey(count),
   asOf: Schema.optionalKey(Schema.String),
   count: Schema.optionalKey(count),
 });

@@ -255,7 +255,7 @@ export default function Monitoring(): JSX.Element {
 }
 function Railway({ data: d }: { data: Dashboard }): JSX.Element {
   const { railway: r, notices } = d;
-  const alerts = noticeLabel(notices);
+  const alerts = noticeLabel(notices, d.now);
   return (
     <Panel
       title={d.recorded ? "Railway · recording" : "Railway · live"}
@@ -275,6 +275,8 @@ function Railway({ data: d }: { data: Dashboard }): JSX.Element {
 function noticeTime(notices: Dashboard["notices"]): string {
   return notices?.asOf ? time(notices.asOf) : "—";
 }
-function noticeLabel(notices: Dashboard["notices"]): string | number {
+function noticeLabel(notices: Dashboard["notices"], now: number): string | number {
+  if (notices?.retrySeconds) return notices.status + " · backoff " + notices.retrySeconds + " s";
+  if (notices?.asOf && now - Date.parse(notices.asOf) > 120000) return "Outdated";
   return notices?.count ?? notices?.status ?? "Not checked";
 }

@@ -1,3 +1,4 @@
+import { subscribeToNotices } from "./use-notices";
 import { expect, type Mock, test, vi } from "vite-plus/test";
 import { exampleFleet } from "./example-fleet";
 import { subscribeToFleet } from "./live-control-center";
@@ -92,4 +93,31 @@ test("replace a closed EventSource and cancel pending retries on cleanup", ({ on
   stop();
   vi.advanceTimersByTime(5000);
   expect(constructor).toHaveBeenCalledTimes(2);
+});
+
+test("alerts expire without a refresh, recover and close independently", ({ onTestFinished }) => {
+  vi.useFakeTimers();
+  const { source, constructor } = mockSource();
+  const receive = vi.fn<Parameters<typeof subscribeToNotices>[0]>();
+  const stop = subscribeToNotices(receive);
+  onTestFinished(() => {
+    stop();
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+  expect(constructor).toHaveBeenCalledWith("/api/notices");
+  const report = { status: "published", items: [], asOf: new Date().toISOString() };
+  source.onmessage({ data: JSON.stringify(report) });
+  expect(receive).toHaveBeenLastCalledWith(report);
+  vi.advanceTimersByTime(120000);
+  expect(receive).toHaveBeenLastCalledWith({ status: "outdated" });
+  source.onerror();
+  expect(receive).toHaveBeenLastCalledWith({ status: "unavailable" });
+  const fresh = { ...report, asOf: new Date().toISOString() };
+  source.onmessage({ data: JSON.stringify(fresh) });
+  expect(receive).toHaveBeenLastCalledWith(fresh);
+  stop();
+  expect(source.close).toHaveBeenCalledOnce();
+  vi.advanceTimersByTime(120000);
+  expect(receive).toHaveBeenLastCalledWith(fresh);
 });

@@ -230,7 +230,11 @@ Map clustering is configured in `create-map.ts`. MapLibre groups nearby points w
 
 ## Official alerts on the map
 
-The footer polls `GET /api/notices` every 30 seconds in live mode. Each tab shares the server’s cached [Renfe Cercanías data](https://data.renfe.com/es/dataset/incidencias-avisos). The card preserves the official text and uses Madrid time for the feed timestamp. Zero means the current feed reports no active notices. Failed, outdated and recorded feeds have separate states.
+The live footer opens an EventSource on `GET /api/notices`. PEC delivers the latest board on connection and sends changed snapshots, including refreshed timestamps, with heartbeat comments every 15 seconds. The browser reconnects independently of the fleet stream. A plain JSON request still retrieves one snapshot.
+
+The first subscriber starts one shared Effect stream. PEC checks Renfe over HTTP through the queue and cache every 30 seconds after a successful refresh. Failed or outdated reads back off for 30, 60 and then 120 seconds. A successful read restores the normal interval. AI tools and individual notice lookups read one snapshot from this stream. Refreshing stops when the last consumer disconnects. The browser expires stale reports after two minutes even if the connection stalls. Monitoring displays the last feed timestamp or failure and retry interval.
+
+Each tab shares the server’s cached [Renfe Cercanías data](https://data.renfe.com/es/dataset/incidencias-avisos). The card preserves the official text and uses Madrid time for the feed timestamp. Zero means the current feed reports no active notices. Failed, outdated and recorded feeds have separate states.
 
 Opening an item requests `GET /api/notices?id=…`. Only exact GTFS stop IDs and route IDs can add map highlights. The importer stores route labels and their matching shape IDs in `noticeRoutes`. Rebuild older timetable files to enable line highlights. Amber lines show scheduled service coverage and do not establish which individual trains or track segments are disrupted. Unmatched references leave the original message available.
 
