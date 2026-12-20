@@ -59,3 +59,20 @@ export const dashboard = Schema.Struct({
   }),
 });
 export type Dashboard = typeof dashboard.Type;
+export const overviewReport = Schema.Struct({
+  host: Schema.Struct({ uptime: count, rss: count, heapUsed: count, heapTotal: count }),
+  ...dashboard.fields,
+  operations: Schema.Struct({
+    jobs: count,
+    waitMs: optional,
+    providerMs: optional,
+    requests: count,
+    retries: count,
+    errors: count,
+    hits: count,
+    misses: count,
+    stale: count,
+    joined: count,
+  }),
+});
+export type Overview = typeof overviewReport.Type;

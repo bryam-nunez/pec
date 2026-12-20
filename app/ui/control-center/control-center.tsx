@@ -7,6 +7,7 @@ import { useExplorer } from "./use-explorer";
 import { Summary } from "./summary";
 import { Assistant } from "./assistant";
 import { FilterButton, FilterPanel } from "./toolbar";
+import { MonitorPane } from "../monitoring/pane";
 import "./workspace.css";
 
 type ControlCenterProps = { fleet: FleetSnapshot | null; warning?: string; source?: string };
@@ -65,6 +66,7 @@ function MapFilters({
 }): React.JSX.Element {
   return (
     <>
+      {ui.monitoring && <MonitorPane close={ui.monitor} />}
       <FilterButton
         menu={ui.menu}
         toggleMenu={() => {

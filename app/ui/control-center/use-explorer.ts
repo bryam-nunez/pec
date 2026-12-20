@@ -15,6 +15,8 @@ const madrid = new Intl.DateTimeFormat("sv-SE", {
 const empty: Station[] = [];
 type Explorer = ReturnType<typeof useFilters> &
   MapControls & {
+    monitoring: boolean;
+    monitor: (open: boolean) => void;
     alerts: Alerts;
     toggleAlerts: () => void;
     active?: TrainPosition;
@@ -108,6 +110,7 @@ function useSelection(
 
 export function useExplorer(fleet: FleetSnapshot | null, live: boolean): Explorer {
   const [layer, ready] = useState<TrainLayer>();
+  const [monitoring, monitor] = useState(false);
   const [assistant, show] = useState(false);
   const [date, clock] = madrid.format(fleet ? Date.parse(fleet.updatedAt) : Date.now()).split(" ");
   const schedule = useLocalData(date) ?? undefined;
@@ -137,22 +140,15 @@ export function useExplorer(fleet: FleetSnapshot | null, live: boolean): Explore
     select: (train) => (layer ? layer.select(train.id, train) : selection.select(train.id)),
   });
   useKeys(layer, controls.reset, () => {
+    if (monitoring) return monitor(false);
     if (panel.menu) return panel.setMenu(false);
     if (assistant) return show(false);
     if (alerts.open) return alerts.close();
     layer?.dismiss();
     selection.select(null);
   });
-  const data = { schedule, stations, date, clock, alerts, toggleAlerts };
-  return {
-    ...selection,
-    ...data,
-    ...panel,
-    ...controls,
-    ready,
-    assistant,
-    show,
-  };
+  const data = { monitoring, monitor, schedule, stations, date, clock, alerts, toggleAlerts };
+  return { ...selection, ...data, ...panel, ...controls, ready, assistant, show };
 }
 
 function fitArea(

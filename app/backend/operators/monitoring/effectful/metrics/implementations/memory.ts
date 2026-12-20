@@ -1,3 +1,4 @@
+import { Effect } from "effect";
 import {
   endpoints,
   type Endpoint,
@@ -269,3 +270,8 @@ function windowData(
   }));
   return { buckets, routes };
 }
+
+export const hostHealth = Effect.sync(() => {
+  const { rss, heapUsed, heapTotal } = process.memoryUsage();
+  return { uptime: process.uptime(), rss, heapUsed, heapTotal };
+});

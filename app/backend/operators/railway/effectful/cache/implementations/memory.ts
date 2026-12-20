@@ -1,4 +1,5 @@
-import { Clock, Effect } from "effect";
+import { operations } from "../../operations.ts";
+import { Clock, Metric, Effect } from "effect";
 import type { RailwayError } from "../../provider/service.ts";
 import type { Policy, Read, Journey } from "../service.ts";
 
@@ -21,11 +22,8 @@ export function makeJourneyCache<A extends object>(
     const entry = entries.get(id);
     if (!entry) return undefined;
     const ageMs = now - entry.fetchedAt;
-    if (
-      ageMs < 0 ||
-      ageMs >= policy.maxAgeMs ||
-      madridDay.format(now) !== madridDay.format(entry.fetchedAt)
-    ) {
+    const expired = ageMs < 0 || ageMs >= policy.maxAgeMs;
+    if (expired || madridDay.format(now) !== madridDay.format(entry.fetchedAt)) {
       entries.delete(id);
       return undefined;
     }
@@ -35,14 +33,21 @@ export function makeJourneyCache<A extends object>(
   return (id, refresh) =>
     Effect.gen(function* () {
       const cached = read(id, yield* Clock.currentTimeMillis);
-      if (cached && !cached.stale) return cached;
+      if (cached && !cached.stale) {
+        yield* Metric.update(operations.hits, 1);
+        return cached;
+      }
+      yield* Metric.update(operations.misses, 1);
 
       const result = yield* Effect.result(refresh);
       const now = yield* Clock.currentTimeMillis;
       if (result._tag === "Failure") {
         if (!temporary(result.failure)) entries.delete(id);
         const fallback = read(id, now);
-        if (fallback) return fallback;
+        if (fallback) {
+          yield* Metric.update(operations.stale, 1);
+          return fallback;
+        }
         return yield* result.failure;
       }
 

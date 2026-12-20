@@ -1,4 +1,5 @@
-import { Cause, Clock, Deferred, Effect, Exit, Option } from "effect";
+import { operations } from "../../operations.ts";
+import { Cause, Clock, Metric, Deferred, Effect, Exit, Option } from "effect";
 import {
   type Endpoint,
   type Lookup,
@@ -13,6 +14,7 @@ type Job = Request & {
   passengers: number;
   callers: number;
   retried: boolean;
+  queuedAt: number;
 };
 
 // Local limits, deliberately below the provider ceiling. One active lookup at a time.
@@ -56,10 +58,19 @@ class RailwayQueue {
       if (!existing && this.jobs.size >= capacity[caller]) {
         return yield* new RailwayError({ reason: "busy" });
       }
-      const job = existing ?? { ...request, result, passengers: 0, callers: 0, retried: false };
+      const job = existing ?? {
+        ...request,
+        result,
+        queuedAt: yield* Clock.currentTimeMillis,
+        passengers: 0,
+        callers: 0,
+        retried: false,
+      };
       job.callers++;
       if (caller === "passenger") job.passengers++;
       this.jobs.set(job.key, job);
+      yield* Metric.update(operations.jobs, this.jobs.size);
+      if (existing) yield* Metric.update(operations.joined, 1);
       if (!this.running) {
         this.running = true;
         // The worker belongs to all callers and exits as soon as the queue empties.
@@ -75,6 +86,7 @@ class RailwayQueue {
       if (caller === "passenger") job.passengers--;
       if (job.callers || this.jobs.get(job.key) !== job) return;
       this.jobs.delete(job.key);
+      yield* Metric.update(operations.jobs, this.jobs.size);
       yield* Deferred.interrupt(job.result);
     });
   }
@@ -107,6 +119,7 @@ class RailwayQueue {
         const job = this.pick(ready);
         this.nextStart.global = now + spacing.global;
         this.nextStart[job.endpoint] = now + spacing[job.endpoint];
+        yield* Metric.update(operations.wait, now - job.queuedAt);
         yield* this.dispatch(job);
       }
       this.running = false;
@@ -120,20 +133,25 @@ class RailwayQueue {
           duration: "5 seconds",
           orElse: () => Effect.fail(new RailwayError({ reason: "timeout" })),
         }),
+        Effect.trackDuration(operations.provider),
       );
       // Interrupt the upstream request when its last listener leaves.
       const exit = yield* Effect.exit(Effect.raceFirst(request, Deferred.await(job.result)));
       const error = Exit.isFailure(exit)
         ? Option.getOrUndefined(Cause.findErrorOption(exit.cause))
         : undefined;
+      if (error) yield* Metric.update(operations.errors, 1);
       if (error?.retryAfterMs) {
         this.nextStart.global = (yield* Clock.currentTimeMillis) + error.retryAfterMs;
         if (!job.retried) {
           job.retried = true;
+          job.queuedAt = yield* Clock.currentTimeMillis;
+          yield* Metric.update(operations.retries, 1);
           return;
         }
       }
       if (this.jobs.get(job.key) === job) this.jobs.delete(job.key);
+      yield* Metric.update(operations.jobs, this.jobs.size);
       yield* Deferred.done(job.result, exit);
     });
   }

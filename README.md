@@ -89,7 +89,8 @@ The configured model provider receives the messages and context needed to answer
 
 ## Monitoring
 
-Open the pulse icon in the header to view [Monitoring](/monitoring) in a separate tab.
+Use the pulse icon to open monitoring over the map. Press Escape or × to close it.
+The standalone dashboard remains available at `/monitoring`.
 The dashboard refreshes every 30 seconds. Choose 1, 6 or 24 hours of activity across
 tabs connected to this server. All times use Europe/Madrid.
 
@@ -100,10 +101,15 @@ tabs connected to this server. All times use Europe/Madrid.
   Provider usage reports supply input plus output tokens. Missing reports make
   totals incomplete. First text and completion timings measure the answer stream
   separately from HTTP setup. Connection tests count under the model API route.
-- **Railway** counts each published snapshot once across all tabs. Current readings
-  include late trains, unknown delays and last observed official alert totals.
-  The dashboard adds no requests to railway providers. An interruption clears
-  the current train readings until the next snapshot arrives.
+- **Connections** shows fleet stream counts, interruptions, feed freshness and
+  alert source status. Opening monitoring adds no requests to railway providers.
+- **Outbound requests** compares mean queue wait with provider duration using
+  Effect metrics for queued railway requests. Counters and averages cover this server
+  process since startup. The time selector applies to the charts and API totals.
+  Cache hits cover routes, stops and punctuality history. A stale fallback follows
+  an unsuccessful refresh and counts as a miss.
+- **Runtime** shows process uptime, resident memory and JavaScript heap use.
+  These measurements describe the PEC server process only.
 
 The server keeps 1,440 one-minute buckets in memory. Restarting clears them.
 The current minute is partial. Bars group 1, 6 or 24 minutes each. Timing percentiles
