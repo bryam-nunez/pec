@@ -1,0 +1,28 @@
+services:
+  pec:
+    build: .
+    environment:
+      PEC_AI_URL: ${PEC_AI_URL:-}
+      PEC_AI_PROVIDER: ${PEC_AI_PROVIDER:-}
+      PEC_AI_TOKEN: ${PEC_AI_TOKEN:-}
+      PEC_AI_MODEL: ${PEC_AI_MODEL:-}
+      PEC_AI_NAME: ${PEC_AI_NAME:-}
+      PEC_AI_ALLOWED_URLS: ${PEC_AI_ALLOWED_URLS:-}
+    volumes:
+      - ./maps:/pec/maps:ro
+      - ./timetables:/pec/timetables:ro
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/').then(r=>process.exit(r.ok?0:1))"]
+      interval: 30s
+      timeout: 5s
+      start_period: 15s
+  web:
+    image: nginx:stable-alpine
+    depends_on:
+      pec:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${PEC_PORT:-3000}:80"
+    volumes:
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./maps:/srv/maps:ro

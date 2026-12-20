@@ -1,0 +1,16 @@
+**
+!app/
+!app/**
+!rules/
+!rules/**
+!docs/
+!docs/railway-data.md
+!package.json
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+!instrumentation.ts
+!next.config.ts
+!postcss.config.mjs
+!tsconfig.json
+!vite.config.ts
+**/.env*
