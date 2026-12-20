@@ -91,7 +91,7 @@ function score(text: string, q: string): number {
   return text.split(/[\s-]/).some((word) => near(normalize(word), q)) ? 3 : 4;
 }
 
-function ranked<T>(items: readonly T[], q: string, labels: (item: T) => string[]): T[] {
+export function ranked<T>(items: readonly T[], q: string, labels: (item: T) => string[]): T[] {
   return items
     .map((item) => ({ item, rank: Math.min(...labels(item).map((name) => score(name, q))) }))
     .filter((match) => match.rank < 4)

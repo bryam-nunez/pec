@@ -3,6 +3,7 @@ import type { Station } from "@/app/interfaces/stations";
 import {
   bands,
   normalize,
+  ranked,
   options,
   reportedStations,
   toggle,
@@ -24,20 +25,16 @@ function candidates(field: Field, props: Props): Filter[] {
 
 function Choice({
   item,
-  panel,
+  onChange,
   checked,
 }: {
   item: Filter;
-  panel: Props;
+  onChange: () => void;
   checked: boolean;
 }): JSX.Element {
   return (
     <label className="flex cursor-pointer items-center gap-2 rounded-md p-2 hover:bg-muted">
-      <input
-        type="checkbox"
-        checked={checked}
-        onChange={() => panel.apply(toggle(panel.filters, item))}
-      />
+      <input type="checkbox" checked={checked} onChange={onChange} />
       {item.field === "Delay" && (
         <span
           className="size-3 rounded-full"
@@ -49,35 +46,103 @@ function Choice({
     </label>
   );
 }
-function Choices({ field, panel }: { field: Field; panel: Props }): JSX.Element {
-  const [query, setQuery] = useState("");
-  const label = field === "Station" ? "Stops at" : field;
-  const selected = new Set(panel.filters.filter((f) => f.field === field).map((f) => f.value));
-  const needle = normalize(query);
-  const items = candidates(field, panel).filter(
-    (item) => !needle || normalize(item.value + " " + (item.label ?? "")).includes(needle),
-  );
-  const places = ["Station", "Origin", "Destination"].includes(field);
-  const shown = places ? items.slice(0, 8) : items;
+type SearchProps = {
+  label: string;
+  selection?: Filter[];
+  query: string | undefined;
+  remove: (item: Filter) => void;
+  search: (value: string) => void;
+};
+function FieldSearch({ label, selection, query, search, remove }: SearchProps): JSX.Element {
+  const names =
+    selection
+      ?.toReversed()
+      .map((item) => item.label ?? item.value)
+      .join(", ") ?? "";
+  const latest = selection?.at(-1);
+  const collapsed = Boolean(names && query === undefined);
+  function selectNames(input: HTMLInputElement): void {
+    if (collapsed) input.select();
+  }
   return (
-    <div className="mb-2">
+    <label className="block">
+      {selection && <span className="text-xs font-semibold text-muted-foreground">{label}</span>}
+      <input
+        type={collapsed ? "text" : "search"}
+        aria-label={label}
+        title={names || undefined}
+        placeholder={selection ? "Find a station…" : "Search " + label.toLowerCase() + "…"}
+        className="my-1 w-full truncate rounded-lg border bg-muted px-3 py-2 focus:outline-teal-700"
+        value={query ?? names}
+        onFocus={(e) => selectNames(e.currentTarget)}
+        onClick={(e) => selectNames(e.currentTarget)}
+        onKeyDown={(e) => {
+          if (
+            latest &&
+            collapsed &&
+            ["Backspace", "Delete"].includes(e.key) &&
+            !e.nativeEvent.isComposing
+          ) {
+            e.preventDefault();
+            if (!e.repeat) remove(latest);
+          }
+        }}
+        onChange={(e) => {
+          if (collapsed && latest && !e.target.value) remove(latest);
+          else search(e.target.value);
+        }}
+      />
+    </label>
+  );
+}
+
+function matches(field: Field, panel: Props, query: string | undefined, places: boolean): Filter[] {
+  if (places && query === undefined) return [];
+  const items = candidates(field, panel);
+  const needle = normalize(query ?? "");
+  if (!needle) return items;
+  if (places) return ranked(items, needle, (item) => [item.value, item.label ?? ""]);
+  return items.filter((item) => normalize(item.value).includes(needle));
+}
+
+function Choices({ field, panel }: { field: Field; panel: Props }): JSX.Element {
+  const [query, setQuery] = useState<string>();
+  const label = field === "Station" ? "Stops at" : field;
+  const selection = panel.filters.filter((f) => f.field === field);
+  const selected = new Set(selection.map((f) => f.value));
+  const places = ["Station", "Origin", "Destination"].includes(field);
+  const items = matches(field, panel, query, places);
+  const shown = places ? items.slice(0, 8) : items;
+  function leave(event: React.FocusEvent<HTMLDivElement>): void {
+    if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget))
+      setQuery(undefined);
+  }
+  return (
+    <div className="mb-2" onBlur={places ? leave : undefined}>
       {field !== "Delay" && (
-        <label className="block">
-          {places && <span className="text-xs font-semibold text-muted-foreground">{label}</span>}
-          <input
-            type="search"
-            aria-label={label}
-            placeholder={places ? "Find a station…" : "Search " + label.toLowerCase() + "…"}
-            className="my-1 w-full rounded-lg border bg-muted px-3 py-2 focus:outline-teal-700"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-          />
-        </label>
+        <FieldSearch
+          label={label}
+          selection={places ? selection : undefined}
+          query={query}
+          search={setQuery}
+          remove={(item) => {
+            panel.apply(toggle(panel.filters, item));
+            setQuery("");
+          }}
+        />
       )}
-      {(!places || query) && (
+      {(!places || query !== undefined) && (
         <div className="@min-[660px]:max-h-52 @min-[660px]:overflow-y-auto">
           {shown.map((item) => (
-            <Choice key={item.value} item={item} panel={panel} checked={selected.has(item.value)} />
+            <Choice
+              key={item.value}
+              item={item}
+              checked={selected.has(item.value)}
+              onChange={() => {
+                panel.apply(toggle(panel.filters, item));
+                if (places) setQuery(undefined);
+              }}
+            />
           ))}
           {items.length > shown.length && (
             <p className="p-2 text-xs text-muted-foreground">Keep typing to narrow the results.</p>
