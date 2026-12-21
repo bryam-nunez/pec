@@ -15,3 +15,11 @@
 !tsconfig.json
 !vite.config.ts
 **/.env*
+!scripts/
+scripts/**
+!scripts/basemap.lock.json
+!scripts/basemap.sh
+!scripts/mainland.geojson
+!scripts/railways.ts
+!scripts/timetables.py
+!scripts/setup-data.sh

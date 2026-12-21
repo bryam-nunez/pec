@@ -2,22 +2,22 @@
 
 [Compose](../compose.yaml) starts the application and an NGINX proxy on the same host. Only the proxy publishes a port, bound to localhost. PEC has no login. Use a private installation for one person.
 
-## Prepare the host
+## First run
 
-Install Docker with Compose v2. Run the following from the repository root. The image excludes the map and timetable data. Prepare them **on the host** so that rebuilding the application does not require another map download.
-
-1. For a fresh checkout, follow [basemap setup](development.md#provision-the-spain-basemap), including the Vite+ dependencies. If you already have the five matching files in `maps/`, skip the download.
-2. For station boards and scheduled stops, [generate the Renfe indexes](railway-data.md#prepare-a-local-timetable) in `timetables/`. You can start with an empty directory for live reports only.
-3. Check that the host files are readable by the container. PEC runs as UID 1000.
+Install Docker with Compose v2 on x86-64 or ARM64. In the repository root, run
 
 ```sh
-mkdir -p timetables
-sh scripts/basemap.sh verify
-docker compose config --quiet
-docker compose up --build --wait
+docker compose up
 ```
 
-Open [PEC](http://127.0.0.1:3000/) and check the map and latest update time. The health check verifies that the application serves the page. It does not check map coverage, live data or model access.
+Wait for NGINX to start, then open [PEC](http://127.0.0.1:3000/). On a fresh checkout the [setup service](../scripts/setup-data.sh) needs network access and about 5 GB of temporary space for the map in addition to Docker images. It runs before PEC and exits successfully once both datasets are ready.
+
+- **Map** — setup checks the archive and four railway layers against the [pinned checksums](../scripts/basemap.lock.json). If needed, it extracts the region from Protomaps, builds the layers and verifies them before installation. The resulting archive is about 2.2 GB.
+- **Timetables** — when today's Madrid index is missing or invalid, setup downloads both Renfe GTFS feeds and prepares seven daily indexes. Data by [Renfe](railway-data.md#prepare-a-local-timetable), CC BY 4.0. For a continuously running stack, run `docker compose run --rm setup` when coverage expires.
+
+Files persist in `maps/` and `timetables/` beside `compose.yaml`. Only setup mounts these directories for writing. The application and proxy retain read-only access. Rebuild with `docker compose up --build` after pulling changes. The PEC health check verifies page availability only.
+
+If setup exits with an error, inspect `docker compose logs setup`, correct the cause and rerun `docker compose up`. For an expired Protomaps build, [restore a matching backup or update the snapshot](development.md#provision-the-spain-basemap). Rebuild after changing the lockfile.
 
 ## Runtime configuration
 

@@ -1,6 +1,16 @@
 services:
+  setup:
+    build:
+      context: .
+      target: setup
+    volumes:
+      - ./maps:/pec/maps
+      - ./timetables:/pec/timetables
   pec:
     build: .
+    depends_on:
+      setup:
+        condition: service_completed_successfully
     environment:
       PEC_AI_URL: ${PEC_AI_URL:-}
       PEC_AI_PROVIDER: ${PEC_AI_PROVIDER:-}

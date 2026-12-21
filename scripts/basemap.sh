@@ -86,7 +86,7 @@ extract "$work/detail.pmtiles" --region="$boundary" --minzoom="$((split + 1))"
 archive="$work/spain.pmtiles"
 pmtiles merge "$work/overview.pmtiles" "$work/detail.pmtiles" "$archive"
 pmtiles verify "$archive"
-vp node scripts/railways.ts "$archive" "$work/railways.geojson" "$work/railways-detail.geojson" "$work/railways-narrow.geojson" "$work/railways-fine.geojson"
+node scripts/railways.ts "$archive" "$work/railways.geojson" "$work/railways-detail.geojson" "$work/railways-narrow.geojson" "$work/railways-fine.geojson"
 
 if [ "$mode" = update ]; then
   boundary_hash=$(digest "$boundary")
