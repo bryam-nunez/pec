@@ -1,0 +1,45 @@
+[Español](README.md) | **English**
+
+# PEC
+
+PEC is a self-hosted map of trains running across Spain. Find a station, follow a train, and see how late it is. The optional AI assistant can answer questions about the network and change the map in your current tab.
+
+**[Project report in Spanish](docs/memoria.md)** · How PEC was developed, the decisions behind it and what the tests revealed.
+
+**Designed for one person using one or more tabs.** Keep PEC private. It has no login or user isolation. The map works without an AI account or a database.
+
+## Run locally
+
+You'll need Git, Node.js 24, [Vite+](https://viteplus.dev/guide/) (`vp`), [PMTiles CLI 1.31.2](https://github.com/protomaps/go-pmtiles/releases/tag/v1.31.2), `jq` and `sha256sum`. Allow about 5 GB of free space for map extraction, in addition to the project dependencies.
+
+```sh
+git clone https://github.com/bryam-nunez/pec.git
+cd pec
+vp install --frozen-lockfile
+sh scripts/basemap.sh download
+sh scripts/basemap.sh verify
+vp dev
+```
+
+Open the URL printed by `vp dev`, usually [localhost:5173](http://localhost:5173/), in a browser with WebGL enabled. The map download is a one-time step. If the pinned build has expired, see [map recovery and updates](docs/development.md#provision-the-spain-basemap).
+
+**Docker Compose** uses the same prepared map files. Replace `vp dev` with `docker compose up --build --wait` and open [127.0.0.1:3000](http://127.0.0.1:3000/). See [container setup](docs/containers.md) for storage, ports and credentials.
+
+## Try it
+
+- Open [**Filters → Train stops**](docs/development.md#passenger-walkthrough), type a station name and press Enter. Add [Renfe timetables](docs/railway-data.md#prepare-a-local-timetable) for scheduled stops and station boards.
+- Click a numbered circle to zoom in, then choose a train. The card shows live details. [Dashed route segments](docs/railway-data.md#selected-train-path) are estimates.
+- Open [**Alerts**](docs/railway-data.md#official-alerts-on-the-map) for official Renfe Cercanías notices. Coverage is limited. PEC is for passenger information and cannot establish railway safety.
+- Select **ES** beside the theme button for Spanish. The pulse icon opens [application monitoring](docs/monitoring.md).
+- [Configure an AI provider](docs/assistant.md#configure-a-provider) and try “Show trains over 30 minutes late” or “Which train is furthest from Madrid?”
+
+## Explore the project
+
+| Guide                                                                              | What you'll find                                               |
+| ---------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| [Railway data](docs/railway-data.md) · [Journey study](docs/passenger-journeys.md) | Live feeds, schedules, route accuracy and coverage             |
+| [AI assistant](docs/assistant.md)                                                  | OpenAI and Anthropic compatibility, privacy, sources and tools |
+| [Architecture](docs/architecture.md)                                               | How React, MapLibre and Effect connect                         |
+| [Development](docs/development.md) · [Engineering rules](docs/rules.md)            | Setup, recordings, tests and contribution checks               |
+
+PEC uses the [MIT License](LICENSE). Third-party software, maps and railway data retain their own terms and attribution requirements.
