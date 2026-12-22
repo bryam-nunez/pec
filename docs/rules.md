@@ -2,7 +2,7 @@
 
 ## What happens when you commit
 
-Follow the [checkout and commit guide](development.md) to install the hooks in [.pre-commit-config.yaml](../.pre-commit-config.yaml).
+Running PEC with Docker or `vp dev` does not install Git hooks. Follow the [checkout and commit guide](development.md#set-up-a-checkout) to install the hooks in [.pre-commit-config.yaml](../.pre-commit-config.yaml).
 
 1. `pre-commit` runs `vp check --fix` on staged files. The `require_serial` setting keeps pre-commit from launching several Vite+ processes in parallel. Vite+ still uses multiple threads. Review and stage any automatic fixes before retrying.
 2. The same stage runs `ast-grep scan` on staged TypeScript and TSX files. Editing the YAML rules, examples or configuration also runs the rule examples.

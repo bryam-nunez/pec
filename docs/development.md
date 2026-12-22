@@ -1,10 +1,28 @@
 # Development
 
-For a first run, [set up the checkout](#set-up-a-checkout), [prepare the map](#provision-the-spain-basemap) and [generate timetables](railway-data.md#prepare-a-local-timetable). Use [Docker Compose](containers.md) for a local production deployment.
+Choose [Docker Compose](containers.md) to run the packaged app or [install locally](#local-installation) to work on the code. Both paths use [the same data setup](../scripts/setup-data.sh).
 
 For a server change, follow the [runtime, pipeline and operator guide](architecture.md#where-does-a-change-belong). Run `vp test --run app/backend app/api` for focused coverage and `ast-grep scan` for execution boundaries.
 
 PEC uses the Node starter from `create-vinext-app@1.4.9`. Vinext provides React App Router routes through the existing Vite+ toolchain. Tailwind CSS runs through PostCSS.
+
+## Local installation
+
+The commands below assume Linux with GNU coreutils (including `sha256sum` and `ln -T`), Git, Node.js 24, [Vite+](https://viteplus.dev/guide/), [PMTiles CLI 1.31.2](https://github.com/protomaps/go-pmtiles/releases/tag/v1.31.2), `curl`, `jq`, Python 3.11+ and time zone data for Europe/Madrid. Leave about 5 GB free for map extraction in addition to the dependencies. Use [Compose](containers.md) if you prefer to keep these dependencies inside containers.
+
+```sh
+git clone https://github.com/bryam-nunez/pec.git
+cd pec
+vp install --frozen-lockfile
+sh scripts/setup-data.sh
+vp dev
+```
+
+Open the URL Vite prints, normally [localhost:5173](http://localhost:5173/). Wait for the map to render, zoom in, then open **Filters → Train stops** and search for Barcelona-Sants. The map can load before the first fleet report. A model is optional. Configure one in [Model settings](assistant.md#bring-a-token-for-one-tab).
+
+- **Start again** with `vp dev`. Stop with Ctrl+C. To update a clean checkout, stop the server, run `git pull --ff-only` and repeat the last three commands above.
+- **Check the data** with `sh scripts/basemap.sh verify`. Setup reuses verified files and prepares seven days of [Renfe timetables](railway-data.md#prepare-a-local-timetable) when today's Madrid index is missing or invalid. Rerun setup when coverage expires. For an expired map download, see [snapshot recovery](#provision-the-spain-basemap).
+- **Contribute** by [installing the Git hooks](#set-up-a-checkout) and [checking a change](#check-a-change). You can run PEC without the contributor tools.
 
 ## Working together
 
@@ -27,6 +45,8 @@ The [replay engine](../app/backend/operators/ingestion/effectful/fleet-source/im
 If you're comfortable combining steps, the assistant can propose **Extended Pairing**. It must name the scope, checks and stopping point and ask for your approval. You can interrupt at any time. The next increment starts in Pair Programming again. Both modes use the same checks and leave the commit to you.
 
 ## Set up a checkout
+
+These extra steps are for contributors. Skip the dependency install if you already ran it above.
 
 Use Git, Node.js 24, Vite+ (`vp`), pre-commit and ast-grep. The local setup was verified with Node 24.15.0, Vite+ 1.10.0, pre-commit 4.7.0 and ast-grep 0.51.4. The recorder and map scripts run TypeScript directly with Node. The repository specifies pnpm 12.29.0 in [package.json](../package.json). Make the commands available on the PATH used by your Git client.
 
@@ -71,7 +91,7 @@ Keep application code and its tests under `app/`. See the [architecture guide](a
 
 ## Provision the Spain basemap
 
-Run this separately from installation. The app shell and Storybook work without a map.
+For a regular installation, use `sh scripts/setup-data.sh` above. The following commands are for checking or replacing just the map. The app shell and Storybook work without a map.
 Use [pmtiles 1.31.2](https://github.com/protomaps/go-pmtiles/releases/tag/v1.31.2), jq, sha256sum
 and the dependencies from `vp install --frozen-lockfile`. From the repository root run
 
@@ -177,8 +197,11 @@ To see trains without a live provider, run `vp run storybook` and open **Control
 - **Empty Fleet** and **Preview** clear the markers and counts. The footer distinguishes an empty fleet from waiting for data.
 
 Drag the map and zoom in. In the browser Network tab, filter for `spain.pmtiles`.
-Expect HTTP 206 responses with byte ranges. If the map is unavailable, check WebGL support
-and the archive path, then reload. The other panels work independently.
+Expect HTTP 206 responses with byte ranges. Both PEC servers set `Cache-Control: no-store` on the archive. [Vite](../vite.config.ts) serves it directly during development, while [Vinext](../next.config.ts) applies the production header. Check WebGL and the archive path if the map is unavailable.
+
+If loading stalls with several windows open, try keeping just one visible. Each visible live workspace uses separate fleet and notice streams. Hidden tabs release those connections and request the latest snapshots when visible again. Several visible windows can still exhaust browser connections.
+
+If the page returns HTTP 500 after a syntax error, check the terminal and correct the source first. If checks pass but Vinext still shows the old error, stop and restart `vp dev`. For `module is not defined` in the provider route, check that the RSC environment in [vite.config.ts](../vite.config.ts) lets Node load `undici` directly.
 
 All map files stay outside the app and Storybook builds. [Docker Compose](containers.md) mounts
 the two public files under Vinext’s client directory at runtime. For other production deployments,

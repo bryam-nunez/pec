@@ -14,7 +14,7 @@ A missing train returns `undefined`. A live train returns `{ live, path }` or `{
 
 The [fleet runtime](../app/backend/runtime/fleet-source.ts) opens one RadarDeTrenes `/api/v1/fleet/stream?type=all` subscription per live server process. The [parser](../app/backend/operators/ingestion/pure/fleet-parser.ts) reads fleet events, normalizes timestamps to UTC and treats blank station codes as missing. Each accepted snapshot replaces the process’s current report in an Effect `SubscriptionRef`.
 
-Each tab subscribes to [`GET /api/fleet`](../app/api/fleet/route.ts). It receives the current state immediately and subsequent changes. A new tab joins the network at the same moment as other viewers. Each viewer keeps their own filters, selections and conversation.
+Each visible tab subscribes to [`GET /api/fleet`](../app/api/fleet/route.ts). It receives the current state immediately and subsequent changes. Hidden tabs close the fleet and notice streams. On return they receive the latest state without replaying missed events. Each viewer keeps their own filters, selections and conversation.
 
 | SSE data                              | Meaning                                                                          |
 | ------------------------------------- | -------------------------------------------------------------------------------- |
@@ -44,6 +44,8 @@ The server reads a daily Renfe index using the observation date in Europe/Madrid
 - The resolver uses the observation day and does not infer previous-day overnight services. Rebuild indexes generated before rail filtering was introduced. They lack the required `railOnly` marker.
 
 ### Prepare a local timetable
+
+[Docker Compose](containers.md) runs [setup](../scripts/setup-data.sh) automatically. For a [local installation](development.md#local-installation), run `sh scripts/setup-data.sh` from the repository root. Both paths check the current Madrid service date and reuse a valid index. When coverage expires, rerun setup locally or use `docker compose run --rm setup`. Use the manual import below for specific dates, saved feeds or a refresh before expiry.
 
 Download the Renfe [commuter](https://data.renfe.com/es/dataset/horarios-cercanias) and [other services](https://data.renfe.com/dataset/horarios-de-alta-velocidad-larga-distancia-y-media-distancia) GTFS ZIPs. Data by Renfe under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The importer filters service dates and exceptions and orders stops numerically. It skips trips with incomplete or ambiguous stop records.
 
@@ -77,7 +79,7 @@ PEC keeps control of outbound railway requests. The model can call 22 PEC tools 
 - “Madrid central station” offers the available Madrid-Chamartín, Atocha Cercanías and Puerta de Atocha entries from the local catalog. Selecting one resumes the query with the station code. Plain “Madrid” still uses Atocha.
 - `rank_trains` compares the entire current fleet by straight-line distance from the same reference points as nearby searches. It returns up to ten nearest or furthest trains without changing the map. Each distance result keeps its exact fleet ID in the browser tab. Selecting a result rechecks the ID and number against the latest snapshot. If it has disappeared, another service with the same number cannot replace it. The model receives only the public text of earlier answers.
 - `get_punctuality` asks the [RadarDeTrenes API](https://radardetrenes.com/openapi.json) for Renfe network departures over 7, 30 or 90 completed days. “Last month” defaults to 30 days. The report includes dates, coverage and provider punctuality thresholds. These differ from the live map’s delay colors. This historical query remains independent of any fleet recording. The shared queue handles lookups and successful reports expire after 15 minutes or at Madrid midnight. Empty and invalid responses are unavailable.
-- `nearby_trains` replaces train filters with a radius of 1–100 km (default 25). Madrid uses Atocha. Other cities use the mean of nearby same-city stations or a unique station match. Each new position is checked against that radius. The initial reply lists up to ten nearest trains.
+- `nearby_trains` replaces train filters with a radius of 1–100 km (default 25). Madrid uses Atocha. Other cities use the mean of nearby same-city stations or a unique station match. With `lateOnly: true`, the result and the map also require a reported delay above zero. Each new position is checked against the active filters. The initial reply counts all matches at that moment and lists up to ten nearest trains. Retry the question to refresh the count.
 - `select_train` opens a public number in the sending tab. A duplicate requires a unique visible match. A unique hidden train clears incompatible filters.
 - `get_delay_trend` reads the last snapshot per feed minute for up to 60 minutes. Only totals, late and missing counts, worst delay and timestamps survive between snapshots. Gaps remain missing and disconnection clears the window.
 - `analyze_notices` counts recurring terms and repeated station IDs over the entire active Renfe feed. Topics overlap and some messages may not match the multilingual keyword list. The answer can cite example notice IDs. Counts describe current notices and cannot establish causes or changes over time.

@@ -2,7 +2,7 @@
 
 **Two local timetables are a useful starting point. They cannot supply a reliable track line for every train.** An exploratory match found one scheduled trip with the reported endpoints for 302 of 345 reports in a single fleet event. That count preceded the rail-only eligibility and next-stop checks. A stop list and a drawable path need separate checks.
 
-This study records the original sample. The [current policy](railway-data.md) keeps every live journey and reports partial schedules and track coverage separately.
+This study records the original sample. The [installation steps](../README.en.md#installation) prepare current timetables. Reproducing the historical counts requires the [original inputs and service date](railway-data.md#prepare-a-local-timetable). The [current policy](railway-data.md) keeps every live journey and reports partial schedules and track coverage separately.
 
 ## Why a live journey can have a partial stop list
 

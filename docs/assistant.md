@@ -4,6 +4,8 @@ Use the map without a model, or connect a provider to ask questions and change t
 
 ## Configure a provider
 
+Both [Docker Compose](containers.md) and [local development](development.md#local-installation) support the same two choices. Use [a tab token](#bring-a-token-for-one-tab) for a quick test or [a server profile](#server-profile) to supply defaults at startup. You can explore trains, stations and notices with the assistant disabled.
+
 Choose a model that supports **streaming and tool calls**. PEC supports OpenAI-compatible Chat Completions and Anthropic-compatible Messages. Use HTTPS base URLs including the version, without credentials, query strings, fragments or the final operation path.
 
 | `PEC_AI_PROVIDER` | Example base URL              | Path PEC appends    |
@@ -59,6 +61,8 @@ Click the conversation to focus the composer. Press Enter to send or Shift+Enter
 ### Revisit a message
 
 Use **Retry** under a question or answer to ask again with the original attachment and earlier conversation. **Edit** expands the question in place with the cursor at the end. Press **Shift+Enter** for a new line. Choose **Send** or press **Enter** to replace that exchange and all later messages. Choose **Cancel** or press **Escape** to keep them. If the reply fails, the original conversation returns. Your unsent draft stays in the composer. **Copy** copies one message, preserving Markdown in text answers.
+
+For example, ask “How many late trains in Madrid?” and edit Madrid to Barcelona. PEC replaces the Madrid radius with the Barcelona radius and keeps the late filter. The reply records the count when requested. The map keeps updating, so retry to refresh the count.
 
 ### Change the map in chat
 

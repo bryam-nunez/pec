@@ -4,6 +4,8 @@ Select the pulse icon in the header to inspect the running PEC server. Click the
 
 ## Read the dashboard
 
+The dashboard uses the same server as the map. The default standalone URLs are [Docker Compose](http://localhost:3000/monitoring) and [local development](http://localhost:5173/monitoring). If you changed the port, append `/monitoring` to the address printed at startup.
+
 The dashboard refreshes every 30 seconds. Times use Europe/Madrid. The server combines activity across tabs in memory. Restarting clears the measurements.
 
 | Scope                     | What changes                                                                                                 |
@@ -11,6 +13,8 @@ The dashboard refreshes every 30 seconds. Times use Europe/Madrid. The server co
 | **1h**, **6h** or **24h** | API traffic and errors, response times, model calls, reported usage, answer outcomes and stream activity     |
 | **Right now**             | Active streams and answers, latest fleet timestamp, alert source status, queue size and process memory       |
 | **Since server startup**  | Effect counters for outbound railway lookups, average queue and provider times, cache performance and uptime |
+
+Active streams count connections. A visible live map typically subscribes to both fleet and notice updates. Switching tabs closes the hidden tab’s subscriptions and opens fresh ones for the visible tab. A drop in active streams alone does not establish a provider outage.
 
 The server retains 1,440 one-minute buckets. Each chart bar covers 1, 6 or 24 minutes according to the selected window. The newest bar may be incomplete. A gap in response time means there were no requests to time. After a refresh failure, displayed readings may be stale until the next successful refresh.
 

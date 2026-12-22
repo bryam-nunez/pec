@@ -10,6 +10,8 @@ The [header](../app/ui/control-center/network-header.tsx) switches between the m
 
 ## Server startup and fleet state
 
+[Local development](development.md#local-installation) uses Vite on port 5173 by default. [Compose](containers.md) first runs the data setup, then publishes Vinext directly on localhost port 3000. The [container build](../Dockerfile) registers the two browser map paths with empty files. The read-only mount supplies their actual contents at startup. The archive stays out of the image.
+
 [Server startup](../instrumentation.ts) starts one [fleet source](../app/backend/runtime/fleet-source.ts) per process. Development uses Vinext registration. The production start script sets `PEC_SERVE=1` to start at entry load before the first request. The source and state survive module reloads. Restart the server to change source settings or ingestion code.
 
 The [fleet store](../app/backend/operators/ingestion/effectful/current-fleet/implementations/memory.ts) validates a snapshot before replacing the current report. It also retains [minute summaries](../app/interfaces/fleet-history.ts) for up to an hour of delay trends. A disconnect clears both the snapshot and this history. A restart clears all process-local state.
@@ -20,9 +22,11 @@ Live mode shares the recorder’s SSE parser. It treats blank origin, destinatio
 
 The [composer](../app/ui/control-center/use-chat.ts) posts the question, language, optional selection, connection choice and up to eight previous pairs to [`/api/chat`](../app/api/chat/route.ts). The [runtime](../app/backend/runtime/chat.ts) supplies the approved [language model](../app/backend/runtime/chat-model.ts) and cancels work on disconnect or after 60 seconds. The [pipeline](../app/backend/pipelines/answer-chat.ts) builds the prompt and streams the answer. PEC retains no server-side conversation between requests.
 
+The [message controls](../app/ui/control-center/message-pair.tsx) let the passenger retry a question or edit it in place. The tab sends the original attachment and up to eight exchanges preceding that question. A successful answer replaces the selected exchange and later turns. A failure restores the original conversation. The composer draft is independent.
+
 The [tool handlers](../app/backend/runtime/railway-tools.ts) belong to one answer. They can inspect the attached train, line, station or notice, query the fleet, retrieve local documentation and request map changes. The model can also ask for additional evidence from Trenalia through a restricted pair of tools. Effect runs handlers sequentially for up to four model generations in total. The [tool budget](../app/backend/operators/intelligence/pure/tool-budget.ts) stops repeated calls with identical serialized arguments and limits each answer to six tool calls.
 
-The [stream reader](../app/ui/control-center/read-answer.ts) handles text, usage counts, sources, map requests and completion. Only a completed reply can enter history or apply commands to the sending tab. See the [assistant guide](assistant.md) for configuration and usage.
+The [stream reader](../app/ui/control-center/read-answer.ts) handles text, usage counts, sources, map requests and completion. For a successful `nearby_trains` call the server emits a map request and completion together. The [browser](../app/ui/control-center/nearby.ts) computes the list from live coordinates without another model round. Only a completed reply can enter history or apply commands to the sending tab. See the [assistant guide](assistant.md) for configuration and usage.
 
 ## Where railway evidence comes from
 

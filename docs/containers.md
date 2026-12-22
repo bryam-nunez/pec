@@ -4,13 +4,26 @@
 
 ## First run
 
-Install Docker with Compose v2 on x86-64 or ARM64. In the repository root, run
+This is the packaged option. For hot reload and local code changes, use [local installation](development.md#local-installation) instead. Docker supplies Node, the map extractor and the timetable importer.
+
+Install Git and Docker with Compose v2 on x86-64 or ARM64. Skip the first two commands if you are already in the repository root.
 
 ```sh
+git clone https://github.com/bryam-nunez/pec.git
+cd pec
 docker compose up
 ```
 
-Wait for the PEC server to start, then open [PEC](http://localhost:3000/). On a fresh checkout the [setup service](../scripts/setup-data.sh) needs network access and about 5 GB of temporary space for the map in addition to Docker images. It runs before PEC and exits successfully once both datasets are ready.
+A successful startup looks like this.
+
+```text
+setup-1 exited with code 0
+pec-1   | [PEC] Open http://localhost:3000
+```
+
+The setup container finishes its job and exits. Leave the application running and open [PEC](http://localhost:3000/) in a browser with WebGL. Use Ctrl+C to stop a foreground run, or start in the background with `docker compose up -d --wait`.
+
+On a fresh checkout the [setup service](../scripts/setup-data.sh) needs network access and about 5 GB of temporary space for the map in addition to Docker images. It runs before PEC and exits successfully once both datasets are ready.
 
 - **Map** — setup checks the archive and four railway layers against the [pinned checksums](../scripts/basemap.lock.json). If needed, it extracts the region from Protomaps, builds the layers and verifies them before installation. The resulting archive is about 2.2 GB.
 - **Timetables** — when today's Madrid index is missing or invalid, setup downloads both Renfe GTFS feeds and prepares seven daily indexes. Data by [Renfe](railway-data.md#prepare-a-local-timetable), CC BY 4.0. For a continuously running stack, run `docker compose run --rm setup` when coverage expires.
@@ -51,7 +64,7 @@ You can [connect an AI provider in the browser](assistant.md#bring-a-token-for-o
 docker compose --env-file .env.local up --wait
 ```
 
-The [build context](../.dockerignore) excludes environment files, recordings and Git history. Compose forwards only the six listed AI variables into the app. Anyone with Docker access may inspect runtime environment variables.
+The [build context](../.dockerignore) excludes environment files, recordings and Git history. Compose forwards the six listed AI variables and `PEC_PORT`. For example, `PEC_PORT=8080 docker compose up` publishes [localhost:8080](http://localhost:8080/) and the [startup script](../scripts/start-container.mjs) prints that address. The internal port stays at 3000. Anyone with Docker access may inspect runtime environment variables.
 
 ## Check a running stack
 
@@ -67,5 +80,7 @@ curl -sS -D - -o /dev/null --range 0-127 http://localhost:3000/maps/spain.pmtile
 ```
 
 Setup creates hard links in `maps/public/` for the archive and overview GeoJSON. Keep this directory on the same filesystem as the source files and free of private data. Vinext serves its contents directly, including byte ranges for map tiles. PEC reads detailed track graphs and timetables from read-only mounts. After updating the host's track files, rerun `docker compose up -d --wait` to refresh the links, then run `docker compose restart pec` to reload in-memory graphs.
+
+For a map that stalls with several windows open, see [browser connections and map checks](development.md#view-the-interactive-map).
 
 The [Dockerfile](../Dockerfile) builds with the frozen lockfile and packages the application on Ubuntu latest with Node 24.15.0. The runtime includes [the MIT license](../LICENSE) at `/pec/LICENSE`. Stop the stack with `docker compose down`. The host files remain in place. In-memory measurements and caches are cleared.
