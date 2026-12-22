@@ -5,7 +5,19 @@ import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { historyLimit, questionLimit, type ChatInput, type Turn } from "@/app/interfaces/chat";
 
 export { questionLimit };
-type LocalTurn = Turn & { list?: LocalList };
+type LocalTurn = Turn & { list?: LocalList; selection?: ChatInput["selection"] };
+type Question = { before: LocalTurn[]; question: string; selection?: ChatInput["selection"] };
+
+export function prepareQuestion(
+  turns: LocalTurn[],
+  question: string,
+  selection?: ChatInput["selection"],
+  index?: number,
+): Question {
+  if (index === undefined) return { before: turns, question, selection };
+  return { before: turns.slice(0, index), question, selection: turns[index]?.selection };
+}
+
 function publicHistory(turns: LocalTurn[]): Turn[] {
   return turns.slice(-historyLimit).map(({ question, answer }) => ({ question, answer }));
 }
@@ -33,7 +45,7 @@ export type Chat = {
   partial: string;
   clear: () => void;
   undo?: () => void;
-  send: (question: string, selection?: ChatInput["selection"]) => void;
+  send: (question: string, selection?: ChatInput["selection"], index?: number) => void;
 };
 
 function useChatHistory(): {
@@ -84,16 +96,15 @@ function collectList(view: Actions["map"], local: { list?: LocalList }): Actions
     });
 }
 
-export function useChat(
-  connection: ChatInput["connection"],
-  clearDraft: () => void,
-  map: Actions["map"],
-  reportReply: (success: boolean) => void,
-): Chat {
-  const { language } = useLanguage();
-  const view = useCurrentMap(map);
-  const history = useChatHistory();
-  const [pending, setPending] = useState<string>();
+function usePending(history: ReturnType<typeof useChatHistory>): {
+  pending?: Question;
+  partial: string;
+  active: React.RefObject<AbortController | null>;
+  setPending: (next?: Question) => void;
+  setPartial: (text: string) => void;
+  clear: () => void;
+} {
+  const [pending, setPending] = useState<Question>();
   const [partial, setPartial] = useState("");
   const active = useRef<AbortController | null>(null);
   useEffect(() => (): void => active.current?.abort(), []);
@@ -104,23 +115,38 @@ export function useChat(
     setPartial("");
     history.clear();
   }
-  function send(question: string, selection?: ChatInput["selection"]): void {
+  return { pending, partial, active, setPending, setPartial, clear };
+}
+
+export function useChat(
+  connection: ChatInput["connection"],
+  clearDraft: () => void,
+  map: Actions["map"],
+  reportReply: (success: boolean) => void,
+): Chat {
+  const { language } = useLanguage();
+  const view = useCurrentMap(map);
+  const history = useChatHistory();
+  const { pending, partial, active, setPending, setPartial, clear } = usePending(history);
+  function send(question: string, selection?: ChatInput["selection"], index?: number): void {
     if (active.current || !question.trim() || question.length > questionLimit) return;
     history.discard();
     const controller = new AbortController();
     active.current = controller;
-    setPending(question);
+    const next = prepareQuestion(history.turns, question, selection, index);
+    setPending(next);
     setPartial("");
-    const previousTurns = publicHistory(history.turns);
-    const input = { language, question, history: previousTurns, connection, selection };
+    const { before, selection: original } = next;
+    const historyInput = publicHistory(before);
+    const input = { language, question, history: historyInput, connection, selection: original };
     const local: { list?: LocalList } = {};
     const ui = { map: collectList(view, local), update: setPartial };
     void streamReply(input, controller.signal, ui)
       .then((answer) => {
         if (controller.signal.aborted) return;
-        history.setTurns([...history.turns, { question, answer, ...local }]);
+        history.setTurns([...before, { question, answer, selection: original, ...local }]);
         reportReply(true);
-        clearDraft();
+        if (index === undefined) clearDraft();
       })
       .catch(() => {
         if (!controller.signal.aborted) reportReply(false);
@@ -131,7 +157,14 @@ export function useChat(
         setPending(undefined);
       });
   }
-  return { turns: history.turns, pending, partial, send, clear, undo: history.undo };
+  return {
+    turns: pending?.before ?? history.turns,
+    pending: pending?.question,
+    partial,
+    send,
+    clear,
+    undo: history.undo,
+  };
 }
 
 function newChatKey(event: KeyboardEvent): boolean {

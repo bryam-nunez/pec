@@ -56,6 +56,10 @@ With either URL setting populated the form shows a dropdown of valid configured 
 
 Click the conversation to focus the composer. Press Enter to send or Shift+Enter for another line. A chip above the composer includes the selected train, station, line or notice. Remove it to omit that attachment. Earlier messages may still mention it.
 
+### Revisit a message
+
+Use **Retry** under a question or answer to ask again with the original attachment and earlier conversation. **Edit** opens the question in place. Choose **Send** to replace that exchange and all later messages, or **Cancel** to keep them. If the reply fails, the original conversation returns. Your unsent draft stays in the composer. **Copy** copies one message, preserving Markdown in text answers.
+
 ### Change the map in chat
 
 | Ask                                                         | What changes in this tab                                                                |

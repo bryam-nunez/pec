@@ -2,10 +2,10 @@ import { useLanguage } from "../language";
 
 import { ChatHeader } from "./chat-header";
 import type { ApplyView } from "@/app/interfaces/chat-map";
-import { Answer, TrainLinks, ResultList } from "./answer";
+import { Transcript, TrainLinks } from "./transcript";
 import { ConnectionNotice, ModelSettings } from "./model-settings";
 import { useModelSettings, type ModelState } from "./use-model-settings";
-import { type JSX, useState, useRef, useEffect } from "react";
+import { type JSX, useState } from "react";
 import { type Focus, focusKey, contextLabel, attachment } from "./chat-focus";
 import { questionLimit, useChat, useNewChatShortcut, type Chat } from "./use-chat";
 import type { FleetSnapshot } from "@/app/interfaces/fleet";
@@ -139,51 +139,6 @@ function Conversation(props: ConversationProps): JSX.Element {
       />
     </>
   );
-}
-
-function Transcript({ chat }: { chat: Chat }): JSX.Element {
-  const { t } = useLanguage();
-  const log = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const panel = log.current;
-    if (panel) panel.scrollTop = panel.scrollHeight;
-  }, [chat.turns, chat.pending, chat.partial]);
-  return (
-    <div
-      ref={log}
-      role="log"
-      aria-label={t("Conversation", "Conversación")}
-      onClick={(event) => {
-        if (chat.pending || !window.getSelection()?.isCollapsed) return;
-        const panel = event.currentTarget.closest("aside");
-        panel?.querySelector<HTMLTextAreaElement>("#question")?.focus({ preventScroll: true });
-      }}
-      className="min-h-0 flex-1 space-y-5 overflow-y-auto p-4 text-sm leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere]"
-    >
-      {chat.turns.map((turn, index) => (
-        <div key={index} className="space-y-3">
-          <Question text={turn.question} />
-          {turn.list ? <ResultList list={turn.list} /> : <Answer text={turn.answer} />}
-        </div>
-      ))}
-      {chat.pending && (
-        <>
-          <Question text={chat.pending} />
-          {chat.partial ? (
-            <Answer text={chat.partial} streaming />
-          ) : (
-            <p role="status" className="text-muted-foreground">
-              {t("Waiting for a reply…", "Esperando respuesta…")}
-            </p>
-          )}
-        </>
-      )}
-    </div>
-  );
-}
-
-function Question({ text }: { text: string }): JSX.Element {
-  return <p className="ml-auto w-fit max-w-[90%] rounded-2xl bg-muted px-3 py-2">{text}</p>;
 }
 
 type DraftProps = Omit<ConversationProps, "model" | "close"> & { modelName?: string; chat: Chat };
