@@ -3,6 +3,30 @@ export function subscribe(
   receive: (data: string) => void,
   interrupted: () => void,
 ): () => void {
+  // Hidden tabs must leave HTTP connections available for tiles and other requests.
+  const page = typeof document === "undefined" ? undefined : document;
+  let stop: (() => void) | undefined;
+  function refresh(): void {
+    if (page?.hidden) {
+      stop?.();
+      stop = undefined;
+    } else {
+      stop ??= openStream(url, receive, interrupted);
+    }
+  }
+  page?.addEventListener("visibilitychange", refresh);
+  refresh();
+  return (): void => {
+    page?.removeEventListener("visibilitychange", refresh);
+    stop?.();
+  };
+}
+
+function openStream(
+  url: string,
+  receive: (data: string) => void,
+  interrupted: () => void,
+): () => void {
   let source: EventSource;
   let retry: ReturnType<typeof setTimeout> | undefined;
   function connect(): void {
