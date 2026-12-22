@@ -28,7 +28,9 @@ CMD ["sh", "scripts/setup-data.sh"]
 
 FROM dependencies AS build
 COPY . .
-RUN pnpm run build
+# Register the public URLs in Vinext. Compose mounts the real files at startup.
+RUN mkdir -p public/maps && touch public/maps/spain.pmtiles public/maps/railways.geojson \
+    && pnpm run build
 
 FROM base
 ENV NODE_ENV=production PEC_SERVE=1

@@ -79,10 +79,7 @@ export function useModelSettings(): ModelState {
       current = false;
     };
   }, [attempt]);
-  const settings = useSettings(options ?? { endpoints: [] });
-  useEffect(() => {
-    if (settings.status === "connected") dialog.current?.close();
-  }, [settings.status]);
+  const settings = useSettings(options ?? { endpoints: [] }, () => dialog.current?.close());
   function open(): void {
     if (error) {
       setError(false);
@@ -111,7 +108,7 @@ export type SettingsState = {
   test: () => void;
   reportReply: (success: boolean) => void;
 };
-function useSettings(options: ModelOptions): SettingsState {
+function useSettings(options: ModelOptions, onConnected: () => void): SettingsState {
   const { server, endpoints } = options;
   const [revision, setRevision] = useState(0);
   const [tabSelected, setCustom] = useState(false);
@@ -135,7 +132,10 @@ function useSettings(options: ModelOptions): SettingsState {
     if (!complete) return;
     setStatus("testing");
     void verify(custom ? connection : "server")
-      .then(setStatus)
+      .then((result) => {
+        setStatus(result);
+        if (result === "connected") onConnected();
+      })
       .catch(() => setStatus("unavailable"));
   }
   function switchSource(tab: boolean): void {

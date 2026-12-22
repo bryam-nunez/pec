@@ -10,6 +10,15 @@ if ! sh scripts/basemap.sh verify 2>/dev/null; then
   }
 fi
 
+# Vinext indexes regular files at startup. Share only the two browser assets
+# without copying the multi-gigabyte archive or exposing the track graphs.
+mkdir -p maps/public
+for file in spain.pmtiles railways.geojson; do
+  if ! [ "maps/$file" -ef "maps/public/$file" ]; then
+    ln -fT "maps/$file" "maps/public/$file"
+  fi
+done
+
 today=$(TZ=Europe/Madrid date +%F)
 valid_index() {
   jq -e --arg day "$today" '.date == $day and .railOnly == true and

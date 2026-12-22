@@ -180,24 +180,9 @@ Drag the map and zoom in. In the browser Network tab, filter for `spain.pmtiles`
 Expect HTTP 206 responses with byte ranges. If the map is unavailable, check WebGL support
 and the archive path, then reload. The other panels work independently.
 
-All map files stay outside the app and Storybook builds. In production, serve `/maps/spain.pmtiles` as a static
-file on the same origin with HTTP byte ranges. For example, add these locations inside the
-NGINX server that proxies the other requests to Vinext or hosts static Storybook.
-
-```nginx
-location = /maps/spain.pmtiles {
-    alias /absolute/path/to/pec/maps/spain.pmtiles;
-    default_type application/octet-stream;
-    gzip off;
-}
-
-location = /maps/railways.geojson {
-    alias /absolute/path/to/pec/maps/railways.geojson;
-    default_type application/geo+json;
-    gzip on;
-    gzip_types application/geo+json;
-}
-```
+All map files stay outside the app and Storybook builds. [Docker Compose](containers.md) mounts
+the two public files under Vinext’s client directory at runtime. For other production deployments,
+serve `/maps/spain.pmtiles` with HTTP byte ranges and `/maps/railways.geojson` on the same origin.
 
 Deploy all five files from the same snapshot. The [server graph loader](../app/backend/operators/railway/effectful/track-network/implementations/filesystem.ts) reads all four GeoJSON files from
 `maps/` under its working directory as needed. Only the overview GeoJSON and PMTiles archive need browser URLs.

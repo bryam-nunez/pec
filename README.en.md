@@ -16,7 +16,7 @@ From the project directory with Docker and Compose v2 installed, run
 docker compose up
 ```
 
-Open [PEC](http://127.0.0.1:3000/) once setup finishes. The first run downloads the Spain map (about 2.2 GB), generates railway layers and prepares Renfe timetables. Allow around 5 GB of free space for map extraction in addition to the Docker images. Later starts reuse valid data. See [container setup](docs/containers.md) for ports and credentials.
+Open [PEC](http://localhost:3000/) once setup finishes. The first run downloads the Spain map (about 2.2 GB), generates railway layers and prepares Renfe timetables. Allow around 5 GB of free space for map extraction in addition to the Docker images. Later starts reuse valid data. See [container setup](docs/containers.md) for ports and credentials.
 
 To update PEC, run `git pull --ff-only` followed by `docker compose up`. Compose rebuilds the PEC images using Docker’s cache and reuses valid data. See [updates and releases](docs/containers.md#updates-and-releases).
 
