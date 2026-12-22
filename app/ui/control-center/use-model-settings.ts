@@ -4,6 +4,7 @@ import {
   checkResponse,
   connection as connectionSchema,
   modelOptions,
+  providerUrl,
   type CheckResult,
   type Connection,
   type ModelOptions,
@@ -21,8 +22,8 @@ export const messages: Record<CheckResult | "testing", [string, string]> = {
     "Se alcanzó el límite de solicitudes. Inténtalo más tarde.",
   ],
   invalid: [
-    "Check the approved URL, model ID, display name and token.",
-    "Comprueba la URL autorizada, el ID del modelo, el nombre visible y el token.",
+    "Check the HTTPS URL, model ID, display name and token.",
+    "Comprueba la URL HTTPS, el ID del modelo, el nombre visible y el token.",
   ],
   unavailable: [
     "No usable reply. Check the URL, model and provider.",
@@ -116,8 +117,7 @@ function useSettings(options: ModelOptions): SettingsState {
     name: "",
     token: "",
   };
-  const complete =
-    !custom || (Schema.is(connectionSchema)(connection) && !!connection.model.trim());
+  const complete = !custom || validProfile(connection);
   function update(patch: Partial<Connection>): void {
     setRevision((n) => n + 1);
     setStatus("");
@@ -136,4 +136,12 @@ function useSettings(options: ModelOptions): SettingsState {
     setStatus("");
   }
   return { complete, revision, custom, switchSource, status, connection, update, test };
+}
+
+function validProfile(connection: Connection): boolean {
+  return (
+    Schema.is(connectionSchema)(connection) &&
+    !!connection.model.trim() &&
+    !!providerUrl(connection.url)
+  );
 }

@@ -1,19 +1,15 @@
 import { metrics } from "./monitoring";
 import { Context, Effect, References, Stream, Schema } from "effect";
 import { FetchHttpClient } from "effect/http";
-import { languageModel } from "./chat-model";
+import { languageModel, modelFetch, type ResolvedConnection } from "./chat-model";
 import { railwayHandlers } from "./railway-tools";
 import { chatInput, type ChatInput, type ChatResult } from "@/app/interfaces/chat";
 import { streamAnswer } from "../pipelines/answer-chat";
 import { resolveConnection } from "../pipelines/check-model";
 import { settings } from "./model";
-import { fetchCompletion } from "../operators/intelligence/effectful/provider/implementations/openai/stream";
-
-type Connection = Exclude<ChatInput["connection"], "server">;
-
-function reply(input: ChatInput, connection: Connection, signal: AbortSignal): ChatResult {
+function reply(input: ChatInput, connection: ResolvedConnection, signal: AbortSignal): ChatResult {
   const timer = metrics.chat();
-  const send = connection.provider === "openai" ? fetchCompletion : fetch;
+  const send = modelFetch(connection);
   const tracked: typeof fetch = (...args) => {
     timer.call();
     return send(...args);

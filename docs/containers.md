@@ -21,7 +21,7 @@ If setup exits with an error, inspect `docker compose logs setup`, correct the c
 
 ## Runtime configuration
 
-To use an [AI provider](assistant.md#configure-a-provider), create the ignored `.env.local` on the host. Pass it explicitly to Compose. To change the port, set `PEC_PORT` in the same file or in your shell.
+You can [connect an AI provider in the browser](assistant.md#bring-a-token-for-one-tab) immediately. To supply a server profile or restrict provider URLs instead, create the ignored `.env.local` on the host. Pass it explicitly to Compose. To change the port, set `PEC_PORT` in the same file or in your shell.
 
 ```sh
 docker compose --env-file .env.local up --build --wait

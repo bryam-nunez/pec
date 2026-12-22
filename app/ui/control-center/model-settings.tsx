@@ -76,12 +76,12 @@ function Settings({ options, settings }: SettingsProps): JSX.Element {
   const { t } = useLanguage();
   const { endpoints } = options;
   const { status, test } = settings;
-  if (!endpoints.length)
+  if (!endpoints.length && !options.customUrl)
     return (
       <p>
         {t(
-          "Set PEC_AI_URL or PEC_AI_ALLOWED_URLS on the server first.",
-          "Primero configura PEC_AI_URL o PEC_AI_ALLOWED_URLS en el servidor.",
+          "The server has no valid provider URLs. Check the configured HTTPS addresses.",
+          "El servidor no tiene proveedores válidos. Revisa las direcciones HTTPS configuradas.",
         )}
       </p>
     );
@@ -170,7 +170,6 @@ function Fields({ value, endpoints, update }: FieldsProps): JSX.Element {
   );
 }
 function Endpoint({ value, endpoints, update }: FieldsProps): JSX.Element {
-  const { t } = useLanguage();
   return (
     <>
       <label>
@@ -186,8 +185,16 @@ function Endpoint({ value, endpoints, update }: FieldsProps): JSX.Element {
           <option value="anthropic">Anthropic Messages</option>
         </select>
       </label>
-      <label>
-        {t("Base URL", "URL base")}
+      <BaseUrl value={value} endpoints={endpoints} update={update} />
+    </>
+  );
+}
+function BaseUrl({ value, endpoints, update }: FieldsProps): JSX.Element {
+  const { t } = useLanguage();
+  return (
+    <label>
+      {t("Base URL", "URL base")}
+      {endpoints.length ? (
         <select
           className={field}
           value={value.url}
@@ -197,8 +204,27 @@ function Endpoint({ value, endpoints, update }: FieldsProps): JSX.Element {
             <option key={url}>{url}</option>
           ))}
         </select>
-      </label>
-    </>
+      ) : (
+        <input
+          type="url"
+          required
+          className={field}
+          placeholder="https://provider.example/v1"
+          autoCapitalize="none"
+          spellCheck={false}
+          value={value.url}
+          onChange={(event) => update({ url: event.target.value, token: "" })}
+        />
+      )}
+      {!endpoints.length && (
+        <span className="text-xs text-muted-foreground">
+          {t(
+            "Use a trusted public HTTPS URL, including the API version.",
+            "Usa una URL HTTPS pública de confianza con la versión de la API.",
+          )}
+        </span>
+      )}
+    </label>
   );
 }
 

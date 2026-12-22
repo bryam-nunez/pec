@@ -1,3 +1,8 @@
+import { fetchCompletion } from "../operators/intelligence/effectful/provider/implementations/openai/stream";
+
+import type { ResolvedConnection } from "../operators/intelligence/effectful/provider/service";
+import { modelTransport } from "../operators/intelligence/effectful/provider/implementations/public-http";
+
 import { Layer, Redacted } from "effect";
 import type { Connection } from "@/app/interfaces/model";
 import type { LanguageModel } from "effect/ai";
@@ -30,4 +35,10 @@ export function languageModel({
     Layer.provide(client),
     Layer.provide(FetchHttpClient.layer),
   );
+}
+
+export type { ResolvedConnection };
+export function modelFetch(connection: ResolvedConnection): typeof fetch {
+  const send = connection.provider === "openai" ? fetchCompletion : fetch;
+  return (input, init) => send(input, { ...init, ...modelTransport(connection.publicOnly) });
 }

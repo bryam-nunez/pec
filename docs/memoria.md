@@ -24,7 +24,7 @@ Tomé esa decisión también por privacidad. Al preguntar por una conexión, una
 
 Para la entrega opté por ejecutar PEC en el equipo de quien lo utiliza. Si necesitara acceder desde fuera, una opción sería desplegar PEC en un clúster de Kubernetes (K8s) detrás de un controlador de entrada (_Ingress Controller_) como Traefik. Lo configuraría para exigir el inicio de sesión mediante un servicio de autenticación externo antes de permitir el acceso a PEC.
 
-Si configurara una única credencial de acceso (_token_) en el servidor de PEC, todas las personas que iniciaran sesión consumirían la misma cuota. En una empresa, conectaría PEC a la API corporativa de acceso a modelos de lenguaje (_LLM Gateway_) para que la empresa pudiera autorizar modelos y fijar límites de consumo por equipo. Si cada persona tuviera su propio _token_, podría introducirlo en su pestaña, siempre que el servidor de PEC hubiera autorizado la dirección de la API.
+Si configurara una única credencial de acceso (_token_) en el servidor de PEC, todas las personas que iniciaran sesión consumirían la misma cuota. En una empresa, conectaría PEC a la API corporativa de acceso a modelos de lenguaje (_LLM Gateway_) para que la empresa pudiera autorizar modelos y fijar límites de consumo por equipo. Si cada persona tuviera su propio _token_, podría introducirlo en su pestaña, indicando también la dirección HTTPS pública de la API. Si la empresa quisiera limitar las opciones, podría configurar en el servidor las direcciones autorizadas.
 
 Para ofrecer PEC al público habría que definir, entre otras cosas, qué puede consultar cada persona y cómo repartir y limitar ese consumo.
 

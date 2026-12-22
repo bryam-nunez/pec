@@ -1,5 +1,16 @@
 import { Schema } from "effect";
 
+export function providerUrl(value: string): string | undefined {
+  try {
+    const url = new URL(value.trim());
+    if (url.protocol !== "https:" || url.username || url.password || /[?#]/.test(url.href))
+      return undefined;
+    return url.href.replace(/\/+$/, "");
+  } catch {
+    return undefined;
+  }
+}
+
 const text = Schema.NonEmptyString.check(Schema.isMaxLength(512));
 const model = Schema.Struct({
   provider: Schema.Literals(["openai", "anthropic"]),
@@ -9,6 +20,7 @@ const model = Schema.Struct({
 });
 export const modelOptions = Schema.Struct({
   server: Schema.optional(model),
+  customUrl: Schema.optional(Schema.Boolean),
   endpoints: Schema.Array(Schema.String),
 });
 export type ModelOptions = typeof modelOptions.Type;

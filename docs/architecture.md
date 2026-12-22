@@ -205,7 +205,7 @@ These are the intended import directions between areas. Each area can also use i
 | `ui/`         | `interfaces/`                     |
 | `interfaces/` | No other PEC area                 |
 
-The [model runtime](../app/backend/runtime/model.ts) supplies model settings and the two protocol adapters. `GET /api/model` returns public metadata. `POST /api/model` accepts either the string `"server"` or a complete tab configuration. Both the endpoint and credentials come from the same configuration. The server validates exact approved base URLs, rejects redirects and returns only a status. Each test sends one fixed prompt with a 30-second timeout and no retry. A rate limit is reported to the tab. Checks bypass the railway queue and caches.
+The [model runtime](../app/backend/runtime/model.ts) supplies model settings and the two protocol adapters. `GET /api/model` returns public metadata. `POST /api/model` accepts either the string `"server"` or a complete tab configuration. Both the endpoint and credentials come from the same configuration. The server accepts public HTTPS destinations by default or exact configured base URLs when restricted, rejects redirects and returns only a status. Each test sends one fixed prompt with a 30-second timeout and no retry. A rate limit is reported to the tab. Checks bypass the railway queue and caches.
 
 The browser talks to routes over HTTP. Keep provider clients, credentials and model integrations on the server. Shared schemas must be safe to load in the browser.
 

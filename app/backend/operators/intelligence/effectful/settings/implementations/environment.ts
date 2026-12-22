@@ -1,22 +1,14 @@
+import { providerUrl } from "@/app/interfaces/model";
 import { Effect, Option } from "effect";
 import { decodeConnection, type Settings } from "../service";
 
-function endpoint(value: string): string[] {
-  try {
-    const url = new URL(value.trim());
-    if (url.protocol !== "https:" || url.username || url.password || url.search || url.hash)
-      return [];
-    return [url.href.replace(/\/+$/, "")];
-  } catch {
-    return [];
-  }
-}
-
 export function readSettings(env: NodeJS.ProcessEnv): Settings {
-  const url = endpoint(env.PEC_AI_URL ?? "").at(0);
-  const endpoints = [
-    ...new Set([url ?? "", ...(env.PEC_AI_ALLOWED_URLS ?? "").split(",")].flatMap(endpoint)),
-  ];
+  if (!env.PEC_AI_URL?.trim() && !env.PEC_AI_ALLOWED_URLS?.trim()) {
+    return { options: { endpoints: [], customUrl: true } };
+  }
+  const url = providerUrl(env.PEC_AI_URL ?? "");
+  const urls = [url ?? "", ...(env.PEC_AI_ALLOWED_URLS ?? "").split(",")];
+  const endpoints = [...new Set(urls.flatMap((entry) => providerUrl(entry) ?? []))];
   const server = Option.getOrUndefined(
     decodeConnection({
       url,

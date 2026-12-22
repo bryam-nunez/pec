@@ -29,24 +29,28 @@ Open the gear beside **AI assistant** and choose **Server**. The browser receive
 
 ### Bring a token for one tab
 
-To allow browser setup without a server token, configure the trusted destinations on the server.
+On a fresh installation, open **Model settings** using the gear beside **AI assistant**. Choose OpenAI Chat Completions or Anthropic Messages, enter your trusted provider’s public HTTPS base URL, model ID, display name and token, then select **Test connection**. No environment file or restart is required. Editing the URL clears the token. The token stays in tab memory until cleared or reloaded and passes through PEC for requests. Other tabs do not inherit it.
+
+By default, connection tests and chat reject private and local addresses, including DNS results, and refuse redirects. Keep PEC private. Anyone with access can otherwise direct model requests to public HTTPS services from this server.
+
+To restrict the choices or explicitly trust an internal HTTPS gateway, set `PEC_AI_URL` or configure a comma-separated list on the server.
 
 ```dotenv
 PEC_AI_ALLOWED_URLS=https://first.example/v1,https://second.example/v1
 ```
 
-PEC also includes a valid `PEC_AI_URL` in the list. In **Model settings**, select **This tab · own token** if a server profile exists. Choose the protocol and base URL, then enter the model ID, display name and token. The token stays in tab memory until cleared or reloaded and passes through PEC for requests. Other tabs do not inherit it.
+With either URL setting populated the form shows a dropdown of valid configured URLs only. If a server profile exists, select **This tab · own token** to use your own credentials.
 
 ### Verify the connection
 
 **Test connection** sends only “Reply with OK.” A successful check confirms text generation. Next, ask “Which trains are running late?” to exercise streaming and a railway tool.
 
-| Symptom                         | Check                                                                                                                         |
-| ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| AI not configured               | Open the gear. Check the URL list, display name, model ID and token. Restart the server after changing environment variables. |
-| Token rejected                  | Verify that the token belongs to the selected endpoint and can access that model.                                             |
-| Provider rate limit reached     | Wait before retrying. One question may require several model calls.                                                           |
-| Text test passes but chat fails | Confirm the model supports streaming tool calls and the proxy forwards streaming responses.                                   |
+| Symptom                         | Check                                                                                                                             |
+| ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| AI not configured               | Open the gear. Check the provider URL, display name, model ID and token. Restart the server after changing environment variables. |
+| Token rejected                  | Verify that the token belongs to the selected endpoint and can access that model.                                                 |
+| Provider rate limit reached     | Wait before retrying. One question may require several model calls.                                                               |
+| Text test passes but chat fails | Confirm the model supports streaming tool calls and the proxy forwards streaming responses.                                       |
 
 ## Ask about the map
 

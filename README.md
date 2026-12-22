@@ -39,7 +39,7 @@ Abre la dirección que muestra `vp dev`, normalmente [localhost:5173](http://loc
 - Abre [**Filtros → Paradas**](docs/development.md#passenger-walkthrough), escribe el nombre de una estación y pulsa Intro. Si trabajas sin Docker, añade los [horarios de Renfe](docs/railway-data.md#prepare-a-local-timetable) para consultar las paradas previstas y los horarios por estación.
 - Pulsa un círculo numerado para ampliar el mapa y elige un tren. La ficha muestra datos en directo. Los [tramos con líneas discontinuas](docs/railway-data.md#selected-train-path) son estimaciones.
 - Abre [**Avisos**](docs/railway-data.md#official-alerts-on-the-map) para consultar los comunicados oficiales de Renfe Cercanías. La cobertura es limitada. PEC ofrece información al viajero y no permite determinar si una ruta es segura.
-- [Configura un proveedor de IA](docs/assistant.md#configure-a-provider) y prueba «Muéstrame los trenes con más de 30 minutos de retraso» o «¿Qué tren está más lejos de Madrid?».
+- En **Ajustes del modelo** (⚙), introduce la [API del proveedor](docs/assistant.md#configure-a-provider), la URL HTTPS pública, el ID del modelo, el nombre visible y el token. Pulsa **Probar conexión**. No necesitas configurar variables de entorno. Prueba «Muéstrame los trenes con más de 30 minutos de retraso» o «¿Qué tren está más lejos de Madrid?».
 
 ## Documentación técnica en inglés
 

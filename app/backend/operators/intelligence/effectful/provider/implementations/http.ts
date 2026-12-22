@@ -1,5 +1,7 @@
 import { Effect, Schema } from "effect";
-import type { CheckResult, Connection } from "@/app/interfaces/model";
+import { modelTransport } from "./public-http";
+import type { ResolvedConnection } from "../service";
+import type { CheckResult } from "@/app/interfaces/model";
 
 export type Protocol = {
   path: string;
@@ -16,10 +18,14 @@ async function result(response: Response, protocol: Protocol): Promise<CheckResu
   return protocol.valid(await response.json()) ? "connected" : "unavailable";
 }
 
-export function probe({ url, model }: Connection, protocol: Protocol): Effect.Effect<CheckResult> {
+export function probe(
+  { url, model, publicOnly }: ResolvedConnection,
+  protocol: Protocol,
+): Effect.Effect<CheckResult> {
   const request = Effect.tryPromise({
     try: async (signal) => {
       const response = await fetch(url + protocol.path, {
+        ...modelTransport(publicOnly),
         method: "POST",
         redirect: "error",
         cache: "no-store",
