@@ -64,12 +64,19 @@ function complete(
   map: MapView | undefined,
   actions: Actions,
 ): string {
-  if (!Schema.is(chatAnswer)({ answer })) throw new Error("Empty reply");
-  const heading = actions.language === "es" ? "Referencias" : "References";
+  const local = typeof map === "object" && "radiusKm" in map;
+  const valid = Schema.is(chatAnswer)({ answer });
+  if (!valid && !local) throw new Error("Empty reply");
+  const result = map && actions.map?.(map);
+  if (result) return result.slice(0, answerLimit);
+  if (!valid) throw new Error("Missing local result");
+  return cite(answer, sources, actions.language);
+}
+
+function cite(answer: string, sources: Set<string>, language: Actions["language"]): string {
+  const heading = language === "es" ? "Referencias" : "References";
   const cited = sources.size
     ? answer + "\n\n**" + heading + "**\n" + Array.from(sources, (name) => "- " + name).join("\n")
     : answer;
-  const result = map && actions.map?.(map);
-  if (result) return result.slice(0, answerLimit);
   return cited.length <= answerLimit ? cited : answer;
 }

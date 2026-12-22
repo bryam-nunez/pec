@@ -62,3 +62,13 @@ test("Spanish replies keep their sources and use the selected language for refer
     "Cádiz\n\n**Referencias**\n- Renfe",
   );
 });
+
+test("a confirmed nearby query gets its answer directly from the live map", async () => {
+  const body = new Response(
+    '{"map":{"place":"Barcelona","radiusKm":25,"lateOnly":true}}\n{"done":true}\n',
+  ).body;
+  if (!body) throw new Error("Missing stream");
+  expect(await readAnswer(body, () => undefined, { map: () => "5 late trains" })).toBe(
+    "5 late trains",
+  );
+});

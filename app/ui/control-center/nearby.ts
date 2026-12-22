@@ -4,7 +4,7 @@ import type { MapView, LocalAction } from "@/app/interfaces/chat-map";
 import type { Station } from "@/app/interfaces/stations";
 
 import type { MapTarget } from "./map-commands";
-import { normalize, type Filter } from "./network";
+import { normalize, runningLate, type Filter } from "./network";
 import { stationChoice } from "./chat-station";
 import { kilometres } from "@/app/interfaces/nearby";
 
@@ -121,7 +121,7 @@ export function nearby(query: LocationQuery, target: MapTarget, local?: LocalAct
     .map((train) => ({ train, km: kilometres(point, [train.longitude, train.latitude]) }))
     .sort((a, b) => a.km - b.km);
   if ("order" in query) return ranking(rows, { station: station.name, es }, query, local);
-  return applyArea(target, { point, station, rows, radiusKm: query.radiusKm }, local);
+  return applyArea(target, { point, station, rows, query }, local);
 }
 function applyArea(
   target: MapTarget,
@@ -129,26 +129,44 @@ function applyArea(
     point,
     station,
     rows,
-    radiusKm,
-  }: { point: NonNullable<Station["point"]>; station: Station; rows: Row[]; radiusKm: number },
+    query,
+  }: {
+    point: NonNullable<Station["point"]>;
+    station: Station;
+    rows: Row[];
+    query: Extract<LocationQuery, { radiusKm: number }>;
+  },
   local?: LocalAction,
 ): string {
   const es = target.language === "es";
+  const { radiusKm, lateOnly = false } = query;
   const label = radiusKm + " km around " + station.name;
   const filter: Filter = { field: "Nearby", value: label, area: { point, radiusKm } };
-  target.apply([filter]);
+  target.apply(lateOnly ? [filter, runningLate] : [filter]);
   if (target.panel && !target.panel.visibility.Trains)
     target.panel.setVisibility({ ...target.panel.visibility, Trains: true });
   target.fitArea?.(point, radiusKm);
-  const matches = rows.filter((row) => row.km <= radiusKm);
-  return nearbyList(matches, label, es, local);
+  const matches = rows.filter(
+    (row) => row.km <= radiusKm && (!lateOnly || (row.train.delayMinutes ?? 0) > 0),
+  );
+  return nearbyList(matches, label, { es, lateOnly }, local);
 }
-function nearbyList(matches: Row[], label: string, es: boolean, local?: LocalAction): string {
+function nearbyList(
+  matches: Row[],
+  label: string,
+  { es, lateOnly }: { es: boolean; lateOnly: boolean },
+  local?: LocalAction,
+): string {
   if (es) {
     const count = matches.length === 1 ? "1 tren" : matches.length + " trenes";
     const note = matches.length > 10 ? " Se muestran los 10 más cercanos." : "";
     return display(
-      count + " en un radio de " + mapLabel(label, "es") + "." + note,
+      count +
+        (lateOnly ? " con retraso" : "") +
+        " en un radio de " +
+        mapLabel(label, "es") +
+        "." +
+        note,
       matches.slice(0, 10),
       local,
     );
@@ -156,6 +174,7 @@ function nearbyList(matches: Row[], label: string, es: boolean, local?: LocalAct
   const note = matches.length > 10 ? " Nearest 10 shown." : "";
   return display(
     matches.length +
+      (lateOnly ? " late" : "") +
       (matches.length === 1 ? " train" : " trains") +
       " within " +
       label +

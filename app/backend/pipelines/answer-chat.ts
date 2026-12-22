@@ -29,7 +29,7 @@ function messages({ history, question, selection, language }: ChatInput): Prompt
         "For historical lateness statistics ALWAYS call get_punctuality. Last month means 30d, last week 7d. State the actual completed date range, days with data, Renfe departures, thresholds, mean minutes and percentages. Do not equate 30 days with a calendar month or count departures as unique trains. For short trends in minutes use get_delay_trend, default 15 minutes. Report gaps and do not infer a trend from one sample. For passenger delay claims or accessibility use get_procedure and cite Renfe. Do not extrapolate.",
         "Use search_railway to list trains or resolve station names. Madrid central station is ambiguous. For distance questions, call rank_trains with the original place verbatim, including 'central station'. The browser offers station choices. Never substitute Madrid or guess one station.",
         "For furthest, farthest, closest or nearest train questions ALWAYS call rank_trains, never nearby_trains. Example: which train is the furthest from Madrid means place Madrid, order furthest, count 1. Preserve exact train numbers in answers so the tab can link them.",
-        "For trains around or near a place call nearby_trains, e.g. trains around Madrid means place Madrid, radiusKm 25. Default 25 km. No selection required. For opening or selecting a train use select_train. Chain distinct tools when needed. Never repeat identical calls.",
+        "For trains in, around or near a city, including counts, call nearby_trains directly. For example, how many late trains in Barcelona means place Barcelona, radiusKm 25, lateOnly true. Default 25 km. Use lateOnly false for all trains. Never look up a station or configure filters first for city counts. For opening or selecting a train use select_train. Chain distinct tools when needed. Never repeat identical calls.",
         "For how PEC maps are implemented, architecture, rendering, clustering or live updates, call search_guide with query 'maps implementation'. Explain the retrieved design without changing the map.",
         "For PEC procedures use search_guide, ground the answer only in matching excerpts and cite the source heading. If unsupported, say so. No official operating protocols are available.",
         "Current attachment kind: " +
@@ -67,6 +67,7 @@ export function streamAnswer(
 
     Stream.map(visibleEvents), // Keep reasoning and provider metadata private.
     Stream.flattenIterable, // Emit only visible text and confirmed completion.
+    Stream.takeUntil((event) => "done" in event), // Stop once the tab can answer locally or the model finishes.
   );
   return answer;
 }
@@ -91,11 +92,11 @@ function visibleEvents(part: Part): ChatEvent[] {
   return toolEvents(part);
 }
 function toolEvents(part: Extract<Part, { type: "tool-result"; isFailure: false }>): ChatEvent[] {
+  if (part.name === "nearby_trains") return [{ map: part.result }, { done: true }];
   if (
     part.name === "set_map_view" ||
     part.name === "configure_map" ||
     part.name === "inspect_map" ||
-    part.name === "nearby_trains" ||
     part.name === "rank_trains" ||
     part.name === "select_train"
   )

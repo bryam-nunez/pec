@@ -28,7 +28,7 @@ export const insightTools = [
   }),
   Tool.make("nearby_trains", {
     description:
-      "Only for radius searches. Never use for distance rankings. Show trains currently around a city or station, e.g. Madrid. Use 25 km unless specified. The tab computes distances.",
+      "Count and show live trains in or near a city or station. For late or delayed trains set lateOnly true. Use the city name directly and a default radius of 25 km. The map computes the final result.",
     parameters: nearbyTrains,
     success: nearbyTrains,
   }),

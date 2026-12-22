@@ -47,6 +47,7 @@ export const selectTrain = Schema.Struct({
   trainCode: Schema.NonEmptyString.check(Schema.isTrimmed(), Schema.isMaxLength(40)),
 });
 export const nearbyTrains = Schema.Struct({
+  lateOnly: Schema.optional(Schema.Boolean),
   place: Schema.NonEmptyString.check(Schema.isTrimmed(), Schema.isMaxLength(120)),
   radiusKm: Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 100 })),
 });

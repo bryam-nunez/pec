@@ -106,3 +106,26 @@ test("choosing a Madrid station resumes the ranking and binds 15888 to R11", () 
   expect(controls.showView(winner.view, { id: winner.id })).toContain("unavailable");
   expect(target.select).toHaveBeenCalledOnce();
 });
+
+test("editing Madrid to Barcelona replaces the area and counts only late trains", () => {
+  const target = tab();
+  target.stations = [{ code: "B", name: "Barcelona-Sants", point: [2.14, 41.38] }];
+  const barcelona = { ...trains[0], latitude: 41.38, longitude: 2.14 };
+  const late = { ...barcelona, trainCode: "12345", delayMinutes: 7 };
+  target.trains = [
+    { ...trains[0], delayMinutes: 4 },
+    late,
+    { ...barcelona, delayMinutes: 0 },
+    { ...barcelona, delayMinutes: null },
+  ];
+  let filters: Filter[] = [];
+  target.apply = (items): void => {
+    filters = items;
+  };
+  const controls = mapControls(target);
+  controls.showView({ place: "Madrid", radiusKm: 25, lateOnly: true });
+  const result = controls.showView({ place: "Barcelona", radiusKm: 25, lateOnly: true });
+  expect(result).toContain("1 late train within 25 km around Barcelona");
+  expect(result).toContain("12345");
+  expect(filtered(target.trains, filters)).toEqual([late]);
+});

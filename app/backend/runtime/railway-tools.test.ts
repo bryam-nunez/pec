@@ -252,7 +252,7 @@ test.each([
   ["set_map_view", { view: "late" }, '"map":"late"'],
   ["search_guide", { query: "maps implementation" }, "How PEC implements maps"],
   ["get_procedure", { topic: "delay_claim" }, "renfe.com"],
-  ["nearby_trains", { place: "Madrid", radiusKm: 25 }, '"place":"Madrid"'],
+  ["nearby_trains", { place: "Barcelona", radiusKm: 25, lateOnly: true }, '"lateOnly":true'],
   ["select_train", { trainCode: "05668" }, '"trainCode":"05668"'],
   ["search_guide", { query: "scheduled stops" }, "docs/railway-data.md"],
   ["get_delay_alerts", {}, "unavailable"],
@@ -261,9 +261,10 @@ test.each([
     .mockResolvedValueOnce(openai(true, tool, JSON.stringify(args)))
     .mockResolvedValueOnce(openai(false));
   const text = await ask("openai");
-  expect(requests).toHaveBeenCalledTimes(2);
-  const body = await new Response(requests.mock.calls[1][1]?.body).text();
-  expect(tool === "get_delay_alerts" ? body : text).toContain(expected);
+  expect(requests).toHaveBeenCalledTimes(tool === "nearby_trains" ? 1 : 2);
+  const output =
+    tool === "get_delay_alerts" ? await new Response(requests.mock.calls[1][1]?.body).text() : text;
+  expect(output).toContain(expected);
   expect(text).toContain('"done":true');
 });
 
