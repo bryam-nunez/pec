@@ -18,6 +18,8 @@ docker compose up
 
 Open [PEC](http://127.0.0.1:3000/) once setup finishes. The first run downloads the Spain map (about 2.2 GB), generates railway layers and prepares Renfe timetables. Allow around 5 GB of free space for map extraction in addition to the Docker images. Later starts reuse valid data. See [container setup](docs/containers.md) for ports and credentials.
 
+To update PEC, run `git pull --ff-only` followed by `docker compose up`. Compose rebuilds the PEC images using Docker’s cache and reuses valid data. See [updates and releases](docs/containers.md#updates-and-releases).
+
 ## Local development without Docker
 
 You'll need Git, Node.js 24, [Vite+](https://viteplus.dev/guide/) (`vp`), [PMTiles CLI 1.31.2](https://github.com/protomaps/go-pmtiles/releases/tag/v1.31.2), `jq` and `sha256sum`. Allow about 5 GB of free space for map extraction, in addition to the project dependencies.

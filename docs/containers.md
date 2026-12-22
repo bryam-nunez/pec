@@ -15,16 +15,38 @@ Wait for NGINX to start, then open [PEC](http://127.0.0.1:3000/). On a fresh che
 - **Map** — setup checks the archive and four railway layers against the [pinned checksums](../scripts/basemap.lock.json). If needed, it extracts the region from Protomaps, builds the layers and verifies them before installation. The resulting archive is about 2.2 GB.
 - **Timetables** — when today's Madrid index is missing or invalid, setup downloads both Renfe GTFS feeds and prepares seven daily indexes. Data by [Renfe](railway-data.md#prepare-a-local-timetable), CC BY 4.0. For a continuously running stack, run `docker compose run --rm setup` when coverage expires.
 
-Files persist in `maps/` and `timetables/` beside `compose.yaml`. Only setup mounts these directories for writing. The application and proxy retain read-only access. Rebuild with `docker compose up --build` after pulling changes. The PEC health check verifies page availability only.
+Files persist in `maps/` and `timetables/` beside `compose.yaml`. Only setup mounts these directories for writing. The application and proxy retain read-only access. The PEC health check verifies page availability only.
 
 If setup exits with an error, inspect `docker compose logs setup`, correct the cause and rerun `docker compose up`. For an expired Protomaps build, [restore a matching backup or update the snapshot](development.md#provision-the-spain-basemap). Rebuild after changing the lockfile.
+
+## Updates and releases
+
+Run these commands in the same checkout you used to start PEC. Include the same `--env-file` option if you used one previously.
+
+```sh
+git pull --ff-only
+docker compose up -d --wait
+docker compose images
+```
+
+Git updates the source. On each `up`, [Compose](https://docs.docker.com/reference/compose-file/services/#pull_policy) builds both PEC images from that checkout and Docker reuses unchanged layers. Compose replaces containers when their image or configuration changes. A running stack does not watch GitHub. Restarting a container alone keeps its existing image.
+
+PEC follows [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html) using normal releases (`MAJOR.MINOR.PATCH`). The public contract covers the documented Compose startup commands, provider configuration, HTTP routes and event formats. Version `0.1.0` starts initial development. During `0.x`, increment the patch for compatible fixes and the minor for features or breaking changes, documenting any migration. Version `1.0.0` marks the first stable contract.
+
+| Change after 1.0.0                | Next version from 1.2.3 |
+| --------------------------------- | ----------------------- |
+| Compatible fix                    | 1.2.4                   |
+| Compatible feature or deprecation | 1.3.0                   |
+| Breaking change                   | 2.0.0                   |
+
+For a release, update `version` in [package.json](../package.json) and the two image tags in [compose.yaml](../compose.yaml) together. The [version checks](../scripts/version.test.ts) run in the commit test suite. They check the numeric format, matching tags and build policy. Reviewers choose the bump based on compatibility. Tag the reviewed release commit with the exact version, for example `git tag -a 0.1.0 -m "PEC 0.1.0"`. Never move a published release tag. Local Docker tags include the Compose project name and can be rebuilt from uncommitted changes. Use the Git tag to recover a release.
 
 ## Runtime configuration
 
 You can [connect an AI provider in the browser](assistant.md#bring-a-token-for-one-tab) immediately. To supply a server profile or restrict provider URLs instead, create the ignored `.env.local` on the host. Pass it explicitly to Compose. To change the port, set `PEC_PORT` in the same file or in your shell.
 
 ```sh
-docker compose --env-file .env.local up --build --wait
+docker compose --env-file .env.local up --wait
 ```
 
 The [build context](../.dockerignore) excludes environment files, recordings and Git history. Compose forwards only the six listed AI variables into the app. Anyone with Docker access may inspect runtime environment variables.

@@ -1,5 +1,7 @@
 services:
   setup:
+    image: ${COMPOSE_PROJECT_NAME}-setup:0.1.0
+    pull_policy: build
     build:
       context: .
       target: setup
@@ -7,6 +9,8 @@ services:
       - ./maps:/pec/maps
       - ./timetables:/pec/timetables
   pec:
+    image: ${COMPOSE_PROJECT_NAME}-pec:0.1.0
+    pull_policy: build
     build: .
     depends_on:
       setup:
