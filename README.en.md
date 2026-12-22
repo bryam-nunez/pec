@@ -4,6 +4,17 @@
 
 PEC is a self-hosted map of trains running across Spain. Find a station, follow a train, and see how late it is. The optional AI assistant can answer questions about the network and change the map in your current tab.
 
+<table>
+  <tr>
+    <td><a href="docs/images/pec-en-map-dark.webp"><img src="docs/images/pec-en-map-dark.webp" width="320" alt="Railway map in dark mode"></a></td>
+    <td><a href="docs/images/pec-en-map-light.webp"><img src="docs/images/pec-en-map-light.webp" width="320" alt="Railway map in light mode"></a></td>
+  </tr>
+  <tr>
+    <td><a href="docs/images/pec-en-dark.webp"><img src="docs/images/pec-en-dark.webp" width="320" alt="Railway map in dark mode with the AI assistant listing the five most delayed trains"></a></td>
+    <td><a href="docs/images/pec-en-light.webp"><img src="docs/images/pec-en-light.webp" width="320" alt="Railway map in light mode with the AI assistant listing the five most delayed trains"></a></td>
+  </tr>
+</table>
+
 **[Project report in Spanish](docs/memoria.md)** · How PEC was developed, the decisions behind it and what the tests revealed.
 
 **Designed for one person using one or more tabs.** Keep PEC private. It has no login or user isolation. The map works without an AI account or a database.
