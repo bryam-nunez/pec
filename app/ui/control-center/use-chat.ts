@@ -31,7 +31,6 @@ export type Chat = {
   turns: LocalTurn[];
   pending?: string;
   partial: string;
-  error: boolean;
   clear: () => void;
   undo?: () => void;
   send: (question: string, selection?: ChatInput["selection"]) => void;
@@ -89,13 +88,13 @@ export function useChat(
   connection: ChatInput["connection"],
   clearDraft: () => void,
   map: Actions["map"],
+  reportReply: (success: boolean) => void,
 ): Chat {
   const { language } = useLanguage();
   const view = useCurrentMap(map);
   const history = useChatHistory();
   const [pending, setPending] = useState<string>();
   const [partial, setPartial] = useState("");
-  const [error, setError] = useState(false);
   const active = useRef<AbortController | null>(null);
   useEffect(() => (): void => active.current?.abort(), []);
   function clear(): void {
@@ -103,7 +102,6 @@ export function useChat(
     active.current = null;
     setPending(undefined);
     setPartial("");
-    setError(false);
     history.clear();
   }
   function send(question: string, selection?: ChatInput["selection"]): void {
@@ -111,7 +109,6 @@ export function useChat(
     history.discard();
     const controller = new AbortController();
     active.current = controller;
-    setError(false);
     setPending(question);
     setPartial("");
     const previousTurns = publicHistory(history.turns);
@@ -122,10 +119,11 @@ export function useChat(
       .then((answer) => {
         if (controller.signal.aborted) return;
         history.setTurns([...history.turns, { question, answer, ...local }]);
+        reportReply(true);
         clearDraft();
       })
       .catch(() => {
-        if (!controller.signal.aborted) setError(true);
+        if (!controller.signal.aborted) reportReply(false);
       })
       .finally(() => {
         if (active.current !== controller) return;
@@ -133,7 +131,7 @@ export function useChat(
         setPending(undefined);
       });
   }
-  return { turns: history.turns, pending, partial, error, send, clear, undo: history.undo };
+  return { turns: history.turns, pending, partial, send, clear, undo: history.undo };
 }
 
 function newChatKey(event: KeyboardEvent): boolean {
@@ -148,7 +146,7 @@ function newChatKey(event: KeyboardEvent): boolean {
 
 export function useNewChatShortcut(chat: Chat, configured: boolean): void {
   const start = useEffectEvent(() => {
-    if (chat.pending || chat.turns.length || chat.error) chat.clear();
+    if (chat.pending || chat.turns.length) chat.clear();
     const question = document.getElementById("question");
     if (!question?.getClientRects().length) document.getElementById("open-panel")?.click();
     // Wait for the drawer to open and the cancelled reply to release the input.

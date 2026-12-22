@@ -259,3 +259,32 @@ function ConnectionFields({ options, settings }: SettingsProps): JSX.Element {
     </>
   );
 }
+
+export function ConnectionNotice({
+  status,
+  test,
+}: Pick<SettingsState, "status" | "test">): JSX.Element | null {
+  const { t } = useLanguage();
+  if (!status || status === "connected") return null;
+  if (status === "testing")
+    return (
+      <p role="status" className="mx-3 mb-2 text-xs">
+        {t(...messages.testing)}
+      </p>
+    );
+  return (
+    <div
+      role="alert"
+      className="mx-3 mb-2 flex items-center justify-between gap-2 rounded-xl border bg-muted px-3 py-2 text-xs"
+    >
+      <span>{t(...messages[status])}</span>
+      <button
+        type="button"
+        className="shrink-0 rounded-lg bg-primary px-3 py-2 font-semibold text-primary-foreground"
+        onClick={test}
+      >
+        {t("Reconnect", "Reconectar")}
+      </button>
+    </div>
+  );
+}

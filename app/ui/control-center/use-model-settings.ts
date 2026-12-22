@@ -10,7 +10,11 @@ import {
   type ModelOptions,
 } from "@/app/interfaces/model";
 
-export const messages: Record<CheckResult | "testing", [string, string]> = {
+export const messages: Record<CheckResult | "testing" | "replyFailed", [string, string]> = {
+  replyFailed: [
+    "Couldn’t get a reply from the provider.",
+    "No se recibió respuesta del proveedor.",
+  ],
   testing: ["Testing…", "Probando…"],
   connected: ["Connected", "Conexión establecida"],
   unauthorized: [
@@ -76,6 +80,9 @@ export function useModelSettings(): ModelState {
     };
   }, [attempt]);
   const settings = useSettings(options ?? { endpoints: [] });
+  useEffect(() => {
+    if (settings.status === "connected") dialog.current?.close();
+  }, [settings.status]);
   function open(): void {
     if (error) {
       setError(false);
@@ -102,6 +109,7 @@ export type SettingsState = {
   connection: Connection;
   update: (patch: Partial<Connection>) => void;
   test: () => void;
+  reportReply: (success: boolean) => void;
 };
 function useSettings(options: ModelOptions): SettingsState {
   const { server, endpoints } = options;
@@ -135,7 +143,20 @@ function useSettings(options: ModelOptions): SettingsState {
     setCustom(tab);
     setStatus("");
   }
-  return { complete, revision, custom, switchSource, status, connection, update, test };
+  function reportReply(success: boolean): void {
+    setStatus((current) => (current === "testing" ? current : success ? "" : "replyFailed"));
+  }
+  return {
+    complete,
+    revision,
+    custom,
+    switchSource,
+    status,
+    connection,
+    update,
+    test,
+    reportReply,
+  };
 }
 
 function validProfile(connection: Connection): boolean {

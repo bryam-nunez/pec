@@ -3,7 +3,7 @@ import { useLanguage } from "../language";
 import { ChatHeader } from "./chat-header";
 import type { ApplyView } from "@/app/interfaces/chat-map";
 import { Answer, TrainLinks, ResultList } from "./answer";
-import { ModelSettings } from "./model-settings";
+import { ConnectionNotice, ModelSettings } from "./model-settings";
 import { useModelSettings, type ModelState } from "./use-model-settings";
 import { type JSX, useState, useRef, useEffect } from "react";
 import { type Focus, focusKey, contextLabel, attachment } from "./chat-focus";
@@ -95,8 +95,9 @@ type ConversationProps = {
 function Conversation(props: ConversationProps): JSX.Element {
   const { t } = useLanguage();
   const { close, focus, model, draft, setDraft, map } = props;
-  const { custom, connection } = model.settings;
-  const chat = useChat(custom ? connection : "server", () => setDraft(""), map);
+  const { custom, connection, reportReply } = model.settings;
+  const profile = custom ? connection : "server";
+  const chat = useChat(profile, () => setDraft(""), map, reportReply);
   const name = custom ? connection.name : model.options?.server?.name;
   const configured = model.state === "configured";
   useNewChatShortcut(chat, configured);
@@ -127,6 +128,7 @@ function Conversation(props: ConversationProps): JSX.Element {
           <SetupNotice model={model} />
         </div>
       )}
+      {configured && !chat.pending && <ConnectionNotice {...model.settings} />}
       <Draft
         key={focusKey(focus)}
         focus={focus}
@@ -145,7 +147,7 @@ function Transcript({ chat }: { chat: Chat }): JSX.Element {
   useEffect(() => {
     const panel = log.current;
     if (panel) panel.scrollTop = panel.scrollHeight;
-  }, [chat.turns, chat.pending, chat.partial, chat.error]);
+  }, [chat.turns, chat.pending, chat.partial]);
   return (
     <div
       ref={log}
@@ -175,14 +177,6 @@ function Transcript({ chat }: { chat: Chat }): JSX.Element {
             </p>
           )}
         </>
-      )}
-      {chat.error && (
-        <p role="alert">
-          {t(
-            "Couldn’t get a reply. Check model settings or try again.",
-            "No se recibió respuesta. Revisa los ajustes del modelo o inténtalo de nuevo.",
-          )}
-        </p>
       )}
     </div>
   );

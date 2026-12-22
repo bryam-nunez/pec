@@ -43,7 +43,7 @@ With either URL setting populated the form shows a dropdown of valid configured 
 
 ### Verify the connection
 
-**Test connection** sends only “Reply with OK.” A successful check confirms text generation. Next, ask “Which trains are running late?” to exercise streaming and a railway tool.
+**Test connection** sends only “Reply with OK.” A successful check confirms text generation and closes the settings dialog. A failed check keeps it open with the reason. Switching languages preserves your profile, conversation and draft in the same tab. If a check or chat request fails, **Reconnect** tests the current profile without resending the question. You can edit the credentials using the gear. Next, ask “Which trains are running late?” to exercise streaming and a railway tool.
 
 | Symptom                         | Check                                                                                                                             |
 | ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |

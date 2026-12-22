@@ -6,7 +6,6 @@ test("a completed answer leaves chat controls in the assistant header", () => {
   const noop = (): void => undefined;
   const chat = {
     turns: [{ question: "Which trains are late?", answer: "No delays." }],
-    error: false,
     partial: "",
     clear: noop,
     send: noop,
