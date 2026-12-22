@@ -160,7 +160,7 @@ export function Legend({ controls, previewDelay }: LegendProps): JSX.Element {
     <div
       role="group"
       aria-label={t("Filter trains by delay", "Filtrar trenes por retraso")}
-      className="delay-strip absolute bottom-[15px] left-0 z-2 flex"
+      className="delay-strip absolute z-2 flex"
     >
       {bands.map(([label, color], index) => (
         <button

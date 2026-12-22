@@ -136,7 +136,7 @@ export function FilterPanel(panel: Props): JSX.Element {
     <aside
       id="filter-panel"
       aria-label={t("Filters", "Filtros")}
-      className="absolute top-2 left-15 z-3 flex max-h-[calc(100%-5rem)] w-[min(20rem,calc(100%-4.25rem))] @min-[660px]:top-3 @min-[660px]:left-17 min-h-0 flex-col overflow-hidden rounded-xl border bg-background text-sm shadow-lg accent-primary"
+      className="absolute z-3 flex max-h-[calc(100%-5rem)] min-h-0 flex-col overflow-hidden rounded-xl border bg-background text-sm shadow-lg accent-primary"
       onKeyDown={(e) => {
         if (e.key === "Escape") {
           e.preventDefault();

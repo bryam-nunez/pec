@@ -1,4 +1,5 @@
 import type { GeoJSONSource, Map as RailMap } from "maplibre-gl";
+import { clearViewport } from "./train-camera";
 import type { Coverage } from "@/app/interfaces/notice-board";
 
 function features(data: Coverage): GeoJSON.FeatureCollection {
@@ -61,7 +62,8 @@ function focusNotice(map: RailMap, data: Coverage): void {
       south = Math.min(south, y);
       north = Math.max(north, y);
     }
-    const desktop = map.getContainer().clientWidth >= 660;
+    const { width, height } = clearViewport(map);
+    const desktop = width >= 660;
     map.fitBounds(
       [
         [west, south],
@@ -72,7 +74,7 @@ function focusNotice(map: RailMap, data: Coverage): void {
           left: desktop ? 368 : 32,
           right: 32,
           top: 60,
-          bottom: desktop ? 65 : map.getContainer().clientHeight * 0.52,
+          bottom: desktop ? 65 : height * 0.52,
         },
         maxZoom: 14,
       },

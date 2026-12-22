@@ -27,8 +27,13 @@ async function checkAlignment(
   const bottom = footer.getBoundingClientRect();
   await expect(bottom.height).toBe(top.height);
   await expect(panel.left).toBe(area.right);
-  await expect(panel.left).toBe(top.right);
-  await expect(panel.left).toBe(bottom.right);
+  await expect(top.left).toBeGreaterThan(0);
+  await expect(panel.left - top.right).toBeCloseTo(top.left, 0);
+  await expect(bottom.right).toBe(top.right);
+  const surface = map.querySelector(".map-surface")?.getBoundingClientRect();
+  await expect(surface?.left).toBe(0);
+  await expect(surface?.right).toBeCloseTo(window.innerWidth, 0);
+  await expect(surface?.height).toBeCloseTo(window.innerHeight, 0);
   await expect(panel.top).toBe(top.top);
   const title = within(assistant).getByRole("heading", { name: "AI assistant" });
   await expect(title.parentElement?.getBoundingClientRect().bottom).toBe(top.bottom);

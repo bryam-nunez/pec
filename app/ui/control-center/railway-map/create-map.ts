@@ -119,6 +119,18 @@ export function setMapTheme(map: Map, dark: boolean): void {
 const mainland = new LngLatBounds([-9.31, 35.99], [3.33, 43.8]);
 
 function fitMainland(map: Map): void {
+  // The canvas extends under the panels. Keep the camera inside the clear grid cell.
+  const canvas = map.getContainer();
+  const area = canvas.parentElement;
+  if (area) {
+    const top = area.offsetTop;
+    map.setPadding({
+      top,
+      left: 0,
+      right: Math.max(0, canvas.clientWidth - area.clientWidth),
+      bottom: Math.max(0, canvas.clientHeight - area.clientHeight - top),
+    });
+  }
   const overview = map.cameraForBounds(mainland, { padding: 18 });
   if (!overview?.center || overview.zoom === undefined) return;
 

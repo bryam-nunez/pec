@@ -176,10 +176,12 @@ export function Header({ ui, theme, ...feed }: HeaderProps): JSX.Element {
   }
   return (
     <header className="network-header">
-      <span className="text-lg font-bold tracking-tight">PEC</span>
-      <h1 className="sr-only">{t("Rail control center", "Centro de control ferroviario")}</h1>
-      <FeedStatus {...feed} />
-      <div className="ml-auto flex items-center gap-1">
+      <div className="network-identity">
+        <RailBrand />
+        <h1 className="sr-only">{t("Rail control center", "Centro de control ferroviario")}</h1>
+        <FeedStatus {...feed} />
+      </div>
+      <div className="network-actions">
         <MonitoringButton ui={ui} />
         <button
           type="button"
@@ -244,5 +246,23 @@ function MonitoringButton({ ui }: Pick<HeaderProps, "ui">): JSX.Element {
         )}
       </svg>
     </button>
+  );
+}
+
+function RailBrand(): JSX.Element {
+  return (
+    <span className="rail-brand">
+      <svg aria-hidden="true" width="30" height="30" viewBox="0 0 32 32" fill="none">
+        <rect width="32" height="32" rx="9" fill="currentColor" />
+        <path
+          d="M5 21h6l10-10h6M5 15h5l5-5m2 12 5-5h5"
+          stroke="var(--background)"
+          strokeWidth="2.6"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </svg>
+      PEC
+    </span>
   );
 }

@@ -4,7 +4,15 @@ import { type Controls, Legend, Sheet, useStations } from "./map-controls";
 
 import "maplibre-gl/dist/maplibre-gl.css";
 
-import { type JSX, type ReactNode, type RefObject, useEffect, useRef, useState } from "react";
+import {
+  type JSX,
+  type ReactNode,
+  type RefObject,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import type { FleetSnapshot } from "@/app/interfaces/fleet";
 import type { RailPath } from "@/app/interfaces/rail-path";
 import { TrainChoices } from "./cluster-choices";
@@ -33,14 +41,16 @@ type RailwayMapState = {
   layer?: ThemedLayer;
 };
 
-function useRailwayMap(
-  onSelect: MapProps["onSelect"],
-  setChoices: (choices?: ClusterChoices) => void,
-  highlightDelay: (minutes?: number | null) => void,
-): RailwayMapState {
+type MapSetup = {
+  onSelect: MapProps["onSelect"];
+  offer: (choices?: ClusterChoices) => void;
+  highlightDelay: (minutes?: number | null) => void;
+};
+
+function useRailwayMap(setup: MapSetup): RailwayMapState {
   const cardArea = useRef<HTMLDivElement>(null);
   const container = useRef<HTMLDivElement>(null);
-  const [trainLayer, setTrainLayer] = useState<ThemedLayer>();
+  const [loaded, setLoaded] = useState<{ setup: MapSetup; layer: ThemedLayer }>();
   const [status, setStatus] = useState<RailwayMapState["status"]>("loading");
   const [missingOverview, setMissingOverview] = useState(false);
 
@@ -67,9 +77,8 @@ function useRailwayMap(
         if (disposed || !cardArea.current) return;
         const source = target.getSource<import("maplibre-gl").GeoJSONSource>("trains");
         if (!source) return unavailable();
-        const handlers = { offer: setChoices, highlightDelay };
-        const trains = createTrainLayer(source, onSelect, handlers, cardArea.current);
-        setTrainLayer({ ...trains, setTheme: (dark) => setMapTheme(target, dark) });
+        const trains = createTrainLayer(source, setup.onSelect, setup, cardArea.current);
+        setLoaded({ setup, layer: { ...trains, setTheme: (dark) => setMapTheme(target, dark) } });
         setStatus((current) => (current === "loading" ? "ready" : current));
       });
     }
@@ -79,15 +88,17 @@ function useRailwayMap(
       disposed = true;
       map?.remove();
     };
-  }, [onSelect, setChoices, highlightDelay]);
+  }, [setup]);
 
-  return { container, cardArea, status, missingOverview, layer: trainLayer };
+  // Fast Refresh keeps state but restarts effects. Only expose the layer owned by this setup.
+  const layer = loaded?.setup === setup ? loaded.layer : undefined;
+  return { container, cardArea, status, missingOverview, layer };
 }
 
 function HomeButton({ reset }: { reset: () => void }): JSX.Element {
   const { t } = useLanguage();
   return (
-    <div className="maplibregl-ctrl maplibregl-ctrl-group absolute right-[10px] bottom-[46px] @min-[370px]:bottom-[10px]">
+    <div className="maplibregl-ctrl maplibregl-ctrl-group map-home absolute">
       <button
         type="button"
         aria-label={t("Reset map to Spain overview", "Volver a la vista general de España")}
@@ -116,8 +127,11 @@ function HomeButton({ reset }: { reset: () => void }): JSX.Element {
 export function RailwayMap(props: MapProps): JSX.Element {
   const [choices, setChoices] = useState<ClusterChoices>();
   const [previewDelay, highlightDelay] = useState<number | null>();
-  const view = useRailwayMap(props.onSelect, setChoices, highlightDelay);
-  const { container, cardArea, status, missingOverview, layer } = view;
+  const setup = useMemo(
+    () => ({ onSelect: props.onSelect, offer: setChoices, highlightDelay }),
+    [props.onSelect],
+  );
+  const { container, cardArea, status, missingOverview, layer } = useRailwayMap(setup);
   useEffect(() => layer?.setTheme(props.dark), [layer, props.dark]);
   useStations(layer, props.controls);
   const label = useMapLabels(layer);
@@ -133,7 +147,7 @@ export function RailwayMap(props: MapProps): JSX.Element {
 
   return (
     <main aria-label={label} className="@container relative min-w-0 bg-muted">
-      <div ref={container} className="absolute! inset-0" />
+      <div ref={container} className="map-surface absolute!" />
       {props.toolbar}
       {/* Measure the available card space even before a train is selected. */}
       <div

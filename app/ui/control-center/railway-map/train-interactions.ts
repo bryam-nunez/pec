@@ -1,4 +1,4 @@
-import { centerTrain } from "./train-camera";
+import { centerTrain, clearViewport } from "./train-camera";
 import { createPicker, stationZoom, type Marker } from "./train-picker";
 import { type GeoJSONSource, type Point, Popup } from "maplibre-gl";
 import type { FleetSnapshot, TrainPosition } from "@/app/interfaces/fleet";
@@ -132,7 +132,8 @@ function createPreview(source: GeoJSONSource, { offer, highlightDelay }: Preview
       if (active !== marker) return;
       if (!ids) return hide();
       const { x, y } = map.project(marker.location);
-      return offer({ ids: new Set(ids), x, y, above: y > map.getContainer().clientHeight / 2 });
+      const { top, height } = clearViewport(map);
+      return offer({ ids: new Set(ids), x, y: y - top, above: y - top > height / 2 });
     }
     offer();
     const content = await previewContent(source, marker, reports);

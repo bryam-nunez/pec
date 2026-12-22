@@ -26,6 +26,7 @@ export function Transcript({ chat }: { chat: Chat }): JSX.Element {
       }}
       className="min-h-0 flex-1 space-y-5 overflow-y-auto p-4 text-sm leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere]"
     >
+      {!chat.turns.length && !chat.pending && <EmptyRailway />}
       {chat.turns.map((turn, index) => (
         <MessagePair
           key={index}
@@ -52,4 +53,36 @@ export function Transcript({ chat }: { chat: Chat }): JSX.Element {
 
 function Question({ text }: { text: string }): JSX.Element {
   return <p className="ml-auto w-fit max-w-[90%] rounded-2xl bg-muted px-3 py-2">{text}</p>;
+}
+
+function EmptyRailway(): JSX.Element {
+  return (
+    <div
+      aria-hidden="true"
+      className="pointer-events-none grid h-full place-items-center text-muted-foreground"
+    >
+      <svg
+        viewBox="0 0 180 100"
+        className="w-40 max-w-full opacity-35"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+      >
+        <path
+          opacity=".45"
+          d="M8 34h35q6 0 11 5l24 24q5 5 11 5h83M8 48h29q6 0 11-5l20-20q5-5 11-5h26"
+        />
+        <path d="M8 76h37q6 0 11-5l34-34q5-5 11-5h71M89 82l31-31q5-5 11-5h41" />
+        <g fill="var(--background)">
+          <circle cx="23" cy="76" r="4" />
+          <circle cx="105" cy="18" r="4" />
+          <circle cx="70" cy="57" r="7" />
+          <circle cx="103" cy="68" r="7" />
+          <circle cx="144" cy="32" r="4" />
+          <circle cx="156" cy="68" r="4" />
+        </g>
+      </svg>
+    </div>
+  );
 }
