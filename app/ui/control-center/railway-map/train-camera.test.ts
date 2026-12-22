@@ -27,7 +27,7 @@ test("center a repeated selection without resetting the passenger's zoom", () =>
   centerTrain(map, train, leftCard);
   centerTrain(map, train, leftCard);
   expect(easeTo).toHaveBeenCalledTimes(2);
-  expect(easeTo).toHaveBeenLastCalledWith({ center, zoom: 15, offset: [168, 0] });
+  expect(easeTo).toHaveBeenLastCalledWith({ center, duration: 650, zoom: 15, offset: [168, 0] });
 });
 
 test("center above the bottom card even when the canvas also extends behind the assistant", () => {
@@ -48,5 +48,5 @@ test("center above the bottom card even when the canvas also extends behind the 
     },
   };
   centerTrain(map, train, bottomCard);
-  expect(easeTo).toHaveBeenLastCalledWith({ center, zoom: 7, offset: [0, -160] });
+  expect(easeTo).toHaveBeenLastCalledWith({ center, duration: 650, zoom: 7, offset: [0, -160] });
 });

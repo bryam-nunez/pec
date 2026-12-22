@@ -7,7 +7,12 @@ type Camera = {
   getZoom: () => number;
   getContainer: () => Pick<HTMLElement, "clientWidth" | "clientHeight">;
   transform: { applyConstrain: TransformConstrainFunction };
-  easeTo: (options: { center: LngLat; zoom: number; offset: [number, number] }) => void;
+  easeTo: (options: {
+    center: LngLat;
+    zoom: number;
+    duration: number;
+    offset: [number, number];
+  }) => void;
 };
 
 export function clearViewport(map: Pick<Camera, "getContainer" | "getPadding">): {
@@ -40,5 +45,6 @@ export function centerTrain(
     card.offsetWidth <= width / 2
       ? [(card.offsetLeft + card.offsetWidth) / 2, 0]
       : [0, (card.offsetTop - height) / 2];
-  map.easeTo({ center, zoom, offset });
+  // Non-essential MapLibre easing follows the system reduced-motion preference.
+  map.easeTo({ center, zoom, offset, duration: 650 });
 }

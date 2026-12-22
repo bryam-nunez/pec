@@ -158,6 +158,7 @@ export type TrainLayer = {
   select: (id: TrainSelection, position?: TrainPosition) => void;
   dismiss: () => void;
   highlight: (path?: RailPath | null) => void;
+  follow: (train: Pick<TrainPosition, "longitude" | "latitude">) => void;
   update: (
     fleet: FleetSnapshot | null,
     selection: TrainSelection,
@@ -207,7 +208,7 @@ function homeAction(
     const map = source.map;
     // The minimum zoom locks the center to the current viewport's mainland overview.
     const overview = map.transform.applyConstrain(map.getCenter(), map.getMinZoom());
-    map.easeTo({ ...overview, bearing: 0, pitch: 0 });
+    map.easeTo({ ...overview, bearing: 0, pitch: 0, duration: 800 });
   };
 }
 
@@ -225,7 +226,7 @@ export function createTrainLayer(
   let refreshing = false;
   function select(id: TrainSelection, position?: TrainPosition): void {
     const train = position ?? (id && reports.get(id));
-    if (train) centerTrain(map, train, cardArea, position ? 12 : 0);
+    if (train) centerTrain(map, train, cardArea, position ? 12 : 8);
     onSelect(id);
   }
 
@@ -254,6 +255,7 @@ export function createTrainLayer(
     preview.invalidate();
     refreshing = true;
     reports = new Map(fleet?.trains.map((train) => [train.id, train]));
+    map.setGlobalStateProperty("focused", !!selection);
     source.setData(trainPoints(fleet, selection, headings));
   };
 
@@ -264,11 +266,12 @@ export function createTrainLayer(
 function mapActions(
   source: GeoJSONSource,
   cardArea: HTMLElement,
-): Pick<TrainLayer, "map" | "centerStation" | "highlight"> {
+): Pick<TrainLayer, "map" | "centerStation" | "highlight" | "follow"> {
   const { map } = source;
   return {
     map,
     centerStation: (longitude, latitude) => centerTrain(map, { longitude, latitude }, cardArea, 12),
+    follow: (train) => centerTrain(map, train, cardArea),
     highlight: drawPath.bind(null, source),
   };
 }

@@ -1,12 +1,12 @@
 import { useLanguage } from "../language";
 import type { JSX } from "react";
-import { useItinerary } from "./use-journey";
+
 import type { TrainPosition } from "@/app/interfaces/fleet";
 import type { RailPath } from "@/app/interfaces/rail-path";
 import type { Itinerary } from "@/app/interfaces/itinerary";
 import { TrainSummary, trainLabel } from "./train-label";
 
-type State = Itinerary | "loading" | "unavailable";
+export type ItineraryState = Itinerary | "loading" | "unavailable";
 
 type Detail = NonNullable<Itinerary["detail"]>;
 
@@ -87,7 +87,7 @@ export function JourneyStops({
   state,
 }: {
   train: TrainPosition;
-  state: State;
+  state: ItineraryState;
   openStation?: OpenStation;
 }): JSX.Element {
   const { t } = useLanguage();
@@ -159,13 +159,15 @@ export function TrainJourney({
   openStation,
   train,
   path,
+  state = "loading",
 }: {
+  state?: ItineraryState;
   train: TrainPosition;
   path?: RailPath | null;
   openStation?: OpenStation;
 }): JSX.Element {
   const { t, language } = useLanguage();
-  const state = useItinerary(train);
+
   return (
     <div className="min-h-0 overflow-y-auto overscroll-contain px-5 pb-4 text-sm">
       <div className="bg-background py-4 z-1 @min-[660px]:sticky @min-[660px]:top-0">

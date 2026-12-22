@@ -1,7 +1,8 @@
+import { useSelection, type Selection } from "./use-selection";
 import { useLanguage } from "../language";
 import { useNotices, type Alerts } from "./use-notices";
-import { useState, useCallback, useEffect } from "react";
-import type { FleetSnapshot, TrainPosition } from "@/app/interfaces/fleet";
+import { useState, useEffect } from "react";
+import type { FleetSnapshot } from "@/app/interfaces/fleet";
 import type { Station, StationMap } from "@/app/interfaces/stations";
 import type { TrainLayer } from "./railway-map/train-interactions";
 import { useLocalData } from "./station-panel";
@@ -14,23 +15,37 @@ const madrid = new Intl.DateTimeFormat("sv-SE", {
   timeStyle: "short",
 });
 const empty: Station[] = [];
+export type AssistantPanel = {
+  collapsed: boolean;
+  collapse: (collapsed: boolean) => void;
+  assistant: boolean;
+  show: (open: boolean) => void;
+};
+
+// A phone drawer closing after a train link must not collapse the desktop panel.
+function useAssistantPanel(): AssistantPanel {
+  const [assistant, drawer] = useState(false);
+  const [collapsed, collapse] = useState(false);
+  function show(open: boolean): void {
+    if (open && window.matchMedia("(min-width: 48rem)").matches) collapse(false);
+    else drawer(open);
+  }
+  return { assistant, show, collapsed, collapse };
+}
+
 type Explorer = ReturnType<typeof useFilters> &
+  Selection &
+  AssistantPanel &
   MapControls & {
     monitoring: boolean;
     monitor: (open: boolean) => void;
     alerts: Alerts;
     toggleAlerts: () => void;
-    active?: TrainPosition;
-    station?: Station;
     stations: Station[];
     schedule?: StationMap;
     date: string;
     clock: string;
-    open: (s: Station) => void;
-    select: (id: string | null) => void;
     ready: (layer: TrainLayer) => void;
-    assistant: boolean;
-    show: (open: boolean) => void;
   };
 
 function skipShortcut(e: KeyboardEvent): boolean {
@@ -80,51 +95,21 @@ function useKeys(layer: TrainLayer | undefined, reset: () => void, escape: () =>
   }, [layer, reset, escape]);
 }
 
-function useSelection(
-  fleet: FleetSnapshot | null,
-  setMenu: Explorer["setMenu"],
-  close: () => void,
-): Pick<Explorer, "active" | "station" | "open" | "select"> {
-  const [id, setId] = useState<string | null>(null);
-  const [station, setStation] = useState<Station>();
-  const active = fleet?.trains.find((t) => t.id === id);
-  if (id && !active) setId(null);
-  const select = useCallback(
-    (value: string | null) => {
-      close();
-      setStation(undefined);
-      setId(value);
-      if (value) setMenu(false);
-    },
-    [setMenu, close],
-  );
-  const open = useCallback(
-    (s: Station) => {
-      close();
-      setId(null);
-      setStation(s);
-      setMenu(false);
-    },
-    [setMenu, close],
-  );
-  return { active, station, open, select };
-}
-
 export function useExplorer(fleet: FleetSnapshot | null, live: boolean): Explorer {
   const [layer, ready] = useState<TrainLayer>();
   const [monitoring, monitor] = useState(false);
-  const [assistant, show] = useState(false);
+  const pane = useAssistantPanel();
   const [date, clock] = madrid.format(fleet ? Date.parse(fleet.updatedAt) : Date.now()).split(" ");
   const schedule = useLocalData(date) ?? undefined;
   const panel = useFilters(fleet, date, layer);
   const alerts = useNotices(live, layer);
-  const selection = useSelection(panel.visible, panel.setMenu, alerts.close);
+  const selection = useSelection(layer, panel.visible, panel.setMenu, alerts.close);
   const toggleAlerts = (): void => toggleNotices(alerts, panel.setMenu, selection.select);
   function reset(): void {
     panel.resetFilters();
     panel.setMenu(false);
     selection.select(null);
-    show(false);
+    pane.show(false);
     layer?.reset();
   }
   const stations = schedule?.stations ?? empty;
@@ -145,13 +130,14 @@ export function useExplorer(fleet: FleetSnapshot | null, live: boolean): Explore
   useKeys(layer, controls.reset, () => {
     if (monitoring) return backToMap(monitor);
     if (panel.menu) return panel.setMenu(false);
-    if (assistant) return show(false);
+    if (pane.assistant) return pane.show(false);
     if (alerts.open) return alerts.close();
+    if (selection.active && layer) return layer.reset();
     layer?.dismiss();
     selection.select(null);
   });
   const data = { monitoring, monitor, schedule, stations, date, clock, alerts, toggleAlerts };
-  return { ...selection, ...data, ...panel, ...controls, ready, assistant, show };
+  return { ...selection, ...data, ...panel, ...controls, ready, ...pane };
 }
 
 function fitArea(

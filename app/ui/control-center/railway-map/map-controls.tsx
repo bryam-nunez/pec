@@ -3,12 +3,14 @@ import { type JSX, useEffect, useState } from "react";
 import type { Station, StationMap } from "@/app/interfaces/stations";
 import { bands, band, toggle } from "../network";
 import type { TrainLayer } from "./train-interactions";
+import type { useItinerary } from "../use-journey";
 import { drawStations } from "./overlays";
 import type { PanelState, Visibility } from "../use-filters";
 export type Controls = Pick<PanelState, "apply" | "filters"> & {
   delayTotals: number[] | null;
   visibility: Visibility;
   highlighted: string[];
+  itinerary: ReturnType<typeof useItinerary>;
   stations: Station[];
   schedule?: StationMap;
   station?: Station;
@@ -33,6 +35,7 @@ export function useStations(layer: TrainLayer | undefined, controls: Controls): 
           layers: [
             "train-positions",
             "train-clusters",
+            "route-stops",
             "stations",
             "station-focus",
             "station-focus-label",
@@ -58,8 +61,16 @@ export function useStations(layer: TrainLayer | undefined, controls: Controls): 
 
 function useMapFilters(
   layer: TrainLayer | undefined,
-  { visibility, highlighted, station }: Controls,
+  { visibility, highlighted, station, itinerary }: Controls,
 ): void {
+  useEffect(() => {
+    if (!layer) return;
+    const codes =
+      typeof itinerary === "string"
+        ? []
+        : (itinerary.detail?.stops.map((s) => s.stationCode) ?? []);
+    layer.map.setFilter("route-stops", ["in", ["get", "code"], ["literal", codes]]);
+  }, [layer, itinerary]);
   useEffect(() => {
     if (!layer) return;
     const codes = station ? [...highlighted, station.code] : highlighted;
@@ -83,7 +94,7 @@ function useMapFilters(
       visibility.Trains,
     );
     show(["rail-overview", "rail-tracks"], visibility["Railway lines"]);
-    show(["stations", "station-focus"], visibility.Stations);
+    show(["stations", "station-focus", "route-stops"], visibility.Stations);
     show(["station-labels", "station-focus-label"], visibility["Station names"]);
   }, [layer, visibility]);
 }

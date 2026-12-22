@@ -19,6 +19,9 @@ export function Details({
   if (ui.alerts.open) return <NoticePanel alerts={ui.alerts} ask={() => ui.show(true)} />;
   return active ? (
     <TrainPanel
+      key={active.id}
+      follow={ui.follow}
+      itinerary={ui.itinerary}
       path={path}
       train={active}
       onSelect={select}

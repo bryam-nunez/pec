@@ -34,16 +34,10 @@ export function Summary(props: Stats): JSX.Element {
     );
   const { late, worstDelay } = summarizeDelays(visible.map((t) => t.delayMinutes));
   const worst = visible.find((t) => t.delayMinutes === worstDelay);
-  const count = visible.length === total ? total : visible.length + t(" of ", " de ") + total;
+
   return (
     <footer>
-      <button title={t("Show all trains", "Mostrar todos los trenes")} onClick={() => apply([])}>
-        <strong className="short-count">
-          {visible.length}/{total}
-        </strong>
-        <strong className="full-count">{count}</strong>{" "}
-        <span>{total === 1 ? t("train", "tren") : t("trains", "trenes")}</span>
-      </button>
+      <TrainCount visible={visible.length} total={total} apply={apply} />
       {chips}
       <LateToggle filters={filters} late={late} apply={apply} />
       <button
@@ -51,7 +45,7 @@ export function Summary(props: Stats): JSX.Element {
         disabled={!worstDelay}
         onClick={() => worst && select(worst.id)}
       >
-        <strong>
+        <strong key={worstDelay}>
           {worstDelay === null ? t("Unknown", "Sin datos") : "+" + worstDelay + " min"}
         </strong>{" "}
         <span>
@@ -78,7 +72,7 @@ function LateToggle({
       disabled={!active && !late}
       onClick={() => apply(toggle(filters, runningLate))}
     >
-      <strong className="inline-flex items-center gap-1.5">
+      <strong key={late} className="inline-flex items-center gap-1.5">
         <span aria-hidden="true" className="late-dot size-2 rounded-full bg-amber-500" />
         {late ?? (active ? 0 : t("Unknown", "Sin datos"))}
         {active && (
@@ -159,8 +153,28 @@ function AlertPill({ alerts }: Pick<Stats, "alerts">): JSX.Element | null {
       >
         <path d="M12 3 2 21h20L12 3ZM12 9v5m0 2v2" />
       </svg>
-      <strong>{count}</strong>
+      <strong key={count}>{count}</strong>
       <span>{t("Alerts", "Avisos")}</span>
+    </button>
+  );
+}
+
+function TrainCount({
+  visible,
+  total,
+  apply,
+}: Pick<Stats, "apply"> & { visible: number; total: number }): JSX.Element {
+  const { t } = useLanguage();
+  const count = visible === total ? total : visible + t(" of ", " de ") + total;
+  return (
+    <button title={t("Show all trains", "Mostrar todos los trenes")} onClick={() => apply([])}>
+      <strong key={"short-" + count} className="short-count">
+        {visible}/{total}
+      </strong>
+      <strong key={count} className="full-count">
+        {count}
+      </strong>{" "}
+      <span>{total === 1 ? t("train", "tren") : t("trains", "trenes")}</span>
     </button>
   );
 }

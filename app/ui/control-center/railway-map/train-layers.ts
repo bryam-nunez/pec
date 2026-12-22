@@ -1,6 +1,13 @@
 import { bands } from "../network";
 import type { LayerSpecification, Map as RailMap } from "maplibre-gl";
 
+const focusOpacity = [
+  "case",
+  ["all", ["==", ["global-state", "focused"], true], ["!=", ["get", "selected"], 1]],
+  0.32,
+  1,
+] satisfies import("maplibre-gl").ExpressionSpecification;
+
 // MapLibre adds point_count only to groups. A single train keeps its own ID.
 export const trainLayers: LayerSpecification[] = [
   {
@@ -25,6 +32,7 @@ export const trainLayers: LayerSpecification[] = [
   },
   {
     id: "train-positions",
+    paint: { "icon-opacity": focusOpacity },
     type: "symbol",
     source: "trains",
     filter: ["!", ["has", "point_count"]],
@@ -48,6 +56,7 @@ export const trainLayers: LayerSpecification[] = [
     filter: ["has", "point_count"],
     paint: {
       "circle-color": "#f4f6ed",
+      "circle-opacity": focusOpacity,
       "circle-radius": ["step", ["get", "point_count"], 14, 10, 16, 100, 19],
     },
   },
@@ -62,7 +71,7 @@ export const trainLayers: LayerSpecification[] = [
       "text-allow-overlap": true,
       "text-ignore-placement": true,
     },
-    paint: { "text-color": "#303a34" },
+    paint: { "text-color": "#303a34", "text-opacity": focusOpacity },
   },
 ];
 

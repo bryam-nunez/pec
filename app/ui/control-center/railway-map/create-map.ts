@@ -21,6 +21,7 @@ addProtocol("pmtiles", new Protocol().tile);
 // The local overview fills the zoom levels where the basemap omits tracks.
 function railwayLayers(dark: boolean): LineLayerSpecification[] {
   const paint: LineLayerSpecification["paint"] = {
+    "line-opacity": ["case", ["==", ["global-state", "focused"], true], 0.28, 1],
     "line-color": dark ? "#93aec9" : "#405678",
     "line-width": ["interpolate", ["linear"], ["zoom"], 4, 0.85, 8, 1.4, 11, 1.8, 16, 3],
   };
@@ -92,6 +93,7 @@ const nightColors: Record<string, Record<string, string>> = {
   "train-counts": { "text-color": "#f4f6ed" },
   "train-selection": { "circle-color": "#ffffff" },
   stations: { "circle-color": "#24282b", "circle-stroke-color": "#c4c4c4" },
+  "route-stops": { "circle-color": "#24282b", "circle-stroke-color": "#ffac74" },
   "station-focus": { "circle-color": "#24282b", "circle-stroke-color": "#ffffff" },
   "station-labels": { "text-color": "#dddddd", "text-halo-color": "#24282b" },
   "station-focus-label": { "text-color": "#ffffff", "text-halo-color": "#24282b" },
@@ -207,40 +209,24 @@ export function createMap(container: HTMLElement): Map {
     renderWorldCopies: false,
     style: {
       version: 8,
-      sources: {
-        journey: {
-          type: "geojson",
-          data: { type: "FeatureCollection", features: [] },
-          tolerance: 0,
-        },
-        stations: { type: "geojson", data: { type: "FeatureCollection", features: [] } },
-        trains: {
-          type: "geojson",
-          data: trainPoints(null),
-          promoteId: "id",
-          cluster: true,
-          clusterRadius: 36,
-          // A group inherits the selection ring if any member is selected.
-          clusterProperties: { ...counts, selected: ["max", ["coalesce", ["get", "selected"], 0]] },
-          // Keep shared positions counted at the closest camera zoom.
-          clusterMaxZoom: maxZoom,
-          maxzoom: maxZoom + 1,
-        },
-        railways: { type: "geojson", data: "/maps/railways.geojson", maxzoom: 10 },
-        spain: {
-          type: "vector",
-          url: `pmtiles://${archive.href}`,
-          attribution:
-            '<a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>',
-        },
+      state: { focused: { default: false } },
+      transition: {
+        duration: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 240,
       },
+      sources: mapSources(archive, maxZoom),
       layers: mapLayers(Boolean(container.closest(".dark"))),
     },
   });
   map.touchZoomRotate.disableRotation();
   map.keyboard.disableRotation();
   fitMainland(map);
-  map.on("resize", () => fitMainland(map));
+  // Collapsing the assistant changes the clear area while the canvas stays full width.
+  const area = container.parentElement;
+  if (area) {
+    const observer = new ResizeObserver(() => fitMainland(map));
+    observer.observe(area);
+    void map.once("remove", () => observer.disconnect());
+  }
   addControls(map);
   return map;
 }
@@ -259,4 +245,37 @@ function addControls(map: Map): void {
     "bottom-left",
   );
   map.addControl(new NavigationControl({ showCompass: false }));
+}
+
+function mapSources(
+  archive: URL,
+  maxZoom: number,
+): import("maplibre-gl").StyleSpecification["sources"] {
+  return {
+    journey: {
+      type: "geojson",
+      data: { type: "FeatureCollection", features: [] },
+      tolerance: 0,
+    },
+    stations: { type: "geojson", data: { type: "FeatureCollection", features: [] } },
+    trains: {
+      type: "geojson",
+      data: trainPoints(null),
+      promoteId: "id",
+      cluster: true,
+      clusterRadius: 36,
+      // A group inherits the selection ring if any member is selected.
+      clusterProperties: { ...counts, selected: ["max", ["coalesce", ["get", "selected"], 0]] },
+      // Keep shared positions counted at the closest camera zoom.
+      clusterMaxZoom: maxZoom,
+      maxzoom: maxZoom + 1,
+    },
+    railways: { type: "geojson", data: "/maps/railways.geojson", maxzoom: 10 },
+    spain: {
+      type: "vector",
+      url: `pmtiles://${archive.href}`,
+      attribution:
+        '<a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>',
+    },
+  };
 }

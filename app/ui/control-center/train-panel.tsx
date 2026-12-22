@@ -5,11 +5,14 @@ import type { RailPath } from "@/app/interfaces/rail-path";
 import { Button } from "@/app/ui/shared/button";
 
 import { TrainHeading, trainLabel } from "./train-label";
-import { TrainJourney } from "./train-journey";
+import type { Follow } from "./use-follow";
+import { TrainJourney, type ItineraryState } from "./train-journey";
 import { type TrainSelection } from "./train-selection";
 import { journeyKey } from "@/app/interfaces/journey";
 
 type PanelProps = {
+  follow?: Follow;
+  itinerary?: ItineraryState;
   openStation?: (code: string, name: string) => void;
   path?: RailPath | null;
   train: TrainPosition;
@@ -29,6 +32,7 @@ export function TrainPanel(props: PanelProps): JSX.Element {
         <h2 id="trains-heading" className="min-w-0 text-sm font-semibold">
           <TrainHeading label={trainLabel(train, language)} />
         </h2>
+        {props.follow && <FollowButton {...props.follow} />}
         <Button
           variant="ghost"
           size="icon"
@@ -41,11 +45,41 @@ export function TrainPanel(props: PanelProps): JSX.Element {
         </Button>
       </div>
       <TrainJourney
+        state={props.itinerary}
         openStation={props.openStation}
         key={journeyKey(train)}
         train={train}
         path={props.path}
       />
     </aside>
+  );
+}
+
+function FollowButton({ active, toggle }: Follow): JSX.Element {
+  const { t } = useLanguage();
+  const label = t("Follow train", "Seguir tren");
+  return (
+    <Button
+      className="ml-auto shrink-0"
+      variant={active ? "default" : "ghost"}
+      size="icon"
+      aria-label={label}
+      aria-pressed={active}
+      onClick={toggle}
+      title={active ? t("Stop following", "Dejar de seguir") : label}
+    >
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+      >
+        <circle cx="12" cy="12" r="7.5" />
+        <path d="M12 2v3M12 19v3M2 12h3M19 12h3" />
+        <circle cx="12" cy="12" r="2" fill={active ? "currentColor" : "none"} />
+      </svg>
+    </Button>
   );
 }

@@ -59,7 +59,7 @@ export function useRailPath(train: TrainPosition | undefined): RailPath | null |
   return result && "path" in result ? result.path : null;
 }
 
-export function useItinerary(train: TrainPosition): Itinerary | "loading" | "unavailable" {
+export function useItinerary(train?: TrainPosition): Itinerary | "loading" | "unavailable" {
   const result = useJourney(train, "stops");
   if (result === undefined) return "loading";
   return result && "itinerary" in result && result.itinerary ? result.itinerary : "unavailable";

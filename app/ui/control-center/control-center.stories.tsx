@@ -43,7 +43,7 @@ async function checkAlignment(
 }
 
 export const Preview: Story = {
-  play: async ({ canvas }) => {
+  play: async ({ canvas, userEvent }) => {
     const map = canvas.getByRole("main", { name: "Railway map" });
     if (!window.matchMedia("(min-width: 48rem)").matches) {
       await expect(canvas.getByRole("button", { name: "Open AI assistant" })).toBeVisible();
@@ -55,6 +55,13 @@ export const Preview: Story = {
     await expect(header).toHaveTextContent("Rail control center");
     await expect(footer).toHaveTextContent("Waiting for fleet data…");
     await expect(map).toBeVisible();
+    await expect(assistant).toBeVisible();
+    await checkAlignment(map, assistant, header, footer);
+    const toggle = canvas.getByRole("button", { name: "Collapse AI assistant" });
+    await userEvent.click(toggle);
+    await expect(assistant).not.toBeVisible();
+    await expect(map.clientWidth).toBe(window.innerWidth);
+    await userEvent.click(canvas.getByRole("button", { name: "Expand AI assistant" }));
     await expect(assistant).toBeVisible();
     await checkAlignment(map, assistant, header, footer);
   },

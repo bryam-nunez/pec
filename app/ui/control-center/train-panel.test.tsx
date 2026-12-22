@@ -127,3 +127,17 @@ test("old recordings retain their train number and bright badges use dark text",
   const page = renderToStaticMarkup(<TrainPanel train={bright} onSelect={() => undefined} />);
   expect(page).toContain("background-color:#de7500;color:#000");
 });
+
+test.each([true, false])("the follow toggle exposes its current state (%s)", (active) => {
+  const [train] = exampleFleet(1).trains;
+  const page = renderToStaticMarkup(
+    <TrainPanel
+      train={train}
+      follow={{ active, toggle: () => undefined }}
+      onSelect={() => undefined}
+    />,
+  );
+  expect(page).toContain('aria-label="Follow train"');
+  expect(page).toContain('aria-pressed="' + active + '"');
+  expect(page).toContain(active ? 'title="Stop following"' : 'title="Follow train"');
+});

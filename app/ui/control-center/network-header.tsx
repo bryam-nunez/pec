@@ -1,3 +1,4 @@
+import { AssistantToggle } from "./assistant-panel";
 import { useLanguage } from "../language";
 import { mapLabel } from "./map-language";
 import { type JSX, useEffect, useState } from "react";
@@ -196,6 +197,7 @@ export function Header({ ui, theme, ...feed }: HeaderProps): JSX.Element {
         <ThemeButton {...theme} />
         <span aria-hidden="true" className="header-divider h-4" />
         <RepositoryLink />
+        <AssistantToggle ui={ui} />
         <button
           id="open-panel"
           aria-expanded={ui.assistant}

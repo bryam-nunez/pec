@@ -39,7 +39,7 @@ function Workspace(props: ControlCenterProps): React.JSX.Element {
   }
 
   return (
-    <div className={theme.dark ? "workspace dark" : "workspace"}>
+    <div className={theme.dark ? "workspace dark" : "workspace"} data-collapsed={ui.collapsed}>
       <Header source={source} updatedAt={live?.updatedAt} warning={warning} theme={theme} ui={ui} />
       <div className="contents" inert={ui.monitoring} aria-hidden={ui.monitoring}>
         <RailwayMap

@@ -45,6 +45,18 @@ export const stationLayers: LayerSpecification[] = [
     },
   },
   {
+    id: "route-stops",
+    type: "circle",
+    source: "stations",
+    filter: ["==", ["get", "code"], ""],
+    paint: {
+      "circle-color": "#fff",
+      "circle-stroke-color": "#cc460a",
+      "circle-stroke-width": 2,
+      "circle-radius": ["interpolate", ["linear"], ["zoom"], 6, 2, 12, 5],
+    },
+  },
+  {
     id: "station-labels",
     type: "symbol",
     source: "stations",
@@ -111,12 +123,14 @@ export function delayRings(map: RailMap): void {
     if (canvas.width !== base.width) canvas.width = base.width;
     if (canvas.height !== base.height) canvas.height = base.height;
     ctx.clearRect(0, 0, canvas.width, canvas.height);
+    const focused = map.getGlobalState().focused === true;
     for (const feature of map.queryRenderedFeatures({ layers: ["train-clusters"] })) {
       if (feature.geometry.type !== "Point") continue;
       const [lng, lat] = feature.geometry.coordinates;
       const { x, y } = map.project([lng, lat]);
       const scale = canvas.width / base.clientWidth;
       ctx.save();
+      ctx.globalAlpha = focused && !feature.properties.selected ? 0.32 : 1;
       ctx.scale(scale, scale);
       ctx.translate(x, y);
       const n = Number(feature.properties.point_count);

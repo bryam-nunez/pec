@@ -165,6 +165,10 @@ Ese acuerdo quedó escrito en la tarea como criterio de aceptación. En la misma
 
 Con Vitest comprobé cada comportamiento por separado, con datos controlados y casos límite. Guardé las pruebas junto al código que verifican, por ejemplo, `stations.test.ts` junto a `stations.ts`. Así, al modificar una función, tanto el agente como yo podíamos localizar enseguida los ejemplos de uso y comprobar qué comportamiento debíamos preservar.
 
+### Los últimos retoques de la interfaz
+
+Cuando ya funcionaban todas las piezas, dediqué las últimas iteraciones a pulir el aspecto de la aplicación. Quería que el mapa siguiera siendo el protagonista. Probé varios diseños, ajusté el grosor de la letra y el tamaño de los botones y di a los paneles un acabado de cristal translúcido.
+
 ## Principales dificultades
 
 **Resolver contradicciones entre las fuentes.** El tren 75517 figuraba en directo con destino a El Escorial, pero la lista de paradas terminaba en Madrid-Chamartín. Allí empezaba otro servicio con el mismo vehículo. Unir ambos trayectos habría dado por hecho que el viajero podía seguir a bordo. Tras [estudiar estos casos](passenger-journeys.md), decidí conservar el destino anunciado en directo y marcar la lista de paradas como parcial.
