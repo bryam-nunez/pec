@@ -58,7 +58,7 @@ The [build context](../.dockerignore) excludes environment files, recordings and
 | Symptom                              | Check                                                                                                     |
 | ------------------------------------ | --------------------------------------------------------------------------------------------------------- |
 | The page does not load               | Run `docker compose ps` and `docker compose logs pec`. Check the published port.                          |
-| The browser shows an empty map       | Verify `maps/` and check for WebGL support. Run the range request below and expect HTTP 206.              |
+| The browser shows an empty map       | Verify `maps/` and check for WebGL support. Expect HTTP 206 and `Cache-Control: no-store` below.          |
 | The map loads but trains are missing | Check the timestamp, outbound network access and **Connections** in [monitoring](monitoring.md).          |
 | Scheduled stops are missing          | Check that the timetable files cover the observation date in Madrid and that the container can read them. |
 
