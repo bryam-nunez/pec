@@ -16,6 +16,7 @@ services:
       setup:
         condition: service_completed_successfully
     environment:
+      PEC_PORT: ${PEC_PORT:-3000}
       PEC_AI_URL: ${PEC_AI_URL:-}
       PEC_AI_PROVIDER: ${PEC_AI_PROVIDER:-}
       PEC_AI_TOKEN: ${PEC_AI_TOKEN:-}

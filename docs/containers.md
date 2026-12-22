@@ -1,6 +1,6 @@
 # Run PEC with Docker Compose
 
-[Compose](../compose.yaml) publishes PEC directly on the IPv4 loopback interface. Open the localhost URL below. The address `0.0.0.0` in the Vinext log is internal to the container. Local HTTP uses no TLS certificate. PEC has no login. Use a private installation for one person.
+[Compose](../compose.yaml) publishes PEC directly on the IPv4 loopback interface. Open the localhost URL below. Once Vinext is listening, PEC prints the localhost URL with the published port. Local HTTP uses no TLS certificate. PEC has no login. Use a private installation for one person.
 
 ## First run
 

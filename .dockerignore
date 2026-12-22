@@ -23,3 +23,4 @@ scripts/**
 !scripts/railways.ts
 !scripts/timetables.py
 !scripts/setup-data.sh
+!scripts/start-container.mjs
