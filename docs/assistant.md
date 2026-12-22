@@ -58,7 +58,7 @@ Click the conversation to focus the composer. Press Enter to send or Shift+Enter
 
 ### Revisit a message
 
-Use **Retry** under a question or answer to ask again with the original attachment and earlier conversation. **Edit** opens the question in place. Choose **Send** to replace that exchange and all later messages, or **Cancel** to keep them. If the reply fails, the original conversation returns. Your unsent draft stays in the composer. **Copy** copies one message, preserving Markdown in text answers.
+Use **Retry** under a question or answer to ask again with the original attachment and earlier conversation. **Edit** expands the question in place with the cursor at the end. Press **Shift+Enter** for a new line. Choose **Send** or press **Enter** to replace that exchange and all later messages. Choose **Cancel** or press **Escape** to keep them. If the reply fails, the original conversation returns. Your unsent draft stays in the composer. **Copy** copies one message, preserving Markdown in text answers.
 
 ### Change the map in chat
 

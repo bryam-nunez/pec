@@ -78,45 +78,74 @@ function Copy({ read }: { read: () => string }): JSX.Element {
   return <Action label={labels[icon]} icon={icon} click={() => void copy()} />;
 }
 
+function EditButtons({ cancel, disabled }: { cancel: () => void; disabled: boolean }): JSX.Element {
+  const { t } = useLanguage();
+  const pill = "cursor-pointer rounded-full px-4 py-2 text-sm font-medium transition-colors";
+  return (
+    <div className="mt-3 flex justify-end gap-2">
+      <button
+        type="button"
+        className={pill + " border bg-background hover:bg-accent"}
+        onClick={cancel}
+      >
+        {t("Cancel", "Cancelar")}
+      </button>
+      <button
+        type="submit"
+        className={
+          pill +
+          " bg-foreground text-background hover:bg-foreground/85 disabled:cursor-default disabled:opacity-40"
+        }
+        disabled={disabled}
+      >
+        {t("Send", "Enviar")}
+      </button>
+    </div>
+  );
+}
+
 function EditQuestion({ turn, resend, cancel, busy }: Pair & { cancel: () => void }): JSX.Element {
   const { t } = useLanguage();
   const prefix = turn.selection ? turn.question.slice(0, turn.question.indexOf("\n\n") + 2) : "";
   const [value, setValue] = useState(turn.question.slice(prefix.length));
   const editor = useRef<HTMLTextAreaElement>(null);
+  const disabled = busy || !value.trim();
   useEffect(() => {
-    editor.current?.focus();
+    const field = editor.current;
+    if (!field) return;
+    field.focus();
+    field.setSelectionRange(field.value.length, field.value.length);
   }, []);
   return (
-    <div className="rounded-2xl bg-muted p-3">
+    <form
+      className="origin-top-right rounded-3xl bg-muted p-4 motion-safe:animate-in motion-safe:zoom-in-95 motion-safe:duration-150"
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (!disabled) resend(prefix + value.trim());
+      }}
+    >
       {prefix && <strong>{prefix}</strong>}
       <textarea
         ref={editor}
         aria-label={t("Edit question", "Editar pregunta")}
         value={value}
-        className="w-full resize-y [field-sizing:content]"
+        rows={2}
+        className="block max-h-[35dvh] min-h-14 w-full resize-none border-0 bg-transparent px-1 py-1 text-[15px] leading-6 outline-none [field-sizing:content]"
         maxLength={questionLimit - prefix.length}
         onChange={(event) => setValue(event.target.value)}
         onKeyDown={(event) => {
+          if (event.nativeEvent.isComposing) return;
           if (event.key === "Escape") {
             event.stopPropagation();
             cancel();
+          } else if (event.key === "Enter" && !event.shiftKey) {
+            event.preventDefault();
+            if (!event.repeat) event.currentTarget.form?.requestSubmit();
           }
         }}
       />
-      <div className="flex justify-end gap-3">
-        <button type="button" onClick={cancel}>
-          {t("Cancel", "Cancelar")}
-        </button>
-        <button
-          type="button"
-          className="rounded-full bg-foreground px-3 py-1 text-background disabled:opacity-40"
-          disabled={busy || !value.trim()}
-          onClick={() => resend(prefix + value.trim())}
-        >
-          {t("Send", "Enviar")}
-        </button>
-      </div>
-    </div>
+      <EditButtons cancel={cancel} disabled={disabled} />
+    </form>
   );
 }
 
